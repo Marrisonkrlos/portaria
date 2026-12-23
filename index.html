@@ -981,9 +981,25 @@
     // ---------------------------------------------------------------------
     // 2. CREDENCIAL MASTER BLINDADA & ID DO AMBIENTE DE APRESENTAÇÃO
     // ---------------------------------------------------------------------
-    const MASTER_ACCEPTED_USERS = ["marrisson krlos", "marrison krlos"];
-    const MASTER_SECRET_PASS = "Mkrlos@123";
+    let MASTER_ACCEPTED_USERS = ["marrison"];
+    let MASTER_SECRET_PASS = "1507";
     const DEMO_CONDO_ID = "00000000-0000-4000-8000-000000000000";
+
+    async function syncMasterCredentialFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const { data: masterRow, error } = await supabaseClient
+          .from('painel_master')
+          .select('login, senha')
+          .eq('id', 1)
+          .maybeSingle();
+
+        if (!error && masterRow && masterRow.login && masterRow.senha) {
+          MASTER_ACCEPTED_USERS = [String(masterRow.login).trim().toLowerCase().replace(/\s+/g, " ")];
+          MASTER_SECRET_PASS = String(masterRow.senha).trim();
+        }
+      } catch (e) {}
+    }
 
     // ---------------------------------------------------------------------
     // 3. FÁBRICA DE DADOS LIMPOS DA APRESENTAÇÃO COMERCIAL (RESETÁVEL)
@@ -1248,6 +1264,8 @@
         if (!window.supabase) return updateCloudBadges(false);
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
+        await syncMasterCredentialFromSupabase();
+
         const { data: condos, error } = await supabaseClient
           .from('condominios')
           .select('*')
@@ -1424,11 +1442,15 @@
       return MASTER_ACCEPTED_USERS.includes(u) && p === MASTER_SECRET_PASS;
     }
 
-    function handleMasterLogin(e) {
+    async function handleMasterLogin(e) {
       e.preventDefault();
       const u = document.getElementById('master-user').value;
       const p = document.getElementById('master-pass').value;
       const errBox = document.getElementById('master-auth-error');
+
+      if (!isMasterCredential(u, p) && supabaseClient) {
+        await syncMasterCredentialFromSupabase();
+      }
 
       if (isMasterCredential(u, p)) {
         closeMasterModal();
@@ -1440,12 +1462,16 @@
       }
     }
 
-    function handleEquipeLogin(e) {
+    async function handleEquipeLogin(e) {
       e.preventDefault();
       const uRaw = document.getElementById('login-user').value;
       const pRaw = document.getElementById('login-pass').value;
       const errBox = document.getElementById('auth-error-box');
       errBox.classList.add('hidden');
+
+      if (!isMasterCredential(uRaw, pRaw) && supabaseClient) {
+        await syncMasterCredentialFromSupabase();
+      }
 
       if (isMasterCredential(uRaw, pRaw)) {
         startSession({ role: 'master', condoId: null, moradorId: null, isMirror: false });
