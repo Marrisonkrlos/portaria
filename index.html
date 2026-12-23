@@ -1,0 +1,3361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS PORTARIA // SaaS de Gestão de Encomendas & Logística</title>
+  <!-- Tailwind CSS CDN com suporte a Dark Mode por classe -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS SDK v2 oficial -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- HTML5-QRCode CDN para leitura real de códigos de barras e QR Code via câmera -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- QRCode Generator leve para QR Codes reais escaneáveis no cartão do morador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Space Grotesk', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Transições suaves entre Modo Dia (Claro de alto contraste) e Modo Noite (Escuro) */
+    body {
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Fundo futurista exclusivo para Login e Painel Master */
+    .futuristic-grid {
+      background-color: #050914;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.14), transparent 36%),
+        radial-gradient(circle at 85% 82%, rgba(16, 185, 129, 0.12), transparent 36%),
+        linear-gradient(rgba(6, 182, 212, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(6, 182, 212, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+    }
+
+    /* Laser animado para câmera */
+    @keyframes laserSweep {
+      0% { top: 12%; opacity: 0.85; }
+      50% { top: 86%; opacity: 1; }
+      100% { top: 12%; opacity: 0.85; }
+    }
+    .laser-line {
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      height: 2.5px;
+      background: #06b6d4;
+      box-shadow: 0 0 16px 3px rgba(6, 182, 212, 0.9);
+      animation: laserSweep 1.9s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    #camera-reader video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+      border-radius: 1rem;
+    }
+
+    .signature-canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Scrollbar refinada */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.6); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 selection:bg-cyan-500 selection:text-white">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- BARRA FLUTUANTE MODO ESPELHO MASTER -->
+  <div id="mirror-banner" class="hidden sticky top-0 z-[90] bg-gradient-to-r from-indigo-600 via-cyan-500 to-emerald-500 text-white px-4 py-2.5 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold tracking-wide">
+        <span class="px-2 py-0.5 rounded-md bg-slate-950 text-cyan-300 font-mono text-xs">👁️ MODO ESPELHO</span>
+        <span id="mirror-banner-info">Inspecionando Condomínio</span>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button onclick="switchMirrorRole('porteiro')" class="px-3 py-1 rounded-lg bg-slate-950/80 hover:bg-slate-950 text-white text-xs font-bold transition">Porteiro</button>
+        <button onclick="switchMirrorRole('sindico')" class="px-3 py-1 rounded-lg bg-slate-950/80 hover:bg-slate-950 text-white text-xs font-bold transition">Síndico</button>
+        <button onclick="switchMirrorRole('morador')" class="px-3 py-1 rounded-lg bg-slate-950/80 hover:bg-slate-950 text-white text-xs font-bold transition">Morador</button>
+        <button onclick="exitMirrorMode()" class="ml-1 px-3.5 py-1 rounded-lg bg-white text-slate-950 text-xs font-extrabold hover:bg-slate-100 transition shadow">
+          ← Voltar ao Painel Master
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. TELA DE AUTENTICAÇÃO FUTURISTA (EQUIPE + MORADOR)                  -->
+  <!-- ===================================================================== -->
+  <section id="auth-screen" class="min-h-screen futuristic-grid text-slate-100 flex items-center justify-center p-4">
+    <div class="w-full max-w-md space-y-5">
+      <!-- Logo & Header -->
+      <div class="text-center space-y-2">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-900/90 border border-cyan-400/40 shadow-lg shadow-cyan-500/20">
+          <svg class="w-9 h-9 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <div class="flex items-center justify-center">
+          <div id="auth-cloud-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-xs font-medium">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span>Verificando conexão Supabase...</span>
+          </div>
+        </div>
+        <h1 class="font-display text-3xl font-bold tracking-tight text-white">
+          NEXUS <span class="text-cyan-400">PORTARIA</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400">Plataforma Inteligente de Rastreio e Entrega de Encomendas</p>
+      </div>
+
+      <!-- Card Principal de Login -->
+      <div class="bg-slate-900/85 backdrop-blur-xl border border-cyan-500/25 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5">
+        <!-- Abas: Equipe vs Sou Morador -->
+        <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-slate-950/90 border border-slate-800">
+          <button
+            type="button"
+            id="tab-auth-staff"
+            onclick="switchAuthTab('staff')"
+            class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-cyan-500 text-slate-950 shadow"
+          >
+            🛡️ Equipe (Portaria / Síndico)
+          </button>
+          <button
+            type="button"
+            id="tab-auth-resident"
+            onclick="switchAuthTab('resident')"
+            class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white"
+          >
+            🏠 Sou Morador
+          </button>
+        </div>
+
+        <!-- Caixa de Erro de Login -->
+        <div id="login-error-box" class="hidden p-3.5 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs sm:text-sm font-medium"></div>
+
+        <!-- FORM A: EQUIPE (PORTARIA / SÍNDICO) -->
+        <form id="staff-login-form" class="space-y-4" autocomplete="off">
+          <div>
+            <label for="staff-login-user" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Login de Acesso</label>
+            <input
+              type="text"
+              id="staff-login-user"
+              required
+              placeholder="Digite seu usuário"
+              class="w-full px-4 py-3.5 rounded-2xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 transition"
+            />
+          </div>
+          <div>
+            <label for="staff-login-pass" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Senha</label>
+            <div class="relative">
+              <input
+                type="password"
+                id="staff-login-pass"
+                required
+                placeholder="••••••••"
+                class="w-full pl-4 pr-12 py-3.5 rounded-2xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 transition"
+              />
+              <button
+                type="button"
+                onclick="togglePassField('staff-login-pass')"
+                class="absolute right-3 top-3 p-1.5 rounded-xl text-slate-400 hover:text-cyan-400 transition"
+                title="Mostrar ou ocultar senha"
+              >
+                👁️
+              </button>
+            </div>
+          </div>
+          <button
+            type="submit"
+            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 text-slate-950 font-extrabold text-sm uppercase tracking-wider shadow-lg shadow-cyan-500/20 transition"
+          >
+            Entrar no Painel →
+          </button>
+        </form>
+
+        <!-- FORM B: SOU MORADOR -->
+        <form id="resident-login-form" class="hidden space-y-3.5" autocomplete="off">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Condomínio</label>
+            <select
+              id="res-login-condo"
+              onchange="populateResidentLoginUnits()"
+              class="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-cyan-400"
+            ></select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Quadra / Bloco</label>
+              <input
+                type="text"
+                id="res-login-quadra"
+                required
+                placeholder="Ex: Quadra A"
+                class="w-full px-3.5 py-3 rounded-2xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Número / Casa</label>
+              <input
+                type="text"
+                id="res-login-numero"
+                required
+                placeholder="Ex: Casa 12"
+                class="w-full px-3.5 py-3 rounded-2xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">PIN do Morador ou 4 últimos dígitos do WhatsApp</label>
+            <input
+              type="password"
+              id="res-login-pin"
+              required
+              maxlength="8"
+              placeholder="Ex: 1234"
+              class="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-slate-700 text-white text-sm font-mono tracking-widest focus:outline-none focus:border-cyan-400"
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:brightness-110 text-slate-950 font-extrabold text-sm uppercase tracking-wider shadow-lg transition"
+          >
+            Consultar Minhas Encomendas →
+          </button>
+        </form>
+
+        <!-- ATALHOS DE DEMONSTRAÇÃO (OCULTÁVEIS PELO PAINEL MASTER - SEM NENHUMA MENÇÃO AO MASTER) -->
+        <div id="demo-shortcuts-box" class="pt-4 border-t border-slate-800 space-y-2">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-center">
+            Acesso Rápido de Demonstração (1 Clique)
+          </p>
+          <div class="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onclick="quickDemoAccess('porteiro')"
+              class="p-2.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-slate-800 text-center transition"
+            >
+              <div class="text-base">👮‍♂️</div>
+              <div class="text-xs font-bold text-white mt-0.5">Porteiro</div>
+              <div class="text-[10px] text-slate-400 font-mono">porteiro / 1234</div>
+            </button>
+            <button
+              type="button"
+              onclick="quickDemoAccess('sindico')"
+              class="p-2.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-slate-800 text-center transition"
+            >
+              <div class="text-base">📊</div>
+              <div class="text-xs font-bold text-white mt-0.5">Síndico</div>
+              <div class="text-[10px] text-slate-400 font-mono">sindico / 1234</div>
+            </button>
+            <button
+              type="button"
+              onclick="quickDemoAccess('morador')"
+              class="p-2.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-slate-800 text-center transition"
+            >
+              <div class="text-base">📱</div>
+              <div class="text-xs font-bold text-white mt-0.5">Morador</div>
+              <div class="text-[10px] text-slate-400 font-mono">Q-A • Casa 12</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 2. PAINEL DO PORTEIRO REMODELADO (CLARO/ESCURO, MODERNO E INTUITIVO)  -->
+  <!-- ===================================================================== -->
+  <section id="porteiro-screen" class="hidden min-h-screen flex-col bg-slate-100 dark:bg-slate-950">
+    <!-- Top Operational Header -->
+    <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Condomínio e Porteiro -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-xl font-bold shadow-md shadow-indigo-600/20">
+            📦
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="p-header-condo" class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-tight">Condomínio</span>
+              <span id="p-cloud-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Supabase
+              </span>
+            </div>
+            <p id="p-header-operator" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Porteiro em turno</p>
+          </div>
+        </div>
+
+        <!-- Controles: Tema Dia/Noite + Reconectar + Sair -->
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="p-retry-supa-btn"
+            onclick="retrySupabaseConnection()"
+            class="hidden px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-xs font-bold hover:bg-amber-500/25 transition"
+          >
+            🔄 Tentar Nuvem
+          </button>
+
+          <button
+            type="button"
+            onclick="toggleDayNightTheme()"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-bold flex items-center gap-2 transition"
+            title="Alternar Modo Claro (Dia) e Modo Escuro (Noite)"
+          >
+            <span id="theme-toggle-icon">🌙</span>
+            <span id="theme-toggle-label" class="hidden sm:inline">Modo Noite</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="logoutSystem()"
+            class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm shadow-sm transition"
+          >
+            Sair
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1">
+      <!-- FAIXA DE KPIs DO TURNO (4 CARTÕES CLICÁVEIS DE ALTO CONTRASTE) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <button
+          type="button"
+          onclick="filterQueueFromKpi('pendente')"
+          class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-cyan-400 shadow-sm text-left transition group"
+        >
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Aguardando Retirada</span>
+            <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-lg">📦</span>
+          </div>
+          <p id="kpi-p-pending" class="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 dark:text-white mt-2">0</p>
+          <p class="text-xs text-indigo-600 dark:text-cyan-400 font-semibold mt-0.5 group-hover:underline">Ver pacotes na portaria →</p>
+        </button>
+
+        <button
+          type="button"
+          onclick="filterQueueFromKpi('perecivel')"
+          class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-cyan-500 shadow-sm text-left transition group"
+        >
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Urgentes / Perecíveis</span>
+            <span class="w-9 h-9 rounded-xl bg-cyan-50 dark:bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 flex items-center justify-center text-lg">❄️</span>
+          </div>
+          <p id="kpi-p-perishable" class="text-2xl sm:text-3xl font-display font-extrabold text-cyan-600 dark:text-cyan-400 mt-2">0</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Geladeira / Delivery rápido</p>
+        </button>
+
+        <button
+          type="button"
+          onclick="filterQueueFromKpi('atrasadas')"
+          class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-amber-500 shadow-sm text-left transition group"
+        >
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Paradas +3 Dias</span>
+            <span class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center text-lg">⏰</span>
+          </div>
+          <p id="kpi-p-overdue" class="text-2xl sm:text-3xl font-display font-extrabold text-amber-600 dark:text-amber-400 mt-2">0</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Cobrar retirada no WhatsApp</p>
+        </button>
+
+        <button
+          type="button"
+          onclick="filterQueueFromKpi('entregues_hoje')"
+          class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-500 shadow-sm text-left transition group"
+        >
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Entregues Hoje</span>
+            <span class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-lg">✅</span>
+          </div>
+          <p id="kpi-p-today" class="text-2xl sm:text-3xl font-display font-extrabold text-emerald-600 dark:text-emerald-400 mt-2">0</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Baixas concluídas hoje</p>
+        </button>
+      </div>
+
+      <!-- BARRA DE NAVEGAÇÃO DE 4 ABAS CLARAS E GRANDES -->
+      <nav class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-2 lg:grid-cols-4 gap-1.5">
+        <button
+          type="button"
+          id="ptab-btn-fila"
+          onclick="switchPorteiroTab('fila')"
+          class="py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
+        >
+          <span class="text-lg">📦</span>
+          <span>Painel de Encomendas</span>
+        </button>
+        <button
+          type="button"
+          id="ptab-btn-nova"
+          onclick="switchPorteiroTab('nova')"
+          class="py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
+        >
+          <span class="text-lg">➕</span>
+          <span>Nova Encomenda</span>
+        </button>
+        <button
+          type="button"
+          id="ptab-btn-pin"
+          onclick="switchPorteiroTab('pin')"
+          class="py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
+        >
+          <span class="text-lg">🔑</span>
+          <span>Retirada por PIN</span>
+        </button>
+        <button
+          type="button"
+          id="ptab-btn-moradores"
+          onclick="switchPorteiroTab('moradores')"
+          class="py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
+        >
+          <span class="text-lg">🏠</span>
+          <span>Lista de Moradores</span>
+        </button>
+      </nav>
+
+      <!-- =============================================================== -->
+      <!-- TAB 1: PAINEL DE ENCOMENDAS (FILA VISUAL DA PORTARIA)           -->
+      <!-- =============================================================== -->
+      <div id="ptab-view-fila" class="space-y-4">
+        <!-- Barra de Busca Grande + Pílulas de Filtro -->
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+          <div class="flex flex-col md:flex-row gap-3">
+            <div class="relative flex-1">
+              <span class="absolute left-4 top-3.5 text-slate-400 text-lg">🔍</span>
+              <input
+                type="text"
+                id="p-queue-search"
+                oninput="renderPorteiroQueue()"
+                placeholder="Buscar por número da casa, quadra, nome do morador, código ou PIN..."
+                class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm sm:text-base font-medium focus:outline-none focus:border-indigo-500 dark:focus:border-cyan-400"
+              />
+            </div>
+            <button
+              type="button"
+              onclick="switchPorteiroTab('nova')"
+              class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm shrink-0 transition"
+            >
+              <span>➕ Registrar Chegada</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="setQueueFilter('pendente')" id="qpill-pendente" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition">Aguardando Retirada</button>
+            <button type="button" onclick="setQueueFilter('perecivel')" id="qpill-perecivel" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition">❄️ Perecíveis / Geladeira</button>
+            <button type="button" onclick="setQueueFilter('atrasadas')" id="qpill-atrasadas" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition">⏰ Paradas +3 Dias</button>
+            <button type="button" onclick="setQueueFilter('entregues_hoje')" id="qpill-entregues_hoje" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition">✅ Entregues Hoje</button>
+          </div>
+        </div>
+
+        <!-- Lista de Cartões de Encomendas -->
+        <div id="p-queue-cards" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- TAB 2: NOVA ENCOMENDA (REGISTRO EM 10 SEGUNDOS + MODO LOTE)     -->
+      <!-- =============================================================== -->
+      <div id="ptab-view-nova" class="hidden space-y-5">
+        <!-- Cabeçalho do Formulário com Toggle Modo Lote Rápido -->
+        <div class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">Registrar Chegada de Encomenda</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Siga os 3 passos rápidos abaixo — leva menos de 10 segundos.</p>
+          </div>
+          <label class="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 cursor-pointer select-none">
+            <input type="checkbox" id="p-batch-mode-toggle" class="w-4 h-4 accent-amber-500 rounded" />
+            <div>
+              <span class="block text-xs font-extrabold text-amber-900 dark:text-amber-300">⚡ Modo Lote Rápido (Caminhão)</span>
+              <span class="block text-[11px] text-amber-700 dark:text-amber-400">Mantém a tela aberta para bipar vários pacotes seguidos</span>
+            </div>
+          </label>
+        </div>
+
+        <!-- PASSO 1: QUAL É A CASA / MORADOR? -->
+        <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-extrabold text-sm flex items-center justify-center">1</span>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Qual é a Casa / Morador?</h3>
+            </div>
+            <button type="button" onclick="openQuickResidentModal()" class="text-xs font-bold text-indigo-600 dark:text-cyan-400 hover:underline">
+              + Morador não está na lista? Cadastrar rápido
+            </button>
+          </div>
+
+          <!-- Banner Verde quando selecionado -->
+          <div id="p-selected-unit-banner" class="hidden p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border-2 border-emerald-500 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-xl font-bold">✓</span>
+              <div>
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">DESTINATÁRIO SELECIONADO</p>
+                <p id="p-selected-unit-title" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">—</p>
+              </div>
+            </div>
+            <button type="button" onclick="clearSelectedUnit()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100">
+              Trocar Casa
+            </button>
+          </div>
+
+          <div id="p-unit-picker-area" class="space-y-3">
+            <input
+              type="text"
+              id="p-unit-search"
+              oninput="renderUnitChipsByQuadra()"
+              placeholder="🔍 Digite o número da casa, quadra ou nome do morador (ou toque abaixo)..."
+              class="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm sm:text-base font-medium focus:outline-none focus:border-indigo-500"
+            />
+            <!-- Chips visuais agrupados por Quadra -->
+            <div id="p-unit-chips-container" class="max-h-64 overflow-y-auto space-y-3 pr-1"></div>
+          </div>
+        </div>
+
+        <!-- PASSO 2: CÓDIGO DA ENCOMENDA E TRANSPORTADORA -->
+        <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-extrabold text-sm flex items-center justify-center">2</span>
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Código da Encomenda & Transportadora</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Bipe com o leitor USB, use a câmera ou gere uma etiqueta interna se for sacola/delivery sem código.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input
+              type="text"
+              id="p-barcode-input"
+              oninput="autoDetectCarrier(this.value)"
+              placeholder="Clique aqui e bipe o código de barras (ou digite)..."
+              class="flex-1 px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-cyan-300 font-mono text-base font-bold focus:outline-none focus:border-indigo-500"
+            />
+            <button
+              type="button"
+              onclick="openCameraScanner('barcode')"
+              class="px-4 py-3.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-sm flex items-center justify-center gap-2 shrink-0 shadow-sm transition"
+            >
+              <span>📷 Ler com Câmera</span>
+            </button>
+            <button
+              type="button"
+              onclick="generateInternalLabel()"
+              class="px-4 py-3.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-sm flex items-center justify-center gap-2 shrink-0 transition"
+            >
+              <span>🏷️ Sem Código (Gerar Etiqueta)</span>
+            </button>
+          </div>
+
+          <!-- Transportadora (Auto-detectada ou 1 clique) -->
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Transportadora / Origem:</p>
+            <div class="flex flex-wrap gap-2" id="p-carrier-chips"></div>
+          </div>
+        </div>
+
+        <!-- PASSO 3: TIPO E ONDE GUARDOU (1 CLIQUE, ZERO DIGITAÇÃO) -->
+        <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-extrabold text-sm flex items-center justify-center">3</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Tipo de Volume e Onde Guardou</h3>
+          </div>
+
+          <!-- Categoria -->
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Tipo do Pacote:</p>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5" id="p-category-grid"></div>
+          </div>
+
+          <!-- Localização na Portaria -->
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Onde foi guardado na Portaria:</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" id="p-location-grid"></div>
+          </div>
+
+          <!-- Foto Opcional Comprimida + Observação Curta -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 bg-slate-50 dark:bg-slate-950/60 cursor-pointer text-sm font-bold text-slate-700 dark:text-slate-300 transition">
+                <span>📸 Anexar Foto da Encomenda (Opcional)</span>
+                <input type="file" id="p-photo-file" accept="image/*" capture="environment" class="hidden" onchange="handleCompressedPhoto(event)" />
+              </label>
+              <div id="p-photo-thumb-wrap" class="hidden mt-2 items-center gap-3 p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                <img id="p-photo-thumb" src="" alt="Preview" class="w-12 h-12 rounded-lg object-cover" />
+                <span class="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex-1">Foto anexada e otimizada</span>
+                <button type="button" onclick="clearAttachedPhoto()" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Remover</button>
+              </div>
+            </div>
+            <div>
+              <input
+                type="text"
+                id="p-obs-input"
+                placeholder="Observação opcional (ex: Caixa amassada, sacola farmácia...)"
+                class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <!-- Botão Primário Grande -->
+          <button
+            type="button"
+            onclick="submitNewPackage()"
+            class="w-full py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base sm:text-lg shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2"
+          >
+            <span>✅ Registrar Encomenda e Gerar PIN</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- TAB 3: RETIRADA RÁPIDA POR PIN                                  -->
+      <!-- =============================================================== -->
+      <div id="ptab-view-pin" class="hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Teclado PIN Centralizado -->
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+            <div class="text-center space-y-1">
+              <h3 class="font-display text-lg font-bold text-slate-900 dark:text-white">Validar PIN de Retirada</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Digite os 4 números informados pelo morador ou leia o QR Code.</p>
+            </div>
+
+            <!-- Visor 4 Dígitos -->
+            <div id="pin-boxes" class="grid grid-cols-4 gap-3 max-w-xs mx-auto">
+              <div class="h-16 rounded-2xl bg-slate-100 dark:bg-slate-950 border-2 border-slate-300 dark:border-slate-700 flex items-center justify-center font-mono text-3xl font-extrabold">•</div>
+              <div class="h-16 rounded-2xl bg-slate-100 dark:bg-slate-950 border-2 border-slate-300 dark:border-slate-700 flex items-center justify-center font-mono text-3xl font-extrabold">•</div>
+              <div class="h-16 rounded-2xl bg-slate-100 dark:bg-slate-950 border-2 border-slate-300 dark:border-slate-700 flex items-center justify-center font-mono text-3xl font-extrabold">•</div>
+              <div class="h-16 rounded-2xl bg-slate-100 dark:bg-slate-950 border-2 border-slate-300 dark:border-slate-700 flex items-center justify-center font-mono text-3xl font-extrabold">•</div>
+            </div>
+
+            <!-- Teclado Touch -->
+            <div class="grid grid-cols-3 gap-2.5 max-w-xs mx-auto">
+              <button type="button" onclick="tapPinDigit('1')" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-mono text-xl font-extrabold transition">1</button>
+              <button type="button" onclick="tapPinDigit('2')" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-mono text-xl font-extrabold transition">2</button>
+              <button type="button" onclick="tapPinDigit('3')" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-mono text-xl font-extrabold transition">3</button>
+              <button type="button" onclick="tapPinDigit('4')" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-mono text-xl font-extrabold transition">4</button>
+              <button type="button" onclick="tapPinDigit('5')" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-mono text-xl font-extrabold transition">5</button>
+              <button type="button" onclick="tapPinDigit('6')" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-mono text-xl font-extrabold transition">6</button>
+              <button type="button" onclick="tapPinDigit('7')" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-mono text-xl font-extrabold transition">7</button>
+              <button type="button" onclick="tapPinDigit('8')" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-mono text-xl font-extrabold transition">8</button>
+              <button type="button" onclick="tapPinDigit('9')" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-mono text-xl font-extrabold transition">9</button>
+              <button type="button" onclick="resetPinPad()" class="h-14 rounded-xl bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 text-xs font-extrabold uppercase">Limpar</button>
+              <button type="button" onclick="tapPinDigit('0')" class="h-14 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-mono text-xl font-extrabold transition">0</button>
+              <button type="button" onclick="backspacePin()" class="h-14 rounded-xl bg-slate-200 dark:bg-slate-800 text-sm font-extrabold">⌫</button>
+            </div>
+
+            <button
+              type="button"
+              onclick="openCameraScanner('pin_qr')"
+              class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
+            >
+              <span>📷 Escanear QR Code do Morador</span>
+            </button>
+
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 text-center">
+              <button type="button" onclick="switchPorteiroTab('fila')" class="text-xs font-bold text-indigo-600 dark:text-cyan-400 hover:underline">
+                Morador esqueceu o celular/PIN? Buscar pela Casa na Fila →
+              </button>
+            </div>
+          </div>
+
+          <!-- Resultado Imediato do PIN -->
+          <div class="lg:col-span-7">
+            <div id="pin-result-empty" class="bg-white dark:bg-slate-900 p-10 rounded-2xl border border-slate-200 dark:border-slate-800 text-center space-y-3">
+              <div class="text-5xl">🔐</div>
+              <h4 class="text-lg font-bold text-slate-900 dark:text-white">Digite os 4 dígitos do PIN</h4>
+              <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                Assim que o código bater, o sistema destaca em qual prateleira pegar o volume e libera a assinatura de entrega.
+              </p>
+            </div>
+            <div id="pin-result-found" class="hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- TAB 4: LISTA DE MORADORES & CADASTRO RÁPIDO                     -->
+      <!-- =============================================================== -->
+      <div id="ptab-view-moradores" class="hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <input
+            type="text"
+            id="p-dir-search"
+            oninput="renderPorteiroDirectory()"
+            placeholder="🔍 Buscar morador por quadra, número da casa, nome ou telefone..."
+            class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
+          />
+          <button
+            type="button"
+            onclick="openQuickResidentModal()"
+            class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shrink-0"
+          >
+            + Cadastrar Morador
+          </button>
+        </div>
+        <div id="p-dir-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 3. VISÃO DO MORADOR (MOBILE-FIRST ESTILO CARTÃO DE EMBARQUE)          -->
+  <!-- ===================================================================== -->
+  <section id="morador-screen" class="hidden min-h-screen flex-col bg-slate-100 dark:bg-slate-950">
+    <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md">
+      <div class="max-w-lg mx-auto px-4 py-4 flex items-center justify-between">
+        <div>
+          <p id="m-header-condo" class="text-[11px] font-mono uppercase tracking-wider text-cyan-400">CONDOMÍNIO</p>
+          <h2 id="m-header-unit" class="font-display text-lg font-bold">Quadra • Casa</h2>
+          <p id="m-header-name" class="text-xs text-slate-300">Morador</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleDayNightTheme()" class="p-2 rounded-xl bg-slate-800 text-sm" title="Alternar tema">🌓</button>
+          <button onclick="logoutSystem()" class="px-3.5 py-2 rounded-xl bg-rose-600 text-xs font-bold">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-lg w-full mx-auto px-4 py-5 space-y-6 flex-1">
+      <!-- Seletor rápido caso esteja em Modo Espelho Master -->
+      <div id="m-mirror-selector-box" class="hidden bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Inspecionar Morador:</label>
+        <select id="m-mirror-select" onchange="switchMoradorInMirror(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"></select>
+      </div>
+
+      <!-- Contador de Pendentes -->
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-base font-bold text-slate-900 dark:text-white">Aguardando Sua Retirada</h3>
+        <span id="m-pending-count" class="px-3 py-1 rounded-full bg-indigo-600 text-white font-mono text-xs font-bold">0 pacotes</span>
+      </div>
+
+      <div id="m-boarding-cards" class="space-y-4"></div>
+
+      <!-- Histórico de Retiradas -->
+      <div class="space-y-3 pt-2">
+        <h3 class="font-display text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Histórico de Retiradas</h3>
+        <div id="m-history-cards" class="space-y-2.5"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 4. VISÃO DO SÍNDICO / ADMIN DO CONDOMÍNIO                             -->
+  <!-- ===================================================================== -->
+  <section id="sindico-screen" class="hidden min-h-screen flex-col bg-slate-100 dark:bg-slate-950">
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-widest text-indigo-600 dark:text-cyan-400 font-bold">GESTÃO EXECUTIVA DO CONDOMÍNIO</span>
+          <h2 id="s-header-condo" class="font-display text-xl font-bold text-slate-900 dark:text-white">Condomínio</h2>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="exportSindicoCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+            📊 Exportar Relatório CSV
+          </button>
+          <button onclick="toggleDayNightTheme()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">🌓 Tema</button>
+          <button onclick="logoutSystem()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+      <!-- KPIs Executivos -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <p class="text-xs font-bold uppercase text-slate-500">Total Processado</p>
+          <p id="s-kpi-total" class="text-3xl font-display font-extrabold mt-1">0</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <p class="text-xs font-bold uppercase text-indigo-600 dark:text-cyan-400">Pendentes Hoje</p>
+          <p id="s-kpi-pending" class="text-3xl font-display font-extrabold text-indigo-600 dark:text-cyan-400 mt-1">0</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <p class="text-xs font-bold uppercase text-amber-600">Paradas +3 Dias</p>
+          <p id="s-kpi-overdue" class="text-3xl font-display font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <p class="text-xs font-bold uppercase text-emerald-600">Tempo Médio Retirada</p>
+          <p id="s-kpi-avg" class="text-3xl font-display font-extrabold text-emerald-600 mt-1">3h 40m</p>
+        </div>
+      </div>
+
+      <!-- Abas do Síndico -->
+      <div class="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <button onclick="switchSindicoTab('auditoria')" id="stab-btn-auditoria" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">📋 Auditoria de Encomendas</button>
+        <button onclick="switchSindicoTab('moradores')" id="stab-btn-moradores" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">🏠 Moradores e Unidades</button>
+        <button onclick="switchSindicoTab('equipe')" id="stab-btn-equipe" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">👮‍♂️ Equipe da Portaria</button>
+      </div>
+
+      <!-- Aba 1: Auditoria -->
+      <div id="stab-view-auditoria" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 class="font-bold text-base">Histórico Completo de Rastreabilidade</h3>
+          <input
+            type="text"
+            id="s-audit-filter"
+            oninput="renderSindicoAudit()"
+            placeholder="Filtrar por unidade, morador, porteiro ou código..."
+            class="w-full sm:w-80 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm"
+          />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-950 text-slate-500 text-xs uppercase border-b border-slate-200 dark:border-slate-800">
+                <th class="py-3 px-4">Unidade / Morador</th>
+                <th class="py-3 px-4">Volume / Rastreio</th>
+                <th class="py-3 px-4">Local</th>
+                <th class="py-3 px-4">Recebido Por</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4">Entrega / Assinatura</th>
+              </tr>
+            </thead>
+            <tbody id="s-audit-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Aba 2: Moradores e Importação Lote -->
+      <div id="stab-view-moradores" class="hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-base">Base de Unidades e Moradores</h3>
+            <p class="text-xs text-slate-500">Cadastre individualmente ou cole uma lista do Excel/CSV.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openBatchImportModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">📥 Importar Lote (CSV)</button>
+            <button onclick="openQuickResidentModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Novo Morador</button>
+          </div>
+        </div>
+        <div id="s-residents-table-wrap" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto"></div>
+      </div>
+
+      <!-- Aba 3: Equipe da Portaria (usuarios_portaria) -->
+      <div id="stab-view-equipe" class="hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <h3 class="font-bold text-base mb-3">Cadastrar Novo Acesso da Portaria / Administração</h3>
+          <form id="s-staff-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input type="text" id="st-nome" required placeholder="Nome (ex: José - Noturno)" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+            <input type="text" id="st-login" required placeholder="Login de acesso" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+            <input type="text" id="st-senha" required placeholder="Senha" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+            <select id="st-cargo" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm">
+              <option value="porteiro">Porteiro</option>
+              <option value="sindico">Síndico / Co-Admin</option>
+            </select>
+            <button type="submit" class="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">+ Criar Acesso</button>
+          </form>
+        </div>
+        <div id="s-staff-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 5. PAINEL MASTER DEVELOPER SAAS (BLINDADO - EXCLUSIVO MARRISSON)      -->
+  <!-- ===================================================================== -->
+  <section id="master-screen" class="hidden min-h-screen flex-col futuristic-grid text-slate-100">
+    <header class="bg-slate-900/90 backdrop-blur-xl border-b border-cyan-500/25 sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 to-emerald-400 text-slate-950 font-extrabold flex items-center justify-center shadow-lg">
+            MK
+          </div>
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-mono text-[10px] font-bold uppercase tracking-widest">
+              COMMAND CENTER SAAS • MASTER DEVELOPER
+            </span>
+            <h2 class="font-display text-lg sm:text-xl font-bold text-white mt-0.5">NEXUS PORTARIA // Controle Global Multi-Condomínios</h2>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-xs cursor-pointer">
+            <input type="checkbox" id="master-toggle-demos" onchange="toggleDemoButtonsVisibility(this.checked)" class="accent-cyan-400" checked />
+            <span>Exibir botões Demo no Login</span>
+          </label>
+          <button onclick="openNewCondoModal()" class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs uppercase tracking-wider shadow-lg transition">
+            + Novo Condomínio
+          </button>
+          <button onclick="logoutSystem()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition">
+            Encerrar Sessão
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+      <!-- TELEMETRIA CLOUD SUPABASE AO VIVO -->
+      <div class="bg-slate-900/85 backdrop-blur-xl border border-cyan-500/30 rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="text-xs font-mono uppercase tracking-widest text-cyan-400 font-bold">⚡ TELEMETRIA SUPABASE CLOUD</span>
+              <span id="master-cloud-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">Verificando...</span>
+            </div>
+            <p class="text-xs text-slate-400 font-mono break-all">Endpoint: <span class="text-slate-200">https://sovhzehtpdxrpnisvcqk.supabase.co</span></p>
+            <p class="text-[11px] text-slate-400 font-mono break-all">JWKS Auth: <span class="text-slate-300">https://sovhzehtpdxrpnisvcqk.supabase.co/auth/v1/.well-known/jwks.json</span></p>
+          </div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              onclick="retrySupabaseConnection()"
+              class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-white transition"
+            >
+              🔌 Testar Conexão
+            </button>
+            <button
+              type="button"
+              onclick="seedInitialDataToSupabase()"
+              class="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold transition shadow-lg shadow-cyan-500/20"
+            >
+              🔄 Sincronizar / Semear Dados Iniciais no Supabase
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-800 text-xs font-mono">
+          <div class="p-3 rounded-2xl bg-slate-950/70 border border-slate-800">
+            <span class="text-slate-400">Publishable Key:</span>
+            <p class="text-emerald-400 font-bold mt-0.5">sb_publishable_JK9A... Ativa</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-950/70 border border-slate-800">
+            <span class="text-slate-400">condominios / usuarios:</span>
+            <p id="tele-counts-1" class="text-white font-bold mt-0.5">0 / 0 linhas</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-950/70 border border-slate-800">
+            <span class="text-slate-400">moradores:</span>
+            <p id="tele-counts-2" class="text-white font-bold mt-0.5">0 linhas</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-950/70 border border-slate-800">
+            <span class="text-slate-400">encomendas (Realtime):</span>
+            <p id="tele-counts-3" class="text-cyan-300 font-bold mt-0.5">0 linhas</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs FINANCEIROS SAAS -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs font-mono uppercase text-slate-400">Condomínios Ativos</p>
+          <p id="m-kpi-condos" class="text-3xl font-display font-bold text-white mt-1">0</p>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs font-mono uppercase text-emerald-400">Receita Mensal (MRR)</p>
+          <p id="m-kpi-mrr" class="text-3xl font-display font-bold text-emerald-400 mt-1">R$ 0</p>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs font-mono uppercase text-cyan-400">Unidades Gerenciadas</p>
+          <p id="m-kpi-units" class="text-3xl font-display font-bold text-cyan-400 mt-1">0</p>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs font-mono uppercase text-slate-400">Pacotes Rastreados</p>
+          <p id="m-kpi-pkgs" class="text-3xl font-display font-bold text-white mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- GESTOR MULTI-TENANT DE CONDOMÍNIOS -->
+      <div class="bg-slate-900/85 border border-slate-800 rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <h3 class="font-display text-lg font-bold text-white">Carteira de Condomínios Clientes</h3>
+          <p class="text-xs text-slate-400">Altere mensalidades, status de cobrança (Ativo / Teste / Bloqueado) ou acesse via Modo Espelho.</p>
+        </div>
+        <div id="master-condos-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MODAIS COMPARTILHADOS                                                 -->
+  <!-- ===================================================================== -->
+
+  <!-- MODAL DE CONFIRMAÇÃO DE ENTREGA / BAIXA (COM ASSINATURA TOUCH) -->
+  <div id="delivery-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl my-auto">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-extrabold">CONFIRMAR RETIRADA</span>
+          <h3 id="del-modal-unit" class="font-display text-xl font-bold text-slate-900 dark:text-white mt-1">Quadra • Casa</h3>
+          <p id="del-modal-resident" class="text-sm text-slate-500 dark:text-slate-400">Morador</p>
+        </div>
+        <button onclick="closeDeliveryModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">✕</button>
+      </div>
+
+      <!-- Onde pegar o pacote em destaque -->
+      <div class="p-4 rounded-2xl bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-500/40 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-extrabold uppercase text-amber-800 dark:text-amber-300">📍 PEGUE O PACOTE EM:</p>
+          <p id="del-modal-location" class="text-xl font-extrabold text-amber-950 dark:text-white">—</p>
+        </div>
+        <div class="text-right">
+          <p id="del-modal-carrier" class="text-xs font-bold text-amber-900 dark:text-amber-200">—</p>
+          <p id="del-modal-code" class="text-xs font-mono text-amber-800 dark:text-amber-300">—</p>
+        </div>
+      </div>
+
+      <div id="del-modal-auth-banner" class="hidden p-3 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-300 dark:border-indigo-500/30 text-xs font-bold text-indigo-900 dark:text-indigo-200"></div>
+
+      <!-- Validação PIN ou Sem PIN com justificativa -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">PIN Informado (Opcional na Fila)</label>
+          <input type="text" id="del-modal-pin-input" maxlength="4" placeholder="Ex: 4829" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 font-mono text-base font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Quem está retirando?</label>
+          <input type="text" id="del-modal-picker" required placeholder="Nome de quem retirou" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-semibold" />
+        </div>
+      </div>
+
+      <!-- Assinatura na Tela -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-xs font-bold uppercase text-slate-500">Assinatura na Tela (Opcional)</label>
+          <button type="button" onclick="clearModalSignature()" class="text-xs font-bold text-rose-600">Limpar</button>
+        </div>
+        <div class="relative rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 overflow-hidden">
+          <canvas id="modal-sig-canvas" class="signature-canvas w-full h-28 block"></canvas>
+          <span id="modal-sig-hint" class="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-slate-400 font-semibold">
+            ✍️ Assine aqui com o dedo ou mouse
+          </span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick="confirmModalDelivery()"
+        class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-lg transition"
+      >
+        ✅ Confirmar Entrega e Dar Baixa
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL COMPROVANTE RECIBO + WHATSAPP APÓS CADASTRAR ENCOMENDA -->
+  <div id="receipt-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border-2 border-emerald-500 rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-14 h-14 rounded-2xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-3xl mx-auto">✅</div>
+      <div>
+        <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">ENCOMENDA REGISTRADA!</p>
+        <h3 id="rec-unit-title" class="font-display text-xl font-bold text-slate-900 dark:text-white mt-0.5">—</h3>
+      </div>
+      <div class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+        <p class="text-[11px] font-bold uppercase text-slate-500">PIN DE RETIRADA DO MORADOR</p>
+        <p id="rec-pin-code" class="font-mono text-4xl font-extrabold tracking-[0.25em] text-indigo-600 dark:text-cyan-400 mt-1">0000</p>
+        <p id="rec-location-info" class="text-xs font-bold text-amber-600 dark:text-amber-400 mt-1">📍 Guardado em: —</p>
+      </div>
+      <div class="space-y-2.5">
+        <a
+          id="rec-wa-btn"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="w-full py-4 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-lg transition"
+        >
+          <span>📲 Enviar Aviso no WhatsApp Agora</span>
+        </a>
+        <button
+          type="button"
+          onclick="copyReceiptMessage()"
+          class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition"
+        >
+          📋 Copiar Mensagem para Área de Transferência
+        </button>
+        <button
+          type="button"
+          onclick="closeReceiptModal()"
+          class="w-full py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+        >
+          Registrar Outra Encomenda
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SCANNER DE CÂMERA (HTML5-QRCODE + FALLBACK SIMULADO) -->
+  <div id="camera-modal" class="fixed inset-0 z-[98] hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
+    <div class="bg-slate-900 border border-cyan-500/30 rounded-3xl w-full max-w-md overflow-hidden text-white shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Leitor Óptico de Código / QR</h3>
+          <p id="cam-status-text" class="text-xs text-cyan-400">Iniciando câmera traseira...</p>
+        </div>
+        <button onclick="closeCameraScanner()" class="p-2 rounded-xl bg-slate-800 text-slate-300">✕</button>
+      </div>
+      <div class="p-4">
+        <div class="relative w-full aspect-[4/3] bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center">
+          <div id="camera-reader" class="w-full h-full"></div>
+          <div id="camera-fallback-msg" class="hidden absolute inset-0 flex-col items-center justify-center p-6 text-center">
+            <span class="px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-xs font-mono mb-2">MODO DEMONSTRAÇÃO</span>
+            <p class="text-xs text-slate-300">Câmera indisponível ou sem permissão neste dispositivo. Use o botão abaixo para simular a leitura instantânea.</p>
+          </div>
+          <div class="absolute inset-0 pointer-events-none p-6 z-10">
+            <div class="relative w-full h-full border-2 border-cyan-400/40 rounded-xl">
+              <div class="laser-line"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-4 border-t border-slate-800 flex gap-2.5">
+        <button type="button" onclick="simulateInstantScan()" class="flex-1 py-3 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-sm">
+          ⚡ Simular Leitura
+        </button>
+        <button type="button" onclick="closeCameraScanner()" class="px-4 py-3 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CADASTRAR MORADOR RÁPIDO -->
+  <div id="quick-resident-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h3 class="font-display text-lg font-bold">Cadastrar Unidade / Morador</h3>
+        <button onclick="closeQuickResidentModal()" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800">✕</button>
+      </div>
+      <form id="quick-resident-form" class="space-y-3">
+        <input type="text" id="qr-nome" required placeholder="Nome Completo do Morador" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+        <div class="grid grid-cols-2 gap-3">
+          <input type="text" id="qr-quadra" required placeholder="Quadra / Bloco (ex: Quadra A)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+          <input type="text" id="qr-numero" required placeholder="Número / Casa (ex: Casa 18)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <input type="tel" id="qr-telefone" required placeholder="WhatsApp (82) 99999-0000" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+          <input type="text" id="qr-pin" maxlength="6" placeholder="PIN Acesso (padrão 1234)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeQuickResidentModal()" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">Salvar Morador</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL IMPORTAR MORADORES EM LOTE -->
+  <div id="batch-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h3 class="font-bold text-base">Importar Moradores em Lote (CSV / Texto)</h3>
+        <button onclick="closeBatchImportModal()" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">Cole uma linha por morador no formato: <code class="font-mono text-indigo-600 dark:text-cyan-400">Nome;Quadra;Numero;Telefone</code></p>
+      <textarea id="batch-textarea" rows="5" class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 font-mono text-xs">Fernanda Lima;Quadra B;Casa 08;5582991112233
+Ricardo Gomes;Quadra B;Casa 14;5582992223344
+Camila Alves;Quadra C;Casa 03;5582993334455</textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeBatchImportModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Cancelar</button>
+        <button onclick="processBatchImport()" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Importar Agora</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NOVO CONDOMÍNIO (PAINEL MASTER) -->
+  <div id="new-condo-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+    <div class="bg-slate-900 border border-cyan-500/30 text-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-display text-lg font-bold">Cadastrar Novo Condomínio Cliente</h3>
+        <button onclick="closeNewCondoModal()" class="p-1.5 rounded-lg bg-slate-800">✕</button>
+      </div>
+      <form id="new-condo-form" class="space-y-3">
+        <input type="text" id="nc-nome" required placeholder="Nome do Condomínio (ex: Residencial Costa Azul)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+        <div class="grid grid-cols-2 gap-3">
+          <input type="text" id="nc-cidade" required placeholder="Cidade/UF (ex: Maceió - AL)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+          <input type="number" id="nc-unidades" required placeholder="Total Unidades (ex: 120)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <input type="number" step="0.01" id="nc-valor" required placeholder="Mensalidade R$ (ex: 249.00)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+          <select id="nc-status" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm">
+            <option value="ativo">Ativo</option>
+            <option value="teste">Período de Teste</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <input type="text" id="nc-port-login" required placeholder="Login Inicial Porteiro" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+          <input type="text" id="nc-sind-login" required placeholder="Login Inicial Síndico" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+        </div>
+        <p class="text-[11px] text-slate-400">A senha inicial padrão criada para o Síndico e Porteiro será <code class="text-cyan-300">1234</code> (editável pelo painel).</p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeNewCondoModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-xs font-bold">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-400 text-slate-950 text-xs font-extrabold">Implantar Condomínio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL AMPLIAR FOTO / ASSINATURA -->
+  <div id="image-zoom-modal" class="fixed inset-0 z-[99] hidden items-center justify-center bg-slate-950/90 backdrop-blur-sm p-4" onclick="this.classList.replace('flex','hidden')">
+    <div class="max-w-lg w-full bg-white dark:bg-slate-900 p-4 rounded-3xl space-y-3 text-center" onclick="event.stopPropagation()">
+      <p id="zoom-modal-caption" class="text-xs font-bold text-slate-500">Visualização</p>
+      <img id="zoom-modal-img" src="" alt="Ampliado" class="max-h-96 mx-auto rounded-2xl object-contain" />
+      <button onclick="document.getElementById('image-zoom-modal').classList.replace('flex','hidden')" class="w-full py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Fechar</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ENGINE JAVASCRIPT + SUPABASE REALTIME + HÍBRIDO CLOUD/LOCAL           -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. CONFIGURAÇÃO OFICIAL DO SUPABASE (APENAS CHAVE PUBLISHABLE PÚBLICA)
+    // =========================================================================
+    const SUPABASE_URL = "https://sovhzehtpdxrpnisvcqk.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_JK9A--9GjoEsQppPMXQa5w_1ALtwUTY";
+    const SUPABASE_JWKS_URL = "https://sovhzehtpdxrpnisvcqk.supabase.co/auth/v1/.well-known/jwks.json";
+
+    const supabaseClient = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+      : null;
+
+    const LOCAL_STORAGE_KEY = "nexus_portaria_hybrid_v4";
+    const THEME_STORAGE_KEY = "nexus_portaria_theme";
+    const DEMO_VISIBILITY_KEY = "nexus_portaria_show_demos";
+
+    // Conta Master Blindada (Verificação silenciosa sem dicas na UI)
+    const _M_USR = "marrisson krlos";
+    const _M_PWD = "Mkrlos@123";
+
+    let cloudOnline = false;
+    let realtimeChannel = null;
+
+    // Opções visuais para o Porteiro (1 clique)
+    const CARRIERS = ["Mercado Livre", "Shopee", "Amazon", "Correios", "iFood / Delivery", "Outros"];
+    const CATEGORIES = [
+      { label: "Caixa", icon: "📦" },
+      { label: "Sacola/Pacote", icon: "🛍️" },
+      { label: "Envelope", icon: "✉️" },
+      { label: "Perecível/Delivery", icon: "❄️" },
+      { label: "Frágil", icon: "⚠️" }
+    ];
+    const LOCATIONS = ["Prateleira A", "Prateleira B", "Prateleira C", "Chão (Grandes)", "Geladeira", "Balcão"];
+
+    // Helper UUID v4 compatível com PostgreSQL uuid
+    function uuidv4() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
+
+    // =========================================================================
+    // 2. DADOS SEMENTE REALISTAS (EXATO CONTRATO DO BANCO SUPABASE)
+    // =========================================================================
+    function createSeedData() {
+      const condoSolId = "11111111-1111-4111-8111-111111111111";
+      const condoVilaId = "22222222-2222-4222-8222-222222222222";
+      const resCarlosId = "33333333-3333-4333-8333-333333333301";
+      const resAnaId    = "33333333-3333-4333-8333-333333333302";
+      const resRobertoId= "33333333-3333-4333-8333-333333333303";
+      const resJulianaId= "33333333-3333-4333-8333-333333333304";
+
+      const now = Date.now();
+      const fourDaysAgo = new Date(now - 4 * 86400000).toISOString();
+      const twoHoursAgo = new Date(now - 2 * 3600000).toISOString();
+      const oneHourAgo  = new Date(now - 1 * 3600000).toISOString();
+
+      return {
+        condominios: [
+          {
+            id: condoSolId,
+            nome: "Condomínio Sol Nascente",
+            codigo_slug: "sol-nascente",
+            cidade: "Maceió - AL",
+            unidades_total: 120,
+            valor_mensal: 220.00,
+            status: "ativo",
+            criado_em: new Date(now - 30 * 86400000).toISOString()
+          },
+          {
+            id: condoVilaId,
+            nome: "Residencial Vila Verde",
+            codigo_slug: "vila-verde",
+            cidade: "Maceió - AL",
+            unidades_total: 80,
+            valor_mensal: 180.00,
+            status: "teste",
+            criado_em: new Date(now - 10 * 86400000).toISOString()
+          }
+        ],
+        usuarios_portaria: [
+          {
+            id: "44444444-4444-4444-8444-444444444401",
+            condominio_id: condoSolId,
+            nome: "Sr. João (Portaria Diurna)",
+            login: "porteiro",
+            senha: "1234",
+            cargo: "porteiro",
+            ativo: true,
+            criado_em: new Date().toISOString()
+          },
+          {
+            id: "44444444-4444-4444-8444-444444444402",
+            condominio_id: condoSolId,
+            nome: "Dr. Marcos (Síndico)",
+            login: "sindico",
+            senha: "1234",
+            cargo: "sindico",
+            ativo: true,
+            criado_em: new Date().toISOString()
+          },
+          {
+            id: "44444444-4444-4444-8444-444444444403",
+            condominio_id: condoVilaId,
+            nome: "Paulo (Portaria Vila)",
+            login: "porteiro.vila",
+            senha: "1234",
+            cargo: "porteiro",
+            ativo: true,
+            criado_em: new Date().toISOString()
+          },
+          {
+            id: "44444444-4444-4444-8444-444444444404",
+            condominio_id: condoVilaId,
+            nome: "Helena (Síndica Vila)",
+            login: "sindico.vila",
+            senha: "1234",
+            cargo: "sindico",
+            ativo: true,
+            criado_em: new Date().toISOString()
+          }
+        ],
+        moradores: [
+          {
+            id: resCarlosId,
+            condominio_id: condoSolId,
+            nome: "Carlos Eduardo Silva",
+            quadra: "Quadra A",
+            numero: "Casa 12",
+            telefone: "5582991231234",
+            pin_morador: "1234",
+            ativo: true,
+            criado_em: new Date().toISOString()
+          },
+          {
+            id: resAnaId,
+            condominio_id: condoSolId,
+            nome: "Ana Beatriz Souza",
+            quadra: "Quadra A",
+            numero: "Casa 15",
+            telefone: "5582998884321",
+            pin_morador: "4321",
+            ativo: true,
+            criado_em: new Date().toISOString()
+          },
+          {
+            id: resRobertoId,
+            condominio_id: condoSolId,
+            nome: "Roberto Lima",
+            quadra: "Quadra B",
+            numero: "Casa 04",
+            telefone: "5582997775566",
+            pin_morador: "1234",
+            ativo: true,
+            criado_em: new Date().toISOString()
+          },
+          {
+            id: resJulianaId,
+            condominio_id: condoVilaId,
+            nome: "Juliana Costa",
+            quadra: "Bloco 01",
+            numero: "Apto 202",
+            telefone: "5582996667788",
+            pin_morador: "1234",
+            ativo: true,
+            criado_em: new Date().toISOString()
+          }
+        ],
+        encomendas: [
+          {
+            id: "55555555-5555-4555-8555-555555555501",
+            condominio_id: condoSolId,
+            morador_id: resCarlosId,
+            codigo_rastreio: "MELI99482716BR",
+            transportadora: "Mercado Livre",
+            categoria: "Caixa",
+            localizacao: "Prateleira A",
+            pin_retirada: "4829",
+            status: "pendente",
+            foto_url: null,
+            observacoes: "Caixa média lacrada",
+            autorizado_terceiro: "Maria (Diarista)",
+            retirado_por: null,
+            assinatura_base64: null,
+            porteiro_recebeu: "Sr. João (Portaria Diurna)",
+            porteiro_entregou: null,
+            recebido_em: fourDaysAgo,
+            entregue_em: null
+          },
+          {
+            id: "55555555-5555-4555-8555-555555555502",
+            condominio_id: condoSolId,
+            morador_id: resAnaId,
+            codigo_rastreio: "PORT-7741",
+            transportadora: "iFood / Delivery",
+            categoria: "Perecível/Delivery",
+            localizacao: "Geladeira",
+            pin_retirada: "7314",
+            status: "pendente",
+            foto_url: null,
+            observacoes: "Sacola refrigerada supermercado",
+            autorizado_terceiro: "",
+            retirado_por: null,
+            assinatura_base64: null,
+            porteiro_recebeu: "Sr. João (Portaria Diurna)",
+            porteiro_entregou: null,
+            recebido_em: twoHoursAgo,
+            entregue_em: null
+          },
+          {
+            id: "55555555-5555-4555-8555-555555555503",
+            condominio_id: condoSolId,
+            morador_id: resCarlosId,
+            codigo_rastreio: "SHP2283910BR",
+            transportadora: "Shopee",
+            categoria: "Sacola/Pacote",
+            localizacao: "Prateleira B",
+            pin_retirada: "2091",
+            status: "entregue",
+            foto_url: null,
+            observacoes: "",
+            autorizado_terceiro: "",
+            retirado_por: "Carlos Eduardo Silva (Próprio Morador)",
+            assinatura_base64: null,
+            porteiro_recebeu: "Sr. João (Portaria Diurna)",
+            porteiro_entregou: "Sr. João (Portaria Diurna)",
+            recebido_em: twoHoursAgo,
+            entregue_em: oneHourAgo
+          }
+        ]
+      };
+    }
+
+    let db = loadLocalCache();
+
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.condominios && parsed.encomendas) return parsed;
+        }
+      } catch (_) {}
+      const seed = createSeedData();
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(seed));
+      return seed;
+    }
+
+    function saveLocalCache() {
+      try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(db)); } catch (_) {}
+    }
+
+    // =========================================================================
+    // 3. MOTOR HÍBRIDO CLOUD SUPABASE + REALTIME + FALLBACK SEM TRAVAR
+    // =========================================================================
+    async function syncFromSupabaseCloud() {
+      if (!supabaseClient) {
+        setCloudStatus(false);
+        return false;
+      }
+      try {
+        const [cRes, uRes, mRes, eRes] = await Promise.all([
+          supabaseClient.from("condominios").select("*").order("criado_em", { ascending: true }),
+          supabaseClient.from("usuarios_portaria").select("*"),
+          supabaseClient.from("moradores").select("*").order("quadra", { ascending: true }),
+          supabaseClient.from("encomendas").select("*").order("recebido_em", { ascending: false })
+        ]);
+
+        if (cRes.error || uRes.error || mRes.error || eRes.error) {
+          setCloudStatus(false);
+          return false;
+        }
+
+        // Tabelas existem no Supabase!
+        cloudOnline = true;
+
+        // Se o banco na nuvem já tem condomínios cadastrados, hidrata o estado local
+        if (cRes.data && cRes.data.length > 0) {
+          db.condominios = cRes.data;
+          db.usuarios_portaria = uRes.data || [];
+          db.moradores = mRes.data || [];
+          db.encomendas = eRes.data || [];
+          saveLocalCache();
+        } else {
+          // Banco recém-criado vazio: semeia automaticamente os dados iniciais para uso imediato!
+          await pushSeedToEmptySupabase();
+        }
+
+        setCloudStatus(true);
+        subscribeEncomendasRealtime();
+        refreshCurrentScreenUI();
+        return true;
+      } catch (_) {
+        setCloudStatus(false);
+        return false;
+      }
+    }
+
+    async function pushSeedToEmptySupabase() {
+      if (!supabaseClient) return;
+      try {
+        const seed = db.condominios.length ? db : createSeedData();
+        await supabaseClient.from("condominios").upsert(seed.condominios, { onConflict: "id" });
+        await supabaseClient.from("usuarios_portaria").upsert(seed.usuarios_portaria, { onConflict: "id" });
+        await supabaseClient.from("moradores").upsert(seed.moradores, { onConflict: "id" });
+        await supabaseClient.from("encomendas").upsert(seed.encomendas, { onConflict: "id" });
+      } catch (_) {}
+    }
+
+    async function seedInitialDataToSupabase() {
+      showToast("Sincronizando dados iniciais com o Supabase...", "info");
+      const ok = await syncFromSupabaseCloud();
+      if (!ok) {
+        showToast("As tabelas ainda não existem no Supabase. Rode o arquivo supabase_schema.sql no SQL Editor primeiro!", "error");
+        return;
+      }
+      await pushSeedToEmptySupabase();
+      await syncFromSupabaseCloud();
+      showToast("✅ Dados iniciais semeados e sincronizados no Supabase Cloud!", "success");
+    }
+
+    function subscribeEncomendasRealtime() {
+      if (!supabaseClient || realtimeChannel) return;
+      try {
+        realtimeChannel = supabaseClient
+          .channel("nexus-encomendas-live")
+          .on("postgres_changes", { event: "*", schema: "public", table: "encomendas" }, async () => {
+            const { data, error } = await supabaseClient.from("encomendas").select("*").order("recebido_em", { ascending: false });
+            if (!error && data) {
+              db.encomendas = data;
+              saveLocalCache();
+              refreshCurrentScreenUI();
+            }
+          })
+          .subscribe();
+      } catch (_) {}
+    }
+
+    async function retrySupabaseConnection() {
+      showToast("Verificando tabelas no Supabase Cloud...", "info");
+      const ok = await syncFromSupabaseCloud();
+      if (ok) {
+        showToast("🟢 Supabase Conectado em tempo real!", "success");
+      } else {
+        showToast("🟡 Aguardando SQL no Supabase (Operando em Modo Local seguro).", "info");
+      }
+    }
+
+    function setCloudStatus(isOnline) {
+      cloudOnline = isOnline;
+      const authBadge = document.getElementById("auth-cloud-badge");
+      const pPill = document.getElementById("p-cloud-pill");
+      const pRetry = document.getElementById("p-retry-supa-btn");
+      const mBadge = document.getElementById("master-cloud-status-badge");
+
+      if (isOnline) {
+        if (authBadge) {
+          authBadge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold";
+          authBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Supabase Conectado</span>`;
+        }
+        if (pPill) {
+          pPill.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300";
+          pPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Supabase Conectado`;
+        }
+        if (pRetry) pRetry.classList.add("hidden");
+        if (mBadge) {
+          mBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300";
+          mBadge.textContent = "🟢 Supabase Conectado (Realtime Ativo)";
+        }
+      } else {
+        if (authBadge) {
+          authBadge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-semibold";
+          authBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Aguardando SQL no Supabase (Modo Local)</span>`;
+        }
+        if (pPill) {
+          pPill.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300";
+          pPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Aguardando SQL no Supabase (Modo Local)`;
+        }
+        if (pRetry) pRetry.classList.remove("hidden");
+        if (mBadge) {
+          mBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300";
+          mBadge.textContent = "🟡 Aguardando SQL no Supabase (Modo Local)";
+        }
+      }
+    }
+
+    // Helpers CRUD Híbridos
+    async function dbInsert(table, record) {
+      db[table].unshift(record);
+      saveLocalCache();
+      if (cloudOnline && supabaseClient) {
+        const { error } = await supabaseClient.from(table).insert([record]);
+        if (error) console.warn(`Fallback local em ${table}:`, error.message);
+      }
+    }
+
+    async function dbUpdate(table, id, patch) {
+      const idx = db[table].findIndex(item => item.id === id);
+      if (idx !== -1) {
+        db[table][idx] = { ...db[table][idx], ...patch };
+        saveLocalCache();
+      }
+      if (cloudOnline && supabaseClient) {
+        const { error } = await supabaseClient.from(table).update(patch).eq("id", id);
+        if (error) console.warn(`Fallback update em ${table}:`, error.message);
+      }
+    }
+
+    async function dbDelete(table, id) {
+      db[table] = db[table].filter(item => item.id !== id);
+      saveLocalCache();
+      if (cloudOnline && supabaseClient) {
+        await supabaseClient.from(table).delete().eq("id", id);
+      }
+    }
+
+    // =========================================================================
+    // 4. TEMA CLARO (DIA) / ESCURO (NOITE) E UTILITÁRIOS DE UI
+    // =========================================================================
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY) || "light";
+      applyTheme(saved);
+    }
+
+    function applyTheme(mode) {
+      const root = document.documentElement;
+      if (mode === "dark") {
+        root.classList.add("dark");
+      } else {
+        root.classList.remove("dark");
+      }
+      localStorage.setItem(THEME_STORAGE_KEY, mode);
+      const icon = document.getElementById("theme-toggle-icon");
+      const lbl = document.getElementById("theme-toggle-label");
+      if (icon && lbl) {
+        if (mode === "dark") {
+          icon.textContent = "☀️";
+          lbl.textContent = "Modo Dia (Claro)";
+        } else {
+          icon.textContent = "🌙";
+          lbl.textContent = "Modo Noite (Escuro)";
+        }
+      }
+    }
+
+    function toggleDayNightTheme() {
+      const isDark = document.documentElement.classList.contains("dark");
+      applyTheme(isDark ? "light" : "dark");
+    }
+
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const styles = type === "success"
+        ? "bg-emerald-600 text-white border-emerald-400"
+        : type === "error"
+          ? "bg-rose-600 text-white border-rose-400"
+          : "bg-slate-900 text-cyan-300 border-cyan-500/40";
+      el.className = `pointer-events-auto px-4 py-3.5 rounded-2xl shadow-xl border text-xs sm:text-sm font-bold transition-all duration-300 ${styles}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add("opacity-0", "translate-x-4");
+        setTimeout(() => el.remove(), 280);
+      }, 3500);
+    }
+
+    function playTone(freq = 1350, duration = 0.12) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration + 0.02);
+      } catch (_) {}
+    }
+
+    function formatRelativeArrival(iso) {
+      if (!iso) return "Hoje";
+      const d = new Date(iso);
+      const now = new Date();
+      const diffMs = now - d;
+      const diffDays = Math.floor(diffMs / 86400000);
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      if (diffDays <= 0 && d.getDate() === now.getDate()) return `Hoje às ${hh}:${mm}`;
+      if (diffDays === 1) return `Ontem às ${hh}:${mm}`;
+      return `Há ${Math.max(1, diffDays)} dias (${d.toLocaleDateString("pt-BR")})`;
+    }
+
+    function getDaysParked(iso) {
+      if (!iso) return 0;
+      return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+    }
+
+    function isSameDayToday(iso) {
+      if (!iso) return false;
+      const d = new Date(iso);
+      const n = new Date();
+      return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+    }
+
+    function buildWhatsAppUrl(resident, condo, pkg) {
+      const cleanPhone = (resident.telefone || "").replace(/\D/g, "");
+      const fullPhone = cleanPhone.startsWith("55") ? cleanPhone : `55${cleanPhone}`;
+      const text =
+        `Olá, *${resident.nome}*! 📦\n\n` +
+        `Chegou uma encomenda para *${resident.quadra} • ${resident.numero}* na portaria do *${condo.nome}*.\n\n` +
+        `🚚 Origem: *${pkg.transportadora || "Entrega"}* (${pkg.categoria})\n` +
+        `📍 Guardado em: *${pkg.localizacao}*\n` +
+        `🔖 Código: ${pkg.codigo_rastreio}\n\n` +
+        `🔑 *PIN DE RETIRADA:* *${pkg.pin_retirada}*\n\n` +
+        `Apresente este PIN na portaria para retirar.`;
+      return { url: `https://wa.me/${fullPhone}?text=${encodeURIComponent(text)}`, plainText: text };
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("📋 Mensagem copiada com sucesso!", "success");
+      } catch (_) {
+        showToast("Não foi possível copiar automaticamente.", "error");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function zoomImage(src, caption) {
+      if (!src) return;
+      document.getElementById("zoom-modal-img").src = src;
+      document.getElementById("zoom-modal-caption").textContent = caption || "Imagem anexada";
+      document.getElementById("image-zoom-modal").classList.replace("hidden", "flex");
+    }
+
+    // =========================================================================
+    // 5. AUTENTICAÇÃO (EQUIPE, MORADOR E CONTA MASTER BLINDADA)
+    // =========================================================================
+    let session = {
+      role: null, // 'master' | 'porteiro' | 'sindico' | 'morador'
+      isMirror: false,
+      condominioId: null,
+      userName: "",
+      moradorId: null
+    };
+
+    function switchAuthTab(tab) {
+      document.getElementById("login-error-box").classList.add("hidden");
+      const btnStaff = document.getElementById("tab-auth-staff");
+      const btnRes = document.getElementById("tab-auth-resident");
+      const fStaff = document.getElementById("staff-login-form");
+      const fRes = document.getElementById("resident-login-form");
+
+      if (tab === "staff") {
+        btnStaff.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-cyan-500 text-slate-950 shadow";
+        btnRes.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white";
+        fStaff.classList.remove("hidden");
+        fRes.classList.add("hidden");
+      } else {
+        btnRes.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-emerald-400 text-slate-950 shadow";
+        btnStaff.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white";
+        fRes.classList.remove("hidden");
+        fStaff.classList.add("hidden");
+        populateResidentCondoSelect();
+      }
+    }
+
+    function populateResidentCondoSelect() {
+      const sel = document.getElementById("res-login-condo");
+      sel.innerHTML = db.condominios.map(c => `<option value="${c.id}">${c.nome} (${c.cidade})</option>`).join("");
+    }
+
+    function populateResidentLoginUnits() {}
+
+    function togglePassField(id) {
+      const el = document.getElementById(id);
+      el.type = el.type === "password" ? "text" : "password";
+    }
+
+    function showAuthError(msg) {
+      const box = document.getElementById("login-error-box");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    // Login Equipe + Conta Master Blindada
+    document.getElementById("staff-login-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const loginRaw = document.getElementById("staff-login-user").value.trim();
+      const passRaw = document.getElementById("staff-login-pass").value;
+
+      // 1. Verificação silenciosa Master Developer
+      if (loginRaw.toLowerCase() === _M_USR && passRaw === _M_PWD) {
+        session = { role: "master", isMirror: false, condominioId: null, userName: "Master Developer", moradorId: null };
+        playTone(1650, 0.14);
+        navigateToRoleScreen();
+        showToast("Painel Master SaaS autenticado.", "success");
+        return;
+      }
+
+      // 2. Verificação Equipe (usuarios_portaria)
+      const staff = db.usuarios_portaria.find(
+        u => u.ativo !== false && (u.login || "").trim().toLowerCase() === loginRaw.toLowerCase() && u.senha === passRaw
+      );
+
+      if (!staff) {
+        showAuthError("Usuário ou senha incorretos. Verifique seus dados.");
+        return;
+      }
+
+      const condo = db.condominios.find(c => c.id === staff.condominio_id);
+      if (condo && condo.status === "bloqueado") {
+        showAuthError("Acesso suspenso temporariamente. Contate a administração.");
+        return;
+      }
+
+      session = {
+        role: staff.cargo === "sindico" ? "sindico" : "porteiro",
+        isMirror: false,
+        condominioId: staff.condominio_id,
+        userName: staff.nome,
+        moradorId: null
+      };
+      playTone(1350, 0.1);
+      navigateToRoleScreen();
+    });
+
+    // Login Morador
+    document.getElementById("resident-login-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const condoId = document.getElementById("res-login-condo").value;
+      const quadraRaw = document.getElementById("res-login-quadra").value.trim().toLowerCase();
+      const numeroRaw = document.getElementById("res-login-numero").value.trim().toLowerCase();
+      const pinRaw = document.getElementById("res-login-pin").value.trim();
+
+      const condo = db.condominios.find(c => c.id === condoId);
+      if (condo && condo.status === "bloqueado") {
+        showAuthError("Acesso suspenso temporariamente. Contate a administração.");
+        return;
+      }
+
+      const resident = db.moradores.find(m => {
+        if (m.condominio_id !== condoId || m.ativo === false) return false;
+        const qMatch = (m.quadra || "").trim().toLowerCase() === quadraRaw;
+        const nMatch = (m.numero || "").trim().toLowerCase() === numeroRaw;
+        const last4 = (m.telefone || "").replace(/\D/g, "").slice(-4);
+        const pinMatch = (m.pin_morador && m.pin_morador === pinRaw) || (last4 && last4 === pinRaw);
+        return qMatch && nMatch && pinMatch;
+      });
+
+      if (!resident) {
+        showAuthError("Unidade ou PIN não encontrados neste condomínio.");
+        return;
+      }
+
+      session = {
+        role: "morador",
+        isMirror: false,
+        condominioId: condoId,
+        userName: resident.nome,
+        moradorId: resident.id
+      };
+      playTone(1350, 0.1);
+      navigateToRoleScreen();
+    });
+
+    function quickDemoAccess(role) {
+      if (role === "porteiro") {
+        switchAuthTab("staff");
+        document.getElementById("staff-login-user").value = "porteiro";
+        document.getElementById("staff-login-pass").value = "1234";
+        document.getElementById("staff-login-form").requestSubmit();
+      } else if (role === "sindico") {
+        switchAuthTab("staff");
+        document.getElementById("staff-login-user").value = "sindico";
+        document.getElementById("staff-login-pass").value = "1234";
+        document.getElementById("staff-login-form").requestSubmit();
+      } else if (role === "morador") {
+        switchAuthTab("resident");
+        populateResidentCondoSelect();
+        const firstCondo = db.condominios[0];
+        if (firstCondo) document.getElementById("res-login-condo").value = firstCondo.id;
+        document.getElementById("res-login-quadra").value = "Quadra A";
+        document.getElementById("res-login-numero").value = "Casa 12";
+        document.getElementById("res-login-pin").value = "1234";
+        document.getElementById("resident-login-form").requestSubmit();
+      }
+    }
+
+    function toggleDemoButtonsVisibility(show) {
+      localStorage.setItem(DEMO_VISIBILITY_KEY, show ? "1" : "0");
+      applyDemoButtonsVisibility();
+    }
+
+    function applyDemoButtonsVisibility() {
+      const show = localStorage.getItem(DEMO_VISIBILITY_KEY) !== "0";
+      const box = document.getElementById("demo-shortcuts-box");
+      const chk = document.getElementById("master-toggle-demos");
+      if (box) box.classList.toggle("hidden", !show);
+      if (chk) chk.checked = show;
+    }
+
+    function logoutSystem() {
+      session = { role: null, isMirror: false, condominioId: null, userName: "", moradorId: null };
+      document.getElementById("staff-login-user").value = "";
+      document.getElementById("staff-login-pass").value = "";
+      document.getElementById("login-error-box").classList.add("hidden");
+      navigateToRoleScreen();
+    }
+
+    function navigateToRoleScreen() {
+      ["auth-screen", "porteiro-screen", "morador-screen", "sindico-screen", "master-screen"].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.add("hidden");
+        el.classList.remove("flex");
+      });
+
+      const mirrorBar = document.getElementById("mirror-banner");
+      if (session.isMirror) {
+        mirrorBar.classList.remove("hidden");
+        const c = getCurrentCondo();
+        document.getElementById("mirror-banner-info").textContent = `${c ? c.nome : ""} • Visão: ${session.role.toUpperCase()}`;
+      } else {
+        mirrorBar.classList.add("hidden");
+      }
+
+      if (!session.role) {
+        const el = document.getElementById("auth-screen");
+        el.classList.remove("hidden");
+        el.classList.add("flex");
+        populateResidentCondoSelect();
+        return;
+      }
+
+      const targetId = `${session.role}-screen`;
+      const targetEl = document.getElementById(targetId);
+      targetEl.classList.remove("hidden");
+      targetEl.classList.add("flex");
+
+      refreshCurrentScreenUI();
+    }
+
+    function refreshCurrentScreenUI() {
+      if (session.role === "porteiro") initOrRefreshPorteiro();
+      else if (session.role === "morador") renderMoradorScreen();
+      else if (session.role === "sindico") renderSindicoScreen();
+      else if (session.role === "master") renderMasterScreen();
+    }
+
+    function getCurrentCondo() {
+      return db.condominios.find(c => c.id === session.condominioId) || db.condominios[0];
+    }
+
+    // =========================================================================
+    // 6. PAINEL DO PORTEIRO REMODELADO
+    // =========================================================================
+    let activePorteiroTab = "fila";
+    let queueFilter = "pendente";
+    let selectedMoradorId = null;
+    let selectedCarrier = "Mercado Livre";
+    let selectedCategory = "Caixa";
+    let selectedLocation = "Prateleira A";
+    let attachedPhotoBase64 = null;
+    let lastReceiptPlainText = "";
+    let pinPadValue = "";
+    let activeDeliveryPkgId = null;
+
+    function initOrRefreshPorteiro() {
+      const condo = getCurrentCondo();
+      if (!condo) return;
+      document.getElementById("p-header-condo").textContent = condo.nome;
+      document.getElementById("p-header-operator").textContent = `👮‍♂️ ${session.userName}`;
+
+      updatePorteiroKPIs();
+      renderCarrierChips();
+      renderCategoryAndLocationButtons();
+      renderUnitChipsByQuadra();
+      switchPorteiroTab(activePorteiroTab);
+    }
+
+    function updatePorteiroKPIs() {
+      const pkgs = db.encomendas.filter(p => p.condominio_id === session.condominioId);
+      const pending = pkgs.filter(p => p.status === "pendente");
+      const perishable = pending.filter(p => (p.categoria || "").includes("Perecível") || p.localizacao === "Geladeira");
+      const overdue = pending.filter(p => getDaysParked(p.recebido_em) >= 3);
+      const deliveredToday = pkgs.filter(p => p.status === "entregue" && isSameDayToday(p.entregue_em));
+
+      document.getElementById("kpi-p-pending").textContent = pending.length;
+      document.getElementById("kpi-p-perishable").textContent = perishable.length;
+      document.getElementById("kpi-p-overdue").textContent = overdue.length;
+      document.getElementById("kpi-p-today").textContent = deliveredToday.length;
+    }
+
+    function switchPorteiroTab(tab) {
+      activePorteiroTab = tab;
+      ["fila", "nova", "pin", "moradores"].forEach(t => {
+        document.getElementById(`ptab-view-${t}`).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById(`ptab-btn-${t}`);
+        if (t === tab) {
+          btn.className = "py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-md shadow-indigo-600/20 transition";
+        } else {
+          btn.className = "py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition";
+        }
+      });
+
+      if (tab === "fila") renderPorteiroQueue();
+      if (tab === "nova") renderUnitChipsByQuadra();
+      if (tab === "pin") updatePinBoxesUI();
+      if (tab === "moradores") renderPorteiroDirectory();
+    }
+
+    function filterQueueFromKpi(filterKey) {
+      queueFilter = filterKey;
+      switchPorteiroTab("fila");
+      setQueueFilter(filterKey);
+    }
+
+    function setQueueFilter(filterKey) {
+      queueFilter = filterKey;
+      ["pendente", "perecivel", "atrasadas", "entregues_hoje"].forEach(k => {
+        const pill = document.getElementById(`qpill-${k}`);
+        if (!pill) return;
+        pill.className = k === filterKey
+          ? "px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition"
+          : "px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition";
+      });
+      renderPorteiroQueue();
+    }
+
+    function renderPorteiroQueue() {
+      // Atualiza estilo das pílulas
+      ["pendente", "perecivel", "atrasadas", "entregues_hoje"].forEach(k => {
+        const pill = document.getElementById(`qpill-${k}`);
+        if (pill) {
+          pill.className = k === queueFilter
+            ? "px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition"
+            : "px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition";
+        }
+      });
+
+      const condo = getCurrentCondo();
+      const q = (document.getElementById("p-queue-search").value || "").trim().toLowerCase();
+      let list = db.encomendas.filter(p => p.condominio_id === session.condominioId);
+
+      if (queueFilter === "pendente") list = list.filter(p => p.status === "pendente");
+      else if (queueFilter === "perecivel") list = list.filter(p => p.status === "pendente" && ((p.categoria || "").includes("Perecível") || p.localizacao === "Geladeira"));
+      else if (queueFilter === "atrasadas") list = list.filter(p => p.status === "pendente" && getDaysParked(p.recebido_em) >= 3);
+      else if (queueFilter === "entregues_hoje") list = list.filter(p => p.status === "entregue" && isSameDayToday(p.entregue_em));
+
+      if (q) {
+        list = list.filter(p => {
+          const m = db.moradores.find(r => r.id === p.morador_id) || {};
+          return `${m.quadra || ""} ${m.numero || ""} ${m.nome || ""} ${p.codigo_rastreio || ""} ${p.pin_retirada || ""} ${p.transportadora || ""}`
+            .toLowerCase()
+            .includes(q);
+        });
+      }
+
+      const container = document.getElementById("p-queue-cards");
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white dark:bg-slate-900 p-10 rounded-2xl border border-slate-200 dark:border-slate-800 text-center space-y-2">
+            <div class="text-4xl">✨</div>
+            <h4 class="font-bold text-base text-slate-900 dark:text-white">Nenhuma encomenda neste filtro</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Tudo organizado na portaria!</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(p => {
+        const m = db.moradores.find(r => r.id === p.morador_id) || { nome: "Morador", quadra: "-", numero: "-", telefone: "" };
+        const days = getDaysParked(p.recebido_em);
+        const isOverdue = p.status === "pendente" && days >= 3;
+        const wa = buildWhatsAppUrl(m, condo, p);
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 ${isOverdue ? "border-amber-400 dark:border-amber-500" : "border-slate-200 dark:border-slate-800"} p-5 shadow-sm flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <!-- Topo: Unidade Grande + Localização -->
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="inline-block px-3 py-1 rounded-lg bg-indigo-600 text-white font-display font-extrabold text-sm tracking-wide uppercase">
+                    ${m.quadra} • ${m.numero}
+                  </span>
+                  <h4 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-1.5">${m.nome}</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">📞 ${m.telefone || "Sem telefone"}</p>
+                </div>
+
+                <div class="text-right shrink-0">
+                  <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300 font-extrabold text-xs">
+                    📍 ${p.localizacao}
+                  </span>
+                  <p class="text-[11px] font-mono text-slate-400 mt-1">PIN: <strong class="text-slate-700 dark:text-slate-200">${p.pin_retirada}</strong></p>
+                </div>
+              </div>
+
+              <!-- Pílulas de Categoria, Transportadora e Tempo -->
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold text-slate-700 dark:text-slate-200">${p.categoria}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-cyan-50 dark:bg-cyan-500/15 font-bold text-cyan-800 dark:text-cyan-300">🚚 ${p.transportadora || "Entrega"}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono text-slate-600 dark:text-slate-300">${p.codigo_rastreio}</span>
+              </div>
+
+              <div class="flex items-center justify-between text-xs">
+                ${isOverdue
+                  ? `<span class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold">⚠️ Há ${days} dias na portaria</span>`
+                  : `<span class="text-slate-500 dark:text-slate-400">🕒 Chegou: ${formatRelativeArrival(p.recebido_em)}</span>`
+                }
+                ${p.foto_url ? `<button type="button" onclick="zoomImage('${p.foto_url}', 'Foto da Encomenda - ${m.quadra} ${m.numero}')" class="text-indigo-600 dark:text-cyan-400 font-bold underline">🖼️ Ver Foto</button>` : ""}
+              </div>
+
+              ${p.autorizado_terceiro ? `
+                <div class="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-xs font-bold text-indigo-800 dark:text-indigo-200">
+                  👤 Autorizado pelo morador: ${p.autorizado_terceiro}
+                </div>` : ""}
+
+              ${p.observacoes ? `<p class="text-xs italic text-slate-500 dark:text-slate-400">Obs: ${p.observacoes}</p>` : ""}
+            </div>
+
+            <!-- Botões de Ação Claros -->
+            ${p.status === "pendente" ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onclick="openDeliveryModal('${p.id}')"
+                  class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition"
+                >
+                  <span>✅ Entregar (Dar Baixa)</span>
+                </button>
+                <a
+                  href="${wa.url}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="py-3 px-4 rounded-xl border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition"
+                >
+                  <span>💬 Avisar no WhatsApp</span>
+                </a>
+              </div>
+            ` : `
+              <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-emerald-700 dark:text-emerald-400 font-bold">
+                <span>✅ Entregue para ${p.retirado_por || "Morador"}</span>
+                <span>${formatRelativeArrival(p.entregue_em)}</span>
+              </div>
+            `}
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // TAB 2 PORTEIRO: NOVA ENCOMENDA EM 10 SEGUNDOS
+    // =========================================================================
+    function renderUnitChipsByQuadra() {
+      const residents = db.moradores.filter(m => m.condominio_id === session.condominioId && m.ativo !== false);
+      const q = (document.getElementById("p-unit-search").value || "").trim().toLowerCase();
+
+      const banner = document.getElementById("p-selected-unit-banner");
+      const pickerArea = document.getElementById("p-unit-picker-area");
+
+      if (selectedMoradorId) {
+        const sel = residents.find(r => r.id === selectedMoradorId);
+        if (sel) {
+          banner.classList.remove("hidden");
+          pickerArea.classList.add("hidden");
+          document.getElementById("p-selected-unit-title").textContent = `${sel.quadra} • ${sel.numero} — ${sel.nome}`;
+          return;
+        }
+      }
+
+      banner.classList.add("hidden");
+      pickerArea.classList.remove("hidden");
+
+      const filtered = residents.filter(r => `${r.quadra} ${r.numero} ${r.nome}`.toLowerCase().includes(q));
+      const container = document.getElementById("p-unit-chips-container");
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500 py-3">Nenhuma casa/unidade encontrada. Clique em "+ Cadastrar rápido" acima.</p>`;
+        return;
+      }
+
+      // Agrupa por Quadra
+      const groups = {};
+      filtered.forEach(r => {
+        const key = r.quadra || "Unidades";
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(r);
+      });
+
+      container.innerHTML = Object.keys(groups).sort().map(quadra => `
+        <div class="space-y-1.5">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">${quadra}</p>
+          <div class="flex flex-wrap gap-2">
+            ${groups[quadra].map(r => `
+              <button
+                type="button"
+                onclick="selectUnitForNewPkg('${r.id}')"
+                class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-600 hover:text-white dark:bg-slate-800 dark:hover:bg-indigo-600 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold transition text-left"
+              >
+                <span class="font-extrabold">${r.numero}</span>
+                <span class="opacity-80"> — ${r.nome.split(" ")[0]}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function selectUnitForNewPkg(moradorId) {
+      selectedMoradorId = moradorId;
+      playTone(1200, 0.07);
+      renderUnitChipsByQuadra();
+      document.getElementById("p-barcode-input").focus();
+    }
+
+    function clearSelectedUnit() {
+      selectedMoradorId = null;
+      renderUnitChipsByQuadra();
+    }
+
+    // Enter no leitor USB avança ou submete
+    document.getElementById("p-barcode-input").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        playTone(1450, 0.08);
+        autoDetectCarrier(e.target.value);
+        showToast("Código capturado pelo leitor!", "info");
+      }
+    });
+
+    function autoDetectCarrier(code) {
+      const c = (code || "").toUpperCase();
+      if (c.startsWith("MELI") || c.startsWith("ML")) selectedCarrier = "Mercado Livre";
+      else if (c.startsWith("SHP") || c.startsWith("BR2")) selectedCarrier = "Shopee";
+      else if (c.startsWith("AMZ") || c.startsWith("TBA")) selectedCarrier = "Amazon";
+      else if (/^[A-Z]{2}[0-9]{9}BR$/.test(c)) selectedCarrier = "Correios";
+      else if (c.startsWith("IFOOD")) selectedCarrier = "iFood / Delivery";
+      renderCarrierChips();
+    }
+
+    function renderCarrierChips() {
+      const wrap = document.getElementById("p-carrier-chips");
+      if (!wrap) return;
+      wrap.innerHTML = CARRIERS.map(c => {
+        const active = c === selectedCarrier;
+        return `
+          <button
+            type="button"
+            onclick="selectedCarrier='${c}'; renderCarrierChips();"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+              active
+                ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                : "bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-100"
+            }"
+          >${c}</button>
+        `;
+      }).join("");
+    }
+
+    function renderCategoryAndLocationButtons() {
+      const catGrid = document.getElementById("p-category-grid");
+      const locGrid = document.getElementById("p-location-grid");
+      if (!catGrid || !locGrid) return;
+
+      catGrid.innerHTML = CATEGORIES.map(cat => {
+        const active = cat.label === selectedCategory;
+        return `
+          <button
+            type="button"
+            onclick="choosePkgCategory('${cat.label}')"
+            class="p-3.5 rounded-xl border-2 text-center font-bold text-xs sm:text-sm transition ${
+              active
+                ? "border-indigo-600 bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-white shadow-sm"
+                : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300"
+            }"
+          >
+            <div class="text-2xl mb-1">${cat.icon}</div>
+            <div>${cat.label}</div>
+          </button>
+        `;
+      }).join("");
+
+      locGrid.innerHTML = LOCATIONS.map(loc => {
+        const active = loc === selectedLocation;
+        return `
+          <button
+            type="button"
+            onclick="selectedLocation='${loc}'; renderCategoryAndLocationButtons();"
+            class="p-3 rounded-xl border-2 text-center font-extrabold text-xs sm:text-sm transition ${
+              active
+                ? "border-amber-500 bg-amber-50 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300 shadow-sm"
+                : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300"
+            }"
+          >📍 ${loc}</button>
+        `;
+      }).join("");
+    }
+
+    function choosePkgCategory(cat) {
+      selectedCategory = cat;
+      if (cat === "Perecível/Delivery") selectedLocation = "Geladeira";
+      renderCategoryAndLocationButtons();
+    }
+
+    function generateInternalLabel() {
+      const code = `PORT-${Math.floor(1000 + Math.random() * 9000)}`;
+      document.getElementById("p-barcode-input").value = code;
+      playTone(1300, 0.08);
+      showToast(`Etiqueta interna gerada: ${code}`, "info");
+    }
+
+    // Compressão leve de imagem em HTML5 Canvas
+    function handleCompressedPhoto(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 640;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          attachedPhotoBase64 = canvas.toDataURL("image/jpeg", 0.68);
+          document.getElementById("p-photo-thumb").src = attachedPhotoBase64;
+          document.getElementById("p-photo-thumb-wrap").classList.replace("hidden", "flex");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearAttachedPhoto() {
+      attachedPhotoBase64 = null;
+      document.getElementById("p-photo-file").value = "";
+      document.getElementById("p-photo-thumb-wrap").classList.replace("flex", "hidden");
+    }
+
+    function generateUnique4DigitPin(condoId) {
+      const activePins = new Set(
+        db.encomendas.filter(p => p.condominio_id === condoId && p.status === "pendente").map(p => p.pin_retirada)
+      );
+      let pin;
+      let guard = 0;
+      do {
+        pin = String(Math.floor(1000 + Math.random() * 9000));
+        guard++;
+      } while (activePins.has(pin) && guard < 500);
+      return pin;
+    }
+
+    async function submitNewPackage() {
+      if (!selectedMoradorId) {
+        showToast("⚠️ Escolha primeiro a Casa / Morador no Passo 1!", "error");
+        return;
+      }
+
+      let code = document.getElementById("p-barcode-input").value.trim().toUpperCase();
+      if (!code) code = `PORT-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      const condo = getCurrentCondo();
+      const resident = db.moradores.find(m => m.id === selectedMoradorId);
+      const pin = generateUnique4DigitPin(condo.id);
+
+      const newPkg = {
+        id: uuidv4(),
+        condominio_id: condo.id,
+        morador_id: resident.id,
+        codigo_rastreio: code,
+        transportadora: selectedCarrier,
+        categoria: selectedCategory,
+        localizacao: selectedLocation,
+        pin_retirada: pin,
+        status: "pendente",
+        foto_url: attachedPhotoBase64,
+        observacoes: document.getElementById("p-obs-input").value.trim(),
+        autorizado_terceiro: "",
+        retirado_por: null,
+        assinatura_base64: null,
+        porteiro_recebeu: session.userName,
+        porteiro_entregou: null,
+        recebido_em: new Date().toISOString(),
+        entregue_em: null
+      };
+
+      await dbInsert("encomendas", newPkg);
+      playTone(1600, 0.16);
+      updatePorteiroKPIs();
+
+      // Limpa campos do pacote
+      document.getElementById("p-barcode-input").value = "";
+      document.getElementById("p-obs-input").value = "";
+      clearAttachedPhoto();
+
+      const batchMode = document.getElementById("p-batch-mode-toggle").checked;
+      const wa = buildWhatsAppUrl(resident, condo, newPkg);
+      lastReceiptPlainText = wa.plainText;
+
+      if (batchMode) {
+        showToast(`⚡ Lote: Salvo para ${resident.quadra} ${resident.numero} (PIN ${pin}). Pronto para o próximo bipe!`, "success");
+        document.getElementById("p-barcode-input").focus();
+        return;
+      }
+
+      selectedMoradorId = null;
+      renderUnitChipsByQuadra();
+
+      // Exibe modal de recibo + botão WhatsApp
+      document.getElementById("rec-unit-title").textContent = `${resident.quadra} • ${resident.numero} (${resident.nome})`;
+      document.getElementById("rec-pin-code").textContent = pin;
+      document.getElementById("rec-location-info").textContent = `📍 Guardado em: ${newPkg.localizacao}`;
+      document.getElementById("rec-wa-btn").href = wa.url;
+      document.getElementById("receipt-modal").classList.replace("hidden", "flex");
+    }
+
+    function copyReceiptMessage() {
+      copyTextFallback(lastReceiptPlainText);
+    }
+
+    function closeReceiptModal() {
+      document.getElementById("receipt-modal").classList.replace("flex", "hidden");
+    }
+
+    // =========================================================================
+    // TAB 3 PORTEIRO: RETIRADA RÁPIDA POR PIN + MODAL DE ENTREGA COM ASSINATURA
+    // =========================================================================
+    function tapPinDigit(d) {
+      if (pinPadValue.length >= 4) return;
+      pinPadValue += d;
+      playTone(1100 + pinPadValue.length * 90, 0.06);
+      updatePinBoxesUI();
+      if (pinPadValue.length === 4) evaluatePinLookup();
+    }
+
+    function backspacePin() {
+      pinPadValue = pinPadValue.slice(0, -1);
+      updatePinBoxesUI();
+      document.getElementById("pin-result-empty").classList.remove("hidden");
+      document.getElementById("pin-result-found").classList.add("hidden");
+    }
+
+    function resetPinPad() {
+      pinPadValue = "";
+      updatePinBoxesUI();
+      document.getElementById("pin-result-empty").classList.remove("hidden");
+      document.getElementById("pin-result-found").classList.add("hidden");
+    }
+
+    window.addEventListener("keydown", e => {
+      if (session.role !== "porteiro" || activePorteiroTab !== "pin") return;
+      if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+      if (/^[0-9]$/.test(e.key)) tapPinDigit(e.key);
+      if (e.key === "Backspace") backspacePin();
+    });
+
+    function updatePinBoxesUI() {
+      const boxes = document.getElementById("pin-boxes");
+      if (!boxes) return;
+      Array.from(boxes.children).forEach((box, idx) => {
+        const ch = pinPadValue[idx];
+        box.textContent = ch || "•";
+        box.className = ch
+          ? "h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-500/20 border-2 border-indigo-600 dark:border-cyan-400 text-indigo-700 dark:text-cyan-300 flex items-center justify-center font-mono text-3xl font-extrabold"
+          : "h-16 rounded-2xl bg-slate-100 dark:bg-slate-950 border-2 border-slate-300 dark:border-slate-700 text-slate-400 flex items-center justify-center font-mono text-3xl font-extrabold";
+      });
+    }
+
+    function evaluatePinLookup() {
+      const pkg = db.encomendas.find(
+        p => p.condominio_id === session.condominioId && p.status === "pendente" && p.pin_retirada === pinPadValue
+      );
+      if (!pkg) {
+        playTone(320, 0.22);
+        showToast(`❌ Nenhum pacote pendente com o PIN ${pinPadValue}.`, "error");
+        setTimeout(resetPinPad, 650);
+        return;
+      }
+
+      playTone(1700, 0.15);
+      const m = db.moradores.find(r => r.id === pkg.morador_id) || { nome: "Morador", quadra: "-", numero: "-" };
+      const foundDiv = document.getElementById("pin-result-found");
+      document.getElementById("pin-result-empty").classList.add("hidden");
+      foundDiv.classList.remove("hidden");
+
+      foundDiv.innerHTML = `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-emerald-500 p-6 space-y-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-extrabold">✓ PIN ${pkg.pin_retirada} VALIDADO</span>
+              <h3 class="font-display text-2xl font-extrabold text-slate-900 dark:text-white mt-2">${m.quadra} • ${m.numero}</h3>
+              <p class="text-base font-bold text-slate-600 dark:text-slate-300">${m.nome}</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-amber-400 text-slate-950 text-center min-w-[180px] shadow">
+              <p class="text-[11px] font-extrabold uppercase">📍 PEGUE EM:</p>
+              <p class="text-2xl font-extrabold mt-0.5">${pkg.localizacao}</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <span class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800">${pkg.categoria}</span>
+            <span class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800">🚚 ${pkg.transportadora}</span>
+            <span class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono">${pkg.codigo_rastreio}</span>
+          </div>
+
+          ${pkg.autorizado_terceiro ? `<div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-900 dark:text-indigo-200 text-xs font-bold">👤 Autorizado pelo morador: ${pkg.autorizado_terceiro}</div>` : ""}
+
+          <button
+            type="button"
+            onclick="openDeliveryModal('${pkg.id}', '${pkg.pin_retirada}')"
+            class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base sm:text-lg shadow-md transition"
+          >
+            ✍️ Prosseguir para Assinatura e Baixa →
+          </button>
+        </div>
+      `;
+    }
+
+    // Modal de Entrega com Canvas de Assinatura
+    let modalSigDrawing = false;
+    let modalSigTouched = false;
+
+    function openDeliveryModal(pkgId, prefilledPin = "") {
+      const pkg = db.encomendas.find(p => p.id === pkgId);
+      if (!pkg) return;
+      activeDeliveryPkgId = pkgId;
+      const m = db.moradores.find(r => r.id === pkg.morador_id) || { nome: "Morador", quadra: "-", numero: "-" };
+
+      document.getElementById("del-modal-unit").textContent = `${m.quadra} • ${m.numero}`;
+      document.getElementById("del-modal-resident").textContent = m.nome;
+      document.getElementById("del-modal-location").textContent = pkg.localizacao;
+      document.getElementById("del-modal-carrier").textContent = `${pkg.transportadora} (${pkg.categoria})`;
+      document.getElementById("del-modal-code").textContent = pkg.codigo_rastreio;
+      document.getElementById("del-modal-pin-input").value = prefilledPin || "";
+      document.getElementById("del-modal-picker").value = pkg.autorizado_terceiro ? pkg.autorizado_terceiro : `${m.nome} (Próprio Morador)`;
+
+      const authBanner = document.getElementById("del-modal-auth-banner");
+      if (pkg.autorizado_terceiro) {
+        authBanner.textContent = `👤 Terceiro autorizado pelo morador no app: ${pkg.autorizado_terceiro}`;
+        authBanner.classList.remove("hidden");
+      } else {
+        authBanner.classList.add("hidden");
+      }
+
+      document.getElementById("delivery-modal").classList.replace("hidden", "flex");
+      setTimeout(setupModalSignatureCanvas, 60);
+    }
+
+    function closeDeliveryModal() {
+      activeDeliveryPkgId = null;
+      document.getElementById("delivery-modal").classList.replace("flex", "hidden");
+    }
+
+    function setupModalSignatureCanvas() {
+      const canvas = document.getElementById("modal-sig-canvas");
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width || 420;
+      canvas.height = rect.height || 112;
+      const ctx = canvas.getContext("2d");
+      ctx.strokeStyle = document.documentElement.classList.contains("dark") ? "#22d3ee" : "#1e293b";
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      modalSigTouched = false;
+      document.getElementById("modal-sig-hint").classList.remove("hidden");
+
+      const pt = e => {
+        const r = canvas.getBoundingClientRect();
+        const t = e.touches ? e.touches[0] : e;
+        return { x: t.clientX - r.left, y: t.clientY - r.top };
+      };
+      const down = e => {
+        e.preventDefault();
+        modalSigDrawing = true;
+        modalSigTouched = true;
+        document.getElementById("modal-sig-hint").classList.add("hidden");
+        const p = pt(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      };
+      const move = e => {
+        if (!modalSigDrawing) return;
+        e.preventDefault();
+        const p = pt(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const up = () => { modalSigDrawing = false; };
+
+      canvas.onmousedown = down; canvas.onmousemove = move; canvas.onmouseup = up; canvas.onmouseleave = up;
+      canvas.ontouchstart = down; canvas.ontouchmove = move; canvas.ontouchend = up;
+    }
+
+    function clearModalSignature() {
+      const canvas = document.getElementById("modal-sig-canvas");
+      canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+      modalSigTouched = false;
+      document.getElementById("modal-sig-hint").classList.remove("hidden");
+    }
+
+    async function confirmModalDelivery() {
+      if (!activeDeliveryPkgId) return;
+      const pkg = db.encomendas.find(p => p.id === activeDeliveryPkgId);
+      if (!pkg) return;
+
+      const picker = document.getElementById("del-modal-picker").value.trim();
+      if (!picker) {
+        showToast("Informe quem está retirando a encomenda.", "error");
+        return;
+      }
+
+      const enteredPin = document.getElementById("del-modal-pin-input").value.trim();
+      let obsAppend = pkg.observacoes || "";
+      if (enteredPin && enteredPin !== pkg.pin_retirada) {
+        showToast("O PIN digitado não confere com esta encomenda! Deixe em branco se for entrega manual pela casa.", "error");
+        return;
+      }
+      if (!enteredPin) {
+        obsAppend = obsAppend ? `${obsAppend} | Baixa manual por unidade` : "Baixa manual por unidade (sem PIN)";
+      }
+
+      const canvas = document.getElementById("modal-sig-canvas");
+      const sigData = modalSigTouched ? canvas.toDataURL("image/png") : null;
+
+      await dbUpdate("encomendas", pkg.id, {
+        status: "entregue",
+        retirado_por: picker,
+        assinatura_base64: sigData,
+        porteiro_entregou: session.userName,
+        entregue_em: new Date().toISOString(),
+        observacoes: obsAppend
+      });
+
+      playTone(1750, 0.16);
+      closeDeliveryModal();
+      resetPinPad();
+      updatePorteiroKPIs();
+      renderPorteiroQueue();
+      showToast(`✅ Encomenda entregue com sucesso para ${picker}!`, "success");
+    }
+
+    // =========================================================================
+    // TAB 4 PORTEIRO: DIRETÓRIO DE MORADORES + CADASTRO RÁPIDO
+    // =========================================================================
+    function renderPorteiroDirectory() {
+      const q = (document.getElementById("p-dir-search").value || "").trim().toLowerCase();
+      const list = db.moradores
+        .filter(m => m.condominio_id === session.condominioId && m.ativo !== false)
+        .filter(m => `${m.quadra} ${m.numero} ${m.nome} ${m.telefone}`.toLowerCase().includes(q));
+
+      const grid = document.getElementById("p-dir-grid");
+      grid.innerHTML = list.map(m => {
+        const cleanPhone = (m.telefone || "").replace(/\D/g, "");
+        const fullPhone = cleanPhone.startsWith("55") ? cleanPhone : `55${cleanPhone}`;
+        return `
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 text-xs font-extrabold">${m.quadra} • ${m.numero}</span>
+              <h4 class="font-bold text-sm sm:text-base mt-1">${m.nome}</h4>
+              <p class="text-xs text-slate-500">📞 ${m.telefone || "—"}</p>
+            </div>
+            <div class="flex flex-col gap-1.5 shrink-0">
+              <button
+                type="button"
+                onclick="selectedMoradorId='${m.id}'; switchPorteiroTab('nova');"
+                class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+              >➕ Pacote</button>
+              <a
+                href="https://wa.me/${fullPhone}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-bold text-center"
+              >💬 WhatsApp</a>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openQuickResidentModal() {
+      document.getElementById("quick-resident-modal").classList.replace("hidden", "flex");
+    }
+    function closeQuickResidentModal() {
+      document.getElementById("quick-resident-modal").classList.replace("flex", "hidden");
+    }
+
+    document.getElementById("quick-resident-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const newRes = {
+        id: uuidv4(),
+        condominio_id: session.condominioId,
+        nome: document.getElementById("qr-nome").value.trim(),
+        quadra: document.getElementById("qr-quadra").value.trim(),
+        numero: document.getElementById("qr-numero").value.trim(),
+        telefone: document.getElementById("qr-telefone").value.trim(),
+        pin_morador: document.getElementById("qr-pin").value.trim() || "1234",
+        ativo: true,
+        criado_em: new Date().toISOString()
+      };
+      await dbInsert("moradores", newRes);
+      e.target.reset();
+      closeQuickResidentModal();
+      showToast(`Morador ${newRes.nome} (${newRes.quadra} • ${newRes.numero}) cadastrado!`, "success");
+      if (session.role === "porteiro") {
+        selectedMoradorId = newRes.id;
+        renderUnitChipsByQuadra();
+        renderPorteiroDirectory();
+      } else if (session.role === "sindico") {
+        renderSindicoResidents();
+      }
+    });
+
+    // =========================================================================
+    // 7. SCANNER DE CÂMERA (HTML5-QRCODE + SIMULADOR)
+    // =========================================================================
+    let html5QrScanner = null;
+    let scannerMode = "barcode"; // 'barcode' | 'pin_qr'
+
+    async function openCameraScanner(mode) {
+      scannerMode = mode;
+      document.getElementById("camera-modal").classList.replace("hidden", "flex");
+      document.getElementById("camera-fallback-msg").classList.add("hidden");
+      document.getElementById("camera-fallback-msg").classList.remove("flex");
+      document.getElementById("camera-reader").classList.remove("hidden");
+      document.getElementById("cam-status-text").textContent = "Acessando câmera traseira...";
+
+      if (typeof Html5Qrcode !== "undefined" && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          html5QrScanner = new Html5Qrcode("camera-reader");
+          await html5QrScanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 230, height: 150 } },
+            decoded => onCodeScanned(decoded),
+            () => {}
+          );
+          document.getElementById("cam-status-text").textContent = "Aponte a câmera para o código";
+          return;
+        } catch (_) {
+          try { if (html5QrScanner) await html5QrScanner.clear(); } catch (__) {}
+          html5QrScanner = null;
+        }
+      }
+
+      document.getElementById("camera-reader").classList.add("hidden");
+      const fb = document.getElementById("camera-fallback-msg");
+      fb.classList.remove("hidden");
+      fb.classList.add("flex");
+      document.getElementById("cam-status-text").textContent = "Simulador óptico pronto";
+    }
+
+    async function closeCameraScanner() {
+      if (html5QrScanner) {
+        try {
+          if (html5QrScanner.isScanning) await html5QrScanner.stop();
+          await html5QrScanner.clear();
+        } catch (_) {}
+        html5QrScanner = null;
+      }
+      document.getElementById("camera-modal").classList.replace("flex", "hidden");
+    }
+
+    async function onCodeScanned(rawVal) {
+      await closeCameraScanner();
+      playTone(1500, 0.12);
+      if (scannerMode === "barcode") {
+        const clean = String(rawVal).trim().toUpperCase();
+        document.getElementById("p-barcode-input").value = clean;
+        autoDetectCarrier(clean);
+        showToast(`Código lido: ${clean}`, "success");
+      } else {
+        const digits = String(rawVal).replace(/\D/g, "").slice(0, 4);
+        if (digits.length === 4) {
+          pinPadValue = digits;
+          updatePinBoxesUI();
+          evaluatePinLookup();
+        }
+      }
+    }
+
+    function simulateInstantScan() {
+      if (scannerMode === "barcode") {
+        const samples = ["MELI83920194BR", "SHP9910238BR", "AMZ44829100BR", "SL392817265BR"];
+        onCodeScanned(samples[Math.floor(Math.random() * samples.length)]);
+      } else {
+        const pending = db.encomendas.find(p => p.condominio_id === session.condominioId && p.status === "pendente");
+        if (pending) onCodeScanned(pending.pin_retirada);
+        else {
+          closeCameraScanner();
+          showToast("Nenhuma encomenda pendente para simular QR Code.", "info");
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. VISÃO DO MORADOR (CARTÃO ESTILO BOARDING PASS + QR CODE REAL)
+    // =========================================================================
+    function createScannableQrHtml(text) {
+      try {
+        if (typeof qrcode === "function") {
+          const qr = qrcode(0, "M");
+          qr.addData(String(text));
+          qr.make();
+          return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+        }
+      } catch (_) {}
+      return `<div class="w-28 h-28 bg-white text-slate-950 flex items-center justify-center font-mono font-bold text-lg rounded-xl">${text}</div>`;
+    }
+
+    function switchMoradorInMirror(moradorId) {
+      session.moradorId = moradorId;
+      renderMoradorScreen();
+    }
+
+    function renderMoradorScreen() {
+      const condo = getCurrentCondo();
+      const residents = db.moradores.filter(m => m.condominio_id === condo.id);
+      const me = residents.find(m => m.id === session.moradorId) || residents[0];
+      if (!me) return;
+      session.moradorId = me.id;
+
+      document.getElementById("m-header-condo").textContent = condo.nome;
+      document.getElementById("m-header-unit").textContent = `${me.quadra} • ${me.numero}`;
+      document.getElementById("m-header-name").textContent = me.nome;
+
+      const mirrorBox = document.getElementById("m-mirror-selector-box");
+      if (session.isMirror) {
+        mirrorBox.classList.remove("hidden");
+        document.getElementById("m-mirror-select").innerHTML = residents.map(r =>
+          `<option value="${r.id}" ${r.id === me.id ? "selected" : ""}>${r.quadra} • ${r.numero} — ${r.nome}</option>`
+        ).join("");
+      } else {
+        mirrorBox.classList.add("hidden");
+      }
+
+      const myPkgs = db.encomendas.filter(p => p.morador_id === me.id);
+      const pending = myPkgs.filter(p => p.status === "pendente");
+      const history = myPkgs.filter(p => p.status === "entregue");
+
+      document.getElementById("m-pending-count").textContent = `${pending.length} ${pending.length === 1 ? "pacote" : "pacotes"}`;
+
+      const cardsEl = document.getElementById("m-boarding-cards");
+      if (pending.length === 0) {
+        cardsEl.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-8 border border-slate-200 dark:border-slate-800 text-center space-y-2">
+            <div class="text-4xl">📭</div>
+            <p class="font-bold text-sm">Nenhuma encomenda pendente na portaria</p>
+            <p class="text-xs text-slate-500">Assim que chegar algo para ${me.quadra} • ${me.numero}, seu PIN aparecerá aqui.</p>
+          </div>`;
+      } else {
+        cardsEl.innerHTML = pending.map(p => `
+          <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-md">
+            <!-- Topo Boarding Pass -->
+            <div class="bg-gradient-to-r from-indigo-600 to-cyan-600 text-white px-5 py-3.5 flex items-center justify-between">
+              <div>
+                <p class="text-[10px] font-mono uppercase tracking-widest opacity-85">CARTÃO DE RETIRADA</p>
+                <p class="font-bold text-sm">🚚 ${p.transportadora || "Encomenda"} • ${p.categoria}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-white/20 text-xs font-extrabold">📍 ${p.localizacao}</span>
+            </div>
+
+            <!-- Corpo PIN + QR Code Real Escaneável -->
+            <div class="p-5 space-y-4">
+              <div class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div>
+                  <p class="text-[11px] font-bold uppercase text-slate-500">SEU PIN DE RETIRADA</p>
+                  <p class="font-mono text-4xl font-extrabold tracking-widest text-indigo-600 dark:text-cyan-400 mt-1">${p.pin_retirada}</p>
+                  <p class="text-[11px] text-slate-500 mt-1">Informe ao porteiro</p>
+                </div>
+                <div class="w-24 h-24 bg-white p-1.5 rounded-xl border border-slate-200 shrink-0 flex items-center justify-center">
+                  ${createScannableQrHtml(p.pin_retirada)}
+                </div>
+              </div>
+
+              <div class="text-xs text-slate-500 dark:text-slate-400 space-y-1">
+                <p>🔖 Rastreio: <strong class="font-mono text-slate-800 dark:text-slate-200">${p.codigo_rastreio}</strong></p>
+                <p>🕒 Recebido: ${formatRelativeArrival(p.recebido_em)} por ${p.porteiro_recebeu || "Portaria"}</p>
+              </div>
+
+              ${p.foto_url ? `<img src="${p.foto_url}" alt="Foto da encomenda" onclick="zoomImage('${p.foto_url}', 'Foto na Portaria')" class="w-full h-36 object-cover rounded-2xl cursor-pointer border border-slate-200 dark:border-slate-800" />` : ""}
+
+              <!-- Autorizar Terceiro -->
+              <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">👤 Autorizar Terceiro a Retirar:</label>
+                <div class="flex gap-2">
+                  <input
+                    type="text"
+                    id="m-auth-input-${p.id}"
+                    value="${p.autorizado_terceiro || ""}"
+                    placeholder="Nome de quem vai retirar (ex: Maria - Diarista)"
+                    class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onclick="saveThirdPartyAuth('${p.id}')"
+                    class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+                  >Salvar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const histEl = document.getElementById("m-history-cards");
+      histEl.innerHTML = history.length === 0
+        ? `<p class="text-xs text-slate-500 text-center py-4">Nenhuma retirada anterior.</p>`
+        : history.map(p => `
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold">${p.transportadora} (${p.categoria}) • <span class="font-mono">${p.codigo_rastreio}</span></p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Retirado por: ${p.retirado_por || "Morador"} • ${formatRelativeArrival(p.entregue_em)}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold">ENTREGUE</span>
+          </div>
+        `).join("");
+    }
+
+    async function saveThirdPartyAuth(pkgId) {
+      const val = document.getElementById(`m-auth-input-${pkgId}`).value.trim();
+      await dbUpdate("encomendas", pkgId, { autorizado_terceiro: val });
+      showToast(val ? `✅ ${val} autorizado(a)! A portaria já vê este aviso.` : "Autorização removida.", "success");
+    }
+
+    // =========================================================================
+    // 9. VISÃO DO SÍNDICO / ADMIN DO CONDOMÍNIO
+    // =========================================================================
+    let activeSindicoTab = "auditoria";
+
+    function renderSindicoScreen() {
+      const condo = getCurrentCondo();
+      if (!condo) return;
+      document.getElementById("s-header-condo").textContent = `${condo.nome} (${condo.cidade})`;
+
+      const pkgs = db.encomendas.filter(p => p.condominio_id === condo.id);
+      const pending = pkgs.filter(p => p.status === "pendente");
+      const overdue = pending.filter(p => getDaysParked(p.recebido_em) >= 3);
+
+      document.getElementById("s-kpi-total").textContent = pkgs.length;
+      document.getElementById("s-kpi-pending").textContent = pending.length;
+      document.getElementById("s-kpi-overdue").textContent = overdue.length;
+
+      switchSindicoTab(activeSindicoTab);
+    }
+
+    function switchSindicoTab(tab) {
+      activeSindicoTab = tab;
+      ["auditoria", "moradores", "equipe"].forEach(t => {
+        document.getElementById(`stab-view-${t}`).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById(`stab-btn-${t}`);
+        btn.className = t === tab
+          ? "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white shadow-sm transition"
+          : "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 transition";
+      });
+      if (tab === "auditoria") renderSindicoAudit();
+      if (tab === "moradores") renderSindicoResidents();
+      if (tab === "equipe") renderSindicoStaff();
+    }
+
+    function renderSindicoAudit() {
+      const q = (document.getElementById("s-audit-filter").value || "").trim().toLowerCase();
+      const pkgs = db.encomendas
+        .filter(p => p.condominio_id === session.condominioId)
+        .filter(p => {
+          if (!q) return true;
+          const m = db.moradores.find(r => r.id === p.morador_id) || {};
+          return `${m.quadra} ${m.numero} ${m.nome} ${p.codigo_rastreio} ${p.porteiro_recebeu} ${p.porteiro_entregou || ""}`.toLowerCase().includes(q);
+        });
+
+      const tbody = document.getElementById("s-audit-tbody");
+      tbody.innerHTML = pkgs.length === 0
+        ? `<tr><td colspan="6" class="py-8 text-center text-slate-400">Nenhum registro encontrado.</td></tr>`
+        : pkgs.map(p => {
+          const m = db.moradores.find(r => r.id === p.morador_id) || { nome: "Morador", quadra: "-", numero: "-" };
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+              <td class="py-3 px-4">
+                <p class="font-bold">${m.quadra} • ${m.numero}</p>
+                <p class="text-xs text-slate-500">${m.nome}</p>
+              </td>
+              <td class="py-3 px-4">
+                <p class="font-mono text-xs font-bold">${p.codigo_rastreio}</p>
+                <p class="text-xs text-slate-500">${p.transportadora} • ${p.categoria}</p>
+              </td>
+              <td class="py-3 px-4 text-xs font-bold text-amber-600 dark:text-amber-400">${p.localizacao}</td>
+              <td class="py-3 px-4 text-xs">
+                <p class="font-semibold">${p.porteiro_recebeu || "—"}</p>
+                <p class="text-slate-500">${formatRelativeArrival(p.recebido_em)}</p>
+              </td>
+              <td class="py-3 px-4">
+                ${p.status === "entregue"
+                  ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-bold">Entregue</span>`
+                  : `<span class="px-2.5 py-1 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 text-xs font-bold">Pendente</span>`
+                }
+              </td>
+              <td class="py-3 px-4 text-xs">
+                ${p.status === "entregue" ? `
+                  <p class="font-semibold">${p.retirado_por || "Morador"}</p>
+                  <p class="text-slate-500">Baixa: ${p.porteiro_entregou || "—"} (${formatRelativeArrival(p.entregue_em)})</p>
+                  ${p.assinatura_base64 ? `<button onclick="zoomImage('${p.assinatura_base64}', 'Assinatura Digital - ${p.retirado_por}')" class="text-indigo-600 dark:text-cyan-400 font-bold underline mt-0.5">✍️ Ver Assinatura</button>` : ""}
+                ` : "—"}
+              </td>
+            </tr>
+          `;
+        }).join("");
+    }
+
+    function renderSindicoResidents() {
+      const list = db.moradores.filter(m => m.condominio_id === session.condominioId);
+      document.getElementById("s-residents-table-wrap").innerHTML = `
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-50 dark:bg-slate-950 text-slate-500 text-xs uppercase border-b border-slate-200 dark:border-slate-800">
+              <th class="py-3 px-4">Quadra / Número</th>
+              <th class="py-3 px-4">Nome</th>
+              <th class="py-3 px-4">WhatsApp</th>
+              <th class="py-3 px-4">PIN Morador</th>
+              <th class="py-3 px-4 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+            ${list.map(m => `
+              <tr>
+                <td class="py-3 px-4 font-bold">${m.quadra} • ${m.numero}</td>
+                <td class="py-3 px-4">${m.nome}</td>
+                <td class="py-3 px-4 font-mono text-xs">${m.telefone || "—"}</td>
+                <td class="py-3 px-4 font-mono text-xs">${m.pin_morador || "1234"}</td>
+                <td class="py-3 px-4 text-right">
+                  <button onclick="removeResident('${m.id}')" class="text-xs font-bold text-rose-600 hover:underline">Excluir</button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function removeResident(id) {
+      await dbDelete("moradores", id);
+      renderSindicoResidents();
+      showToast("Morador removido.", "info");
+    }
+
+    function renderSindicoStaff() {
+      const list = db.usuarios_portaria.filter(u => u.condominio_id === session.condominioId);
+      document.getElementById("s-staff-list").innerHTML = list.map(u => `
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <div>
+            <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-bold uppercase">${u.cargo}</span>
+            <h4 class="font-bold text-sm mt-1">${u.nome}</h4>
+            <p class="text-xs font-mono text-slate-500">Login: ${u.login} • Senha: ${u.senha}</p>
+          </div>
+          <button onclick="removeStaffUser('${u.id}')" class="text-xs font-bold text-rose-600 hover:underline">Remover</button>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("s-staff-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const rec = {
+        id: uuidv4(),
+        condominio_id: session.condominioId,
+        nome: document.getElementById("st-nome").value.trim(),
+        login: document.getElementById("st-login").value.trim(),
+        senha: document.getElementById("st-senha").value.trim(),
+        cargo: document.getElementById("st-cargo").value,
+        ativo: true,
+        criado_em: new Date().toISOString()
+      };
+      await dbInsert("usuarios_portaria", rec);
+      e.target.reset();
+      renderSindicoStaff();
+      showToast(`Acesso criado para ${rec.nome}!`, "success");
+    });
+
+    async function removeStaffUser(id) {
+      await dbDelete("usuarios_portaria", id);
+      renderSindicoStaff();
+      showToast("Usuário removido.", "info");
+    }
+
+    function openBatchImportModal() {
+      document.getElementById("batch-modal").classList.replace("hidden", "flex");
+    }
+    function closeBatchImportModal() {
+      document.getElementById("batch-modal").classList.replace("flex", "hidden");
+    }
+
+    async function processBatchImport() {
+      const lines = document.getElementById("batch-textarea").value.split("\n").map(l => l.trim()).filter(Boolean);
+      let count = 0;
+      for (const line of lines) {
+        const [nome, quadra, numero, telefone] = line.split(";").map(s => (s || "").trim());
+        if (nome && quadra && numero) {
+          await dbInsert("moradores", {
+            id: uuidv4(),
+            condominio_id: session.condominioId,
+            nome, quadra, numero,
+            telefone: telefone || "",
+            pin_morador: "1234",
+            ativo: true,
+            criado_em: new Date().toISOString()
+          });
+          count++;
+        }
+      }
+      closeBatchImportModal();
+      renderSindicoResidents();
+      showToast(`✅ ${count} moradores importados com sucesso!`, "success");
+    }
+
+    function exportSindicoCSV() {
+      const condo = getCurrentCondo();
+      const pkgs = db.encomendas.filter(p => p.condominio_id === condo.id);
+      const rows = [["Unidade", "Morador", "Rastreio", "Transportadora", "Categoria", "Local", "PIN", "Status", "Porteiro_Recebeu", "Recebido_Em", "Porteiro_Entregou", "Retirado_Por", "Entregue_Em"]];
+      pkgs.forEach(p => {
+        const m = db.moradores.find(r => r.id === p.morador_id) || { quadra: "-", numero: "-", nome: "-" };
+        rows.push([
+          `${m.quadra} ${m.numero}`, m.nome, p.codigo_rastreio, p.transportadora, p.categoria, p.localizacao, p.pin_retirada, p.status,
+          p.porteiro_recebeu || "", p.recebido_em || "", p.porteiro_entregou || "", p.retirado_por || "", p.entregue_em || ""
+        ]);
+      });
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `relatorio_${condo.codigo_slug || "condominio"}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("📊 Relatório CSV exportado!", "success");
+    }
+
+    // =========================================================================
+    // 10. PAINEL MASTER DEVELOPER SAAS (TELEMETRIA + MULTI-TENANT + ESPELHO)
+    // =========================================================================
+    function renderMasterScreen() {
+      applyDemoButtonsVisibility();
+
+      document.getElementById("tele-counts-1").textContent = `${db.condominios.length} / ${db.usuarios_portaria.length} linhas`;
+      document.getElementById("tele-counts-2").textContent = `${db.moradores.length} linhas`;
+      document.getElementById("tele-counts-3").textContent = `${db.encomendas.length} linhas`;
+
+      const activeCondos = db.condominios.filter(c => c.status !== "bloqueado");
+      const mrr = activeCondos.reduce((sum, c) => sum + Number(c.valor_mensal || 0), 0);
+      const totalUnits = db.condominios.reduce((sum, c) => sum + Number(c.unidades_total || 0), 0);
+
+      document.getElementById("m-kpi-condos").textContent = activeCondos.length;
+      document.getElementById("m-kpi-mrr").textContent = `R$ ${mrr.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
+      document.getElementById("m-kpi-units").textContent = totalUnits;
+      document.getElementById("m-kpi-pkgs").textContent = db.encomendas.length;
+
+      const grid = document.getElementById("master-condos-grid");
+      grid.innerHTML = db.condominios.map(c => {
+        const resCount = db.moradores.filter(m => m.condominio_id === c.id).length;
+        const pkgCount = db.encomendas.filter(p => p.condominio_id === c.id).length;
+        const statusColors = c.status === "ativo"
+          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+          : c.status === "teste"
+            ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/40"
+            : "bg-rose-500/20 text-rose-300 border-rose-500/40";
+
+        return `
+          <div class="bg-slate-950/80 border ${c.status === "bloqueado" ? "border-rose-500/50" : "border-slate-800"} rounded-2xl p-5 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="font-display font-bold text-lg text-white">${c.nome}</h4>
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase font-bold border ${statusColors}">${c.status}</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5">${c.cidade} • ${c.unidades_total} unidades (${resCount} cadastradas) • ${pkgCount} pacotes</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 bg-slate-900/90 p-3 rounded-xl border border-slate-800 text-xs">
+              <div>
+                <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Mensalidade (R$)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value="${c.valor_mensal}"
+                  onchange="updateCondoFee('${c.id}', this.value)"
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-emerald-400 font-mono font-bold"
+                />
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Status Assinatura</label>
+                <select
+                  onchange="updateCondoStatus('${c.id}', this.value)"
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold"
+                >
+                  <option value="ativo" ${c.status === "ativo" ? "selected" : ""}>Ativo</option>
+                  <option value="teste" ${c.status === "teste" ? "selected" : ""}>Teste Grátis</option>
+                  <option value="bloqueado" ${c.status === "bloqueado" ? "selected" : ""}>Bloqueado (Inadimplente)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Modo Espelho (Acessar Como) -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span class="text-xs font-bold text-cyan-300">👁️ Modo Espelho (Acessar Como):</span>
+              <div class="flex gap-1.5">
+                <button onclick="enterMasterMirror('${c.id}', 'porteiro')" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-400 text-cyan-300 hover:text-slate-950 text-xs font-extrabold transition">Porteiro</button>
+                <button onclick="enterMasterMirror('${c.id}', 'sindico')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">Síndico</button>
+                <button onclick="enterMasterMirror('${c.id}', 'morador')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">Morador</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function updateCondoStatus(condoId, newStatus) {
+      await dbUpdate("condominios", condoId, { status: newStatus });
+      renderMasterScreen();
+      showToast(`Status atualizado para ${newStatus.toUpperCase()}.`, "info");
+    }
+
+    async function updateCondoFee(condoId, val) {
+      await dbUpdate("condominios", condoId, { valor_mensal: Number(val || 0) });
+      renderMasterScreen();
+      showToast("Mensalidade atualizada!", "success");
+    }
+
+    function enterMasterMirror(condoId, targetRole) {
+      const firstRes = db.moradores.find(m => m.condominio_id === condoId);
+      session = {
+        role: targetRole,
+        isMirror: true,
+        condominioId: condoId,
+        userName: "Master (Modo Espelho)",
+        moradorId: firstRes ? firstRes.id : null
+      };
+      navigateToRoleScreen();
+    }
+
+    function switchMirrorRole(role) {
+      if (!session.isMirror) return;
+      session.role = role;
+      if (role === "morador" && !session.moradorId) {
+        const firstRes = db.moradores.find(m => m.condominio_id === session.condominioId);
+        session.moradorId = firstRes ? firstRes.id : null;
+      }
+      navigateToRoleScreen();
+    }
+
+    function exitMirrorMode() {
+      session = { role: "master", isMirror: false, condominioId: null, userName: "Master Developer", moradorId: null };
+      navigateToRoleScreen();
+    }
+
+    function openNewCondoModal() {
+      document.getElementById("new-condo-modal").classList.replace("hidden", "flex");
+    }
+    function closeNewCondoModal() {
+      document.getElementById("new-condo-modal").classList.replace("flex", "hidden");
+    }
+
+    document.getElementById("new-condo-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const nome = document.getElementById("nc-nome").value.trim();
+      const slug = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-");
+      const condoId = uuidv4();
+
+      const newCondo = {
+        id: condoId,
+        nome,
+        codigo_slug: slug,
+        cidade: document.getElementById("nc-cidade").value.trim(),
+        unidades_total: Number(document.getElementById("nc-unidades").value || 50),
+        valor_mensal: Number(document.getElementById("nc-valor").value || 190),
+        status: document.getElementById("nc-status").value,
+        criado_em: new Date().toISOString()
+      };
+
+      await dbInsert("condominios", newCondo);
+
+      // Cria automaticamente Síndico + Porteiro + 1 Morador inicial
+      await dbInsert("usuarios_portaria", {
+        id: uuidv4(),
+        condominio_id: condoId,
+        nome: `Portaria - ${nome}`,
+        login: document.getElementById("nc-port-login").value.trim(),
+        senha: "1234",
+        cargo: "porteiro",
+        ativo: true,
+        criado_em: new Date().toISOString()
+      });
+
+      await dbInsert("usuarios_portaria", {
+        id: uuidv4(),
+        condominio_id: condoId,
+        nome: `Síndico - ${nome}`,
+        login: document.getElementById("nc-sind-login").value.trim(),
+        senha: "1234",
+        cargo: "sindico",
+        ativo: true,
+        criado_em: new Date().toISOString()
+      });
+
+      await dbInsert("moradores", {
+        id: uuidv4(),
+        condominio_id: condoId,
+        nome: "Morador Unidade 01",
+        quadra: "Quadra A",
+        numero: "Casa 01",
+        telefone: "5582999990000",
+        pin_morador: "1234",
+        ativo: true,
+        criado_em: new Date().toISOString()
+      });
+
+      e.target.reset();
+      closeNewCondoModal();
+      renderMasterScreen();
+      showToast(`✅ Condomínio ${nome} criado com acessos de Porteiro e Síndico!`, "success");
+    });
+
+    // =========================================================================
+    // BOOTSTRAP INICIAL
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", async () => {
+      initTheme();
+      applyDemoButtonsVisibility();
+      populateResidentCondoSelect();
+      navigateToRoleScreen();
+      await syncFromSupabaseCloud();
+    });
+  </script>
+</body>
+</html>
