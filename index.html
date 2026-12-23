@@ -71,11 +71,11 @@
     }
 
     .glass-card {
-      background: rgba(12, 16, 26, 0.84);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: rgba(12, 16, 26, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(148, 163, 184, 0.14);
-      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8);
     }
 
     .laser-line {
@@ -108,6 +108,7 @@
       border-color: #94a3b8 !important;
       color: #0f172a !important;
     }
+
     /* Scrollbar refinada */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
@@ -118,154 +119,137 @@
 <body class="bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
 
   <!-- ===================================================================== -->
-  <!-- BARRA MODO ESPELHO (Visível apenas quando Master inspeciona cliente)  -->
+  <!-- BARRA SUPERIOR DE APRESENTAÇÃO COMERCIAL / MODO ESPELHO (SÓ MASTER)   -->
   <!-- ===================================================================== -->
   <div id="mirror-banner" class="hidden fixed top-0 inset-x-0 z-50 bg-gradient-to-r from-cyan-950 via-slate-900 to-red-950 border-b border-cyan-500/40 px-4 py-2 text-xs sm:text-sm shadow-lg">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <img src="data:image/webp;base64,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" alt="MK" class="h-6 w-auto" />
-        <span class="font-semibold text-cyan-300">MODO ESPELHO MK SYSTEM:</span>
-        <span id="mirror-info" class="text-slate-200">Inspecionando condomínio</span>
+        <span id="mirror-mode-label" class="font-bold text-cyan-300">APRESENTAÇÃO MK SYSTEM:</span>
+        <span id="mirror-info" class="text-slate-200 font-medium">Condomínio Modelo</span>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="switchMirrorRole('porteiro')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">Portaria</button>
-        <button onclick="switchMirrorRole('sindico')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">Síndico</button>
-        <button onclick="switchMirrorRole('morador')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">Morador</button>
-        <button onclick="exitMirrorMode()" class="px-3 py-1 rounded bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition">← Voltar à Área Restrita</button>
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button id="mbtn-porteiro" onclick="switchMirrorRole('porteiro')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold transition">👮 Portaria</button>
+        <button id="mbtn-sindico" onclick="switchMirrorRole('sindico')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold transition">📊 Síndico</button>
+        <button id="mbtn-morador" onclick="switchMirrorRole('morador')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold transition">📱 Morador</button>
+        <button id="mbtn-reset-demo" onclick="resetDemoEnvironment(true)" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 font-semibold transition" title="Limpar testes da demonstração">🔄 Resetar Demo</button>
+        <button onclick="exitMirrorMode()" class="px-3 py-1 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold transition">← Painel Master</button>
       </div>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- TELA DE AUTENTICAÇÃO / LOGIN (COM IDENTIDADE OFICIAL MK SYSTEM)       -->
+  <!-- TELA DE LOGIN LIMPA E PROFISSIONAL (SEM POLUIÇÃO / SEM AVISO TÉCNICO) -->
   <!-- ===================================================================== -->
   <section id="auth-screen" class="mk-cyber-bg relative min-h-screen flex flex-col justify-between items-center px-4 py-8 overflow-hidden">
-    <!-- Canvas 3D Wireframe + Partículas (Estilo Oficial Mk System) -->
+    <!-- Canvas 3D Wireframe + Partículas (Identidade Mk System) -->
     <canvas id="mk-bg-canvas" class="pointer-events-none fixed inset-0 w-full h-full z-0"></canvas>
 
-    <!-- Topo e Card Central de Login do Condomínio -->
-    <div class="relative z-10 w-full max-w-md my-auto pt-2">
-      <!-- Cabeçalho do Produto -->
-      <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center p-3 rounded-2xl bg-slate-900/90 border border-cyan-500/30 shadow-[0_0_30px_rgba(34,211,238,0.15)] mb-3">
-          <img src="data:image/webp;base64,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" alt="Mk System" class="h-11 w-auto mk-logo-glow" />
-        </div>
-
-        <!-- Status de Conexão Supabase -->
-        <div class="flex justify-center mb-3">
-          <div id="auth-cloud-pill" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-amber-950/70 text-amber-300 border border-amber-500/30">
-            <span id="auth-cloud-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-            <span id="auth-cloud-text">Verificando conexão Supabase...</span>
-          </div>
-        </div>
-
+    <!-- Card Central Limpo -->
+    <div class="relative z-10 w-full max-w-md my-auto pt-4">
+      <!-- Cabeçalho Enxuto do Produto (Sem alertas técnicos e sem ícones duplicados) -->
+      <div class="text-center mb-7">
+        <span class="inline-block text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-cyan-400/90 mb-2">
+          Logística Condominial Inteligente
+        </span>
         <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
           NEXUS <span class="text-cyan-400">PORTARIA</span>
         </h1>
         <p class="text-slate-400 text-xs sm:text-sm mt-1.5">
-          Plataforma Inteligente de Rastreio e Entrega de Encomendas
+          Controle seguro de encomendas e retiradas com PIN
         </p>
       </div>
 
-      <!-- Card de Login (Portaria, Síndico e Moradores) -->
-      <div class="glass-card rounded-3xl p-6 sm:p-7">
-        <!-- Seletor de Perfil -->
-        <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-slate-950/90 border border-slate-800/90 mb-5">
-          <button id="tab-auth-equipe" onclick="setAuthTab('equipe')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-cyan-500 text-slate-950 shadow-md">
-            <span>🛡️</span> <span>Equipe (Portaria / Síndico)</span>
-          </button>
-          <button id="tab-auth-morador" onclick="setAuthTab('morador')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white">
-            <span>🏠</span> <span>Sou Morador</span>
-          </button>
+      <!-- Card Principal -->
+      <div class="glass-card rounded-3xl p-6 sm:p-8">
+        <!-- Alerta de Erro de Login (Aparece somente se errar credencial) -->
+        <div id="auth-error-box" class="hidden mb-5 p-3.5 rounded-xl bg-red-950/75 border border-red-500/40 text-red-200 text-xs sm:text-sm font-medium text-center"></div>
+
+        <!-- VISÃO PADRÃO 1: LOGIN DIRETO (PORTARIA / SÍNDICO) -->
+        <div id="auth-panel-equipe">
+          <form id="form-login-equipe" onsubmit="handleEquipeLogin(event)" class="space-y-4">
+            <div>
+              <label for="login-user" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Usuário</label>
+              <input id="login-user" type="text" required autocomplete="username" placeholder="Digite seu login de acesso"
+                class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 outline-none text-sm text-white placeholder-slate-600 transition" />
+            </div>
+
+            <div>
+              <label for="login-pass" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Senha</label>
+              <div class="relative">
+                <input id="login-pass" type="password" required autocomplete="current-password" placeholder="Digite sua senha"
+                  class="w-full px-4 py-3.5 pr-11 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 outline-none text-sm text-white placeholder-slate-600 transition" />
+                <button type="button" onclick="togglePassVisibility('login-pass')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-cyan-300 transition" title="Mostrar ou ocultar senha">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full mt-2 py-3.5 px-5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-cyan-500/20 transition transform active:scale-[0.99]">
+              ENTRAR NO SISTEMA →
+            </button>
+          </form>
+
+          <!-- Link Discreto para Morador -->
+          <div class="mt-6 pt-5 border-t border-slate-800/75 text-center">
+            <button type="button" onclick="toggleMoradorAccess(true)"
+              class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-300 font-medium transition">
+              <span>É morador?</span>
+              <span class="underline underline-offset-4 decoration-slate-700 hover:decoration-cyan-400">Consultar encomendas da unidade</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Alerta de Erro de Login -->
-        <div id="auth-error-box" class="hidden mb-4 p-3.5 rounded-xl bg-red-950/70 border border-red-500/40 text-red-200 text-xs sm:text-sm font-medium"></div>
-
-        <!-- FORMULÁRIO 1: EQUIPE (PORTARIA / SÍNDICO) -->
-        <form id="form-login-equipe" onsubmit="handleEquipeLogin(event)" class="space-y-4">
-          <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Login de Acesso</label>
-            <input id="login-user" type="text" required autocomplete="username" placeholder="Ex: porteiro ou sindico"
-              class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 outline-none text-sm text-white placeholder-slate-600 transition" />
-          </div>
-
-          <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Senha</label>
-            <div class="relative">
-              <input id="login-pass" type="password" required autocomplete="current-password" placeholder="Digite sua senha"
-                class="w-full px-4 py-3.5 pr-11 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 outline-none text-sm text-white placeholder-slate-600 transition" />
-              <button type="button" onclick="togglePassVisibility('login-pass')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-300 text-sm" title="Mostrar/Ocultar senha">
-                👁️
-              </button>
+        <!-- VISÃO SECUNDÁRIA 2: CONSULTA DISCRETA DO MORADOR (SÓ ABRE SE CLICAR) -->
+        <div id="auth-panel-morador" class="hidden">
+          <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-800/80">
+            <div>
+              <h2 class="font-display text-base font-bold text-white">Consulta do Morador</h2>
+              <p class="text-[11px] text-slate-400">Veja seus pacotes e seu PIN de retirada</p>
             </div>
-          </div>
-
-          <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-cyan-500/20 transition transform active:scale-[0.99]">
-            ENTRAR NO PAINEL →
-          </button>
-        </form>
-
-        <!-- FORMULÁRIO 2: MORADOR -->
-        <form id="form-login-morador" onsubmit="handleMoradorLogin(event)" class="hidden space-y-4">
-          <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Condomínio</label>
-            <select id="morador-condo-select" onchange="populateMoradorUnidades()" class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 outline-none text-sm text-white"></select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Sua Unidade (Quadra / Casa / Apto)</label>
-            <select id="morador-unidade-select" class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 outline-none text-sm text-white"></select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">4 Últimos Dígitos do seu WhatsApp</label>
-            <input id="morador-phone-last4" type="text" maxlength="4" inputmode="numeric" placeholder="Ex: 9911 (ou deixe em branco na demo)"
-              class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 outline-none text-sm text-white font-mono tracking-widest placeholder-slate-600" />
-          </div>
-          <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-cyan-500/20 transition">
-            CONSULTAR MINHAS ENCOMENDAS →
-          </button>
-        </form>
-
-        <!-- Acesso Rápido de Demonstração -->
-        <div class="mt-6 pt-5 border-t border-slate-800/80">
-          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500 text-center mb-3">Acesso Rápido de Demonstração (1 Clique)</p>
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="quickDemoLogin('porteiro')" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 text-center transition group">
-              <div class="text-base mb-0.5">👮</div>
-              <div class="text-xs font-bold text-white group-hover:text-cyan-300">Porteiro</div>
-              <div class="text-[10px] text-slate-500 font-mono">porteiro / 1234</div>
-            </button>
-            <button type="button" onclick="quickDemoLogin('sindico')" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 text-center transition group">
-              <div class="text-base mb-0.5">📊</div>
-              <div class="text-xs font-bold text-white group-hover:text-cyan-300">Síndico</div>
-              <div class="text-[10px] text-slate-500 font-mono">sindico / 1234</div>
-            </button>
-            <button type="button" onclick="quickDemoLogin('morador')" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 text-center transition group">
-              <div class="text-base mb-0.5">📱</div>
-              <div class="text-xs font-bold text-white group-hover:text-cyan-300">Morador</div>
-              <div class="text-[10px] text-slate-500 font-mono">Q-A • Casa 12</div>
+            <button type="button" onclick="toggleMoradorAccess(false)"
+              class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-white transition">
+              ← Voltar
             </button>
           </div>
+
+          <form id="form-login-morador" onsubmit="handleMoradorLogin(event)" class="space-y-4">
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Condomínio</label>
+              <select id="morador-condo-select" onchange="populateMoradorUnidades()" class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 outline-none text-sm text-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Sua Unidade</label>
+              <select id="morador-unidade-select" class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 outline-none text-sm text-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">4 Últimos Dígitos do WhatsApp Cadastrado</label>
+              <input id="morador-phone-last4" type="text" required maxlength="4" inputmode="numeric" placeholder="Ex: 2233"
+                class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 outline-none text-sm text-white font-mono tracking-widest placeholder-slate-600" />
+            </div>
+            <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-cyan-500/20 transition">
+              ACESSAR MINHA UNIDADE →
+            </button>
+          </form>
         </div>
       </div>
     </div>
 
     <!-- =================================================================== -->
-    <!-- ASSINATURA CORPORATIVA MK SYSTEM + ÁREA RESTRITA (IGUAL À FOTO)     -->
+    <!-- ASSINATURA CORPORATIVA MK SYSTEM + ÁREA RESTRITA                    -->
     <!-- =================================================================== -->
     <footer class="relative z-10 w-full max-w-xl mx-auto mt-10 pt-4 pb-2 flex flex-col items-center text-center select-none">
-      <!-- Logo Metálica 3D Oficial Mk System -->
       <img src="data:image/webp;base64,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" alt="Mk System" class="h-24 sm:h-28 w-auto object-contain mk-logo-glow mb-3" />
 
-      <!-- Copyright Oficial -->
       <p class="text-xs sm:text-[13px] text-slate-400 font-normal tracking-wide px-2">
         © 2026 Mk System — Tecnologia, Automação &amp; Cloud. Todos os direitos reservados.
       </p>
 
-      <!-- Linha Divisória Sutil -->
       <div class="w-64 sm:w-80 h-px bg-slate-800/90 my-4"></div>
 
-      <!-- Gatilho Exclusivo da Área Restrita (Acesso Master Blindado) -->
       <button type="button" onclick="openMasterModal()"
         class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-[13px] font-medium text-slate-500 hover:text-slate-200 hover:bg-slate-900/70 border border-transparent hover:border-slate-800 transition group">
         <svg class="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-400 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -282,7 +266,6 @@
   <!-- ===================================================================== -->
   <div id="master-auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
     <div class="relative w-full max-w-md rounded-3xl bg-[#080b12] border border-cyan-500/30 shadow-[0_0_70px_rgba(34,211,238,0.16)] p-6 sm:p-8 overflow-hidden">
-      <!-- Detalhe luminoso superior -->
       <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-red-700 via-cyan-400 to-cyan-500"></div>
 
       <button type="button" onclick="closeMasterModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center border border-slate-800 transition">
@@ -295,7 +278,7 @@
           🔒 Terminal Master • Área Restrita
         </span>
         <p class="text-xs text-slate-400 mt-2">
-          Acesso exclusivo de administração Cloud &amp; Multi-Condomínios da <strong>Mk System</strong>.
+          Administração Cloud, Licenças &amp; Apresentação Comercial <strong>Mk System</strong>.
         </p>
       </div>
 
@@ -313,8 +296,11 @@
           <div class="relative">
             <input id="master-pass" type="password" required autocomplete="off" placeholder="••••••••••"
               class="w-full px-4 py-3.5 pr-11 rounded-xl bg-slate-950 border border-slate-800 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 outline-none text-sm text-white placeholder-slate-600 transition" />
-            <button type="button" onclick="togglePassVisibility('master-pass')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-300 text-sm">
-              👁️
+            <button type="button" onclick="togglePassVisibility('master-pass')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-cyan-300 transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
             </button>
           </div>
         </div>
@@ -347,13 +333,13 @@
 
         <!-- Ações Direita -->
         <div class="flex items-center gap-2 sm:gap-3">
-          <!-- Status Nuvem -->
-          <div id="app-cloud-pill" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-slate-900 border border-slate-700 text-slate-300">
-            <span id="app-cloud-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-            <span id="app-cloud-label">Modo Local</span>
+          <!-- Indicador amigável (Sem jargão técnico para o porteiro) -->
+          <div id="app-cloud-pill" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300">
+            <span id="app-cloud-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="app-cloud-label">Sistema Ativo</span>
           </div>
 
-          <!-- Alternar Modo Claro / Escuro (Especialmente útil para Portaria de dia) -->
+          <!-- Alternar Modo Claro / Escuro -->
           <button id="btn-theme-toggle" onclick="toggleDayNightTheme()" class="px-3 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 transition flex items-center gap-1.5" title="Alternar Modo Dia / Noite">
             <span id="theme-icon">☀️</span>
             <span id="theme-label" class="hidden sm:inline">Modo Dia</span>
@@ -371,7 +357,7 @@
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
 
       <!-- ================================================================= -->
-      <!-- 1. VISÃO MASTER DEVELOPER — CENTRAL CLOUD MK SYSTEM               -->
+      <!-- 1. VISÃO MASTER DEVELOPER — CENTRAL CLOUD & APRESENTAÇÃO MK       -->
       <!-- ================================================================= -->
       <section id="view-master" class="hidden space-y-6">
         <!-- Hero Banner Mk System -->
@@ -384,7 +370,7 @@
               </div>
               <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Central SaaS Multi-Condomínios</h2>
               <p class="text-xs sm:text-sm text-slate-400 mt-1">
-                Controle comercial de clientes, licenças, bloqueio de inadimplentes e sincronização em tempo real com Supabase.
+                Gestão de licenças, ambiente exclusivo de demonstração comercial e diagnóstico técnico Supabase Cloud.
               </p>
             </div>
           </div>
@@ -393,15 +379,15 @@
               + Novo Condomínio Cliente
             </button>
             <button onclick="syncSeedToSupabase()" class="flex-1 lg:flex-none px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 font-bold text-xs sm:text-sm transition">
-              ☁️ Sincronizar Dados no Supabase
+              ☁️ Sincronizar Supabase
             </button>
           </div>
         </div>
 
-        <!-- KPIs Comerciais SaaS -->
+        <!-- KPIs Comerciais + Diagnóstico Técnico (Exclusivo Master) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Condomínios Clientes</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Condomínios Pagantes</p>
             <p id="master-kpi-condos" class="font-display text-3xl font-bold text-white mt-2">0</p>
             <p class="text-xs text-cyan-400 mt-1">Isolados por Multi-Tenant</p>
           </div>
@@ -411,23 +397,88 @@
             <p class="text-xs text-slate-400 mt-1">Assinaturas ativas Mk System</p>
           </div>
           <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Encomendas na Base</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Encomendas de Clientes</p>
             <p id="master-kpi-pkgs" class="font-display text-3xl font-bold text-cyan-300 mt-2">0</p>
             <p class="text-xs text-slate-400 mt-1">Rastreadas com PIN de 4 dígitos</p>
           </div>
           <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Motor Cloud Supabase</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Diagnóstico Supabase Cloud</p>
             <p id="master-kpi-cloud" class="font-display text-xl font-bold text-amber-300 mt-2">Verificando...</p>
-            <p class="text-[11px] text-slate-400 mt-1 truncate">sovhzehtpdxrpnisvcqk.supabase.co</p>
+            <p class="text-[11px] text-slate-500 font-mono mt-1 truncate">sovhzehtpdxrpnisvcqk.supabase.co</p>
           </div>
         </div>
 
-        <!-- Lista de Condomínios Clientes -->
+        <!-- =============================================================== -->
+        <!-- MODO APRESENTAÇÃO COMERCIAL (CONDOMÍNIO MODELO + RESET 1 CLIQUE)-->
+        <!-- =============================================================== -->
+        <div class="rounded-3xl p-6 sm:p-7 bg-gradient-to-r from-cyan-950/45 via-slate-900/95 to-emerald-950/35 border border-cyan-500/35 shadow-xl space-y-5">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                🎯 Modo Apresentação Comercial • Ambiente Isolado
+              </div>
+              <h3 class="font-display text-xl sm:text-2xl font-bold text-white">
+                Condomínio Modelo (Demonstração para Síndicos)
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-400 max-w-3xl">
+                Use este ambiente em reuniões comerciais para demonstrar a Portaria, o Painel do Síndico e o Celular do Morador ao vivo, sem misturar testes com os condomínios reais. Ao terminar a visita, resete tudo em 1 clique.
+              </p>
+            </div>
+
+            <div class="flex items-center gap-3 self-start lg:self-center">
+              <button type="button" onclick="resetDemoEnvironment(false)"
+                class="px-4 py-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/40 font-extrabold text-xs sm:text-sm flex items-center gap-2 transition">
+                <span>🔄</span>
+                <span>Resetar Dados da Demo</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3 Botões de Abertura Rápida da Apresentação -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
+            <button type="button" onclick="launchPresentation('porteiro')"
+              class="p-4 sm:p-5 rounded-2xl bg-slate-950/85 hover:bg-slate-900 border border-slate-800 hover:border-cyan-400/60 text-left transition group flex items-center justify-between gap-3">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Passo 1 da Reunião</span>
+                <h4 class="font-display text-base sm:text-lg font-bold text-white group-hover:text-cyan-300 mt-0.5">👮 Apresentar Portaria</h4>
+                <p class="text-xs text-slate-400 mt-1">Bipar pacote, foto, prateleira, WhatsApp e baixa por PIN</p>
+              </div>
+              <span class="text-cyan-400 text-xl font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+
+            <button type="button" onclick="launchPresentation('morador')"
+              class="p-4 sm:p-5 rounded-2xl bg-slate-950/85 hover:bg-slate-900 border border-slate-800 hover:border-cyan-400/60 text-left transition group flex items-center justify-between gap-3">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Passo 2 da Reunião</span>
+                <h4 class="font-display text-base sm:text-lg font-bold text-white group-hover:text-emerald-300 mt-0.5">📱 Apresentar Morador</h4>
+                <p class="text-xs text-slate-400 mt-1">Tela mobile com PIN gigante, QR Code e autorizar terceiros</p>
+              </div>
+              <span class="text-emerald-400 text-xl font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+
+            <button type="button" onclick="launchPresentation('sindico')"
+              class="p-4 sm:p-5 rounded-2xl bg-slate-950/85 hover:bg-slate-900 border border-slate-800 hover:border-cyan-400/60 text-left transition group flex items-center justify-between gap-3">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-purple-400">Passo 3 da Reunião</span>
+                <h4 class="font-display text-base sm:text-lg font-bold text-white group-hover:text-purple-300 mt-0.5">📊 Apresentar Síndico</h4>
+                <p class="text-xs text-slate-400 mt-1">Livro de auditoria, indicadores, cadastro e relatório CSV</p>
+              </div>
+              <span class="text-purple-400 text-xl font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+          </div>
+
+          <div id="demo-status-bar" class="text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+            <span>Status do Condomínio Modelo: carregando...</span>
+            <span class="text-slate-500">Isolado da lista pública de moradores</span>
+          </div>
+        </div>
+
+        <!-- Lista de Condomínios Clientes Reais -->
         <div class="rounded-3xl bg-slate-900/90 border border-slate-800 overflow-hidden">
           <div class="p-5 sm:p-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 class="font-display text-lg font-bold text-white">Carteira de Condomínios Licenciados</h3>
-              <p class="text-xs text-slate-400">Use o Modo Espelho para prestar suporte imediato ou bloqueie clientes inadimplentes em 1 clique.</p>
+              <p class="text-xs text-slate-400">Clientes reais ativos ou bloqueados. Use o Modo Espelho para suporte remoto imediato.</p>
             </div>
           </div>
           <div id="master-condos-list" class="divide-y divide-slate-800/80"></div>
@@ -435,7 +486,7 @@
       </section>
 
       <!-- ================================================================= -->
-      <!-- 2. VISÃO DO PORTEIRO (REMODELADA, INTUITIVA, MODO DIA / NOITE)    -->
+      <!-- 2. VISÃO DO PORTEIRO (INTUITIVA, MODO DIA / NOITE)                -->
       <!-- ================================================================= -->
       <section id="view-porteiro" class="hidden space-y-6">
         <!-- 4 KPIs Operacionais Grandes e Clicáveis -->
@@ -622,13 +673,13 @@
           </div>
         </div>
 
-        <!-- ABA PORTEIRO 3: RETIRADA RÁPIDA POR TECLADO PIN (ESTILO CAIXA ELETRÔNICO) -->
+        <!-- ABA PORTEIRO 3: RETIRADA RÁPIDA POR TECLADO PIN -->
         <div id="psection-pin" class="hidden">
           <div class="max-w-lg mx-auto rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 porteiro-card text-center space-y-5">
             <div>
               <span class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">BAIXA SEGURA</span>
               <h3 class="font-display text-2xl font-bold mt-2">Digite o PIN de 4 Dígitos</h3>
-              <p class="text-xs text-slate-400 mt-1">Peça ao morador o código PIN que ele recebeu no celular.</p>
+              <p class="text-xs text-slate-400 mt-1">Peça ao morador o código PIN que ele recebeu no WhatsApp.</p>
             </div>
 
             <div id="pin-pad-display" class="py-4 px-6 rounded-2xl bg-slate-950 border-2 border-cyan-500/40 font-mono text-4xl font-extrabold tracking-[0.6em] text-cyan-300 h-20 flex items-center justify-center">
@@ -636,17 +687,17 @@
             </div>
 
             <div class="grid grid-cols-3 gap-3">
-              <button type="button" onclick="pressPinDigit('1')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold">1</button>
-              <button type="button" onclick="pressPinDigit('2')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold">2</button>
-              <button type="button" onclick="pressPinDigit('3')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold">3</button>
-              <button type="button" onclick="pressPinDigit('4')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold">4</button>
-              <button type="button" onclick="pressPinDigit('5')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold">5</button>
-              <button type="button" onclick="pressPinDigit('6')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold">6</button>
-              <button type="button" onclick="pressPinDigit('7')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold">7</button>
-              <button type="button" onclick="pressPinDigit('8')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold">8</button>
-              <button type="button" onclick="pressPinDigit('9')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold">9</button>
+              <button type="button" onclick="pressPinDigit('1')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold text-white">1</button>
+              <button type="button" onclick="pressPinDigit('2')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold text-white">2</button>
+              <button type="button" onclick="pressPinDigit('3')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold text-white">3</button>
+              <button type="button" onclick="pressPinDigit('4')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold text-white">4</button>
+              <button type="button" onclick="pressPinDigit('5')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold text-white">5</button>
+              <button type="button" onclick="pressPinDigit('6')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold text-white">6</button>
+              <button type="button" onclick="pressPinDigit('7')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold text-white">7</button>
+              <button type="button" onclick="pressPinDigit('8')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold text-white">8</button>
+              <button type="button" onclick="pressPinDigit('9')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold text-white">9</button>
               <button type="button" onclick="clearPinPad()" class="py-4 rounded-2xl bg-red-950/60 hover:bg-red-900/60 text-red-300 font-bold text-sm">LIMPAR</button>
-              <button type="button" onclick="pressPinDigit('0')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold">0</button>
+              <button type="button" onclick="pressPinDigit('0')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold text-white">0</button>
               <button type="button" onclick="verifyPinFromPad()" class="py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm">BUSCAR ✓</button>
             </div>
           </div>
@@ -665,7 +716,7 @@
       <!-- 3. VISÃO DO MORADOR (MOBILE-FIRST COM PIN E QR CODE)              -->
       <!-- ================================================================= -->
       <section id="view-morador" class="hidden max-w-lg mx-auto space-y-5">
-        <div class="rounded-3xl p-6 bg-gradient-to-br from-slate-900 to-slate-950 border border-cyan-500/30 shadow-lg">
+        <div class="rounded-3xl p-6 bg-gradient-to-br from-slate-900 to-slate-950 border border-cyan-500/30 shadow-lg space-y-3">
           <div class="flex items-center justify-between">
             <div>
               <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Painel da Unidade</span>
@@ -675,6 +726,12 @@
             <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-2xl">
               🏠
             </div>
+          </div>
+
+          <!-- Seletor rápido de morador visível APENAS durante Apresentação/Espelho Master -->
+          <div id="mirror-morador-switcher" class="hidden pt-3 border-t border-slate-800">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-cyan-300 mb-1">Alternar Unidade na Apresentação:</label>
+            <select id="mirror-morador-select" onchange="changeMirrorResident(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></select>
           </div>
         </div>
 
@@ -709,7 +766,7 @@
               📥 Exportar Relatório CSV
             </button>
             <button onclick="simulateBatchResidentImport()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs sm:text-sm">
-              📂 Importar Planilha (Demo)
+              📂 Importar Planilha
             </button>
           </div>
         </div>
@@ -765,7 +822,7 @@
           <div class="lg:col-span-2 rounded-3xl bg-slate-900 border border-slate-800 overflow-hidden">
             <div class="p-5 border-b border-slate-800 flex items-center justify-between">
               <h3 class="font-display text-lg font-bold text-white">Livro Digital de Auditoria</h3>
-              <span class="text-xs text-slate-400">100% Rastreável</span>
+              <span class="text-xs text-slate-400">Rastreabilidade Completa</span>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs sm:text-sm">
@@ -922,112 +979,227 @@
     let isCloudActive = false;
 
     // ---------------------------------------------------------------------
-    // 2. CREDENCIAL MASTER BLINDADA (ACESSO EXCLUSIVO MK SYSTEM)
+    // 2. CREDENCIAL MASTER BLINDADA & ID DO AMBIENTE DE APRESENTAÇÃO
     // ---------------------------------------------------------------------
     const MASTER_ACCEPTED_USERS = ["marrisson krlos", "marrison krlos"];
     const MASTER_SECRET_PASS = "Mkrlos@123";
+    const DEMO_CONDO_ID = "00000000-0000-4000-8000-000000000000";
 
     // ---------------------------------------------------------------------
-    // 3. ESTADO MULTI-TENANT LOCAL + FALLBACK AUTOMÁTICO
+    // 3. FÁBRICA DE DADOS LIMPOS DA APRESENTAÇÃO COMERCIAL (RESETÁVEL)
     // ---------------------------------------------------------------------
-    const STORAGE_KEY = "mk_system_nexus_portaria_v4";
+    function getFactoryDemoSeed() {
+      const now = Date.now();
+      return {
+        condo: {
+          id: DEMO_CONDO_ID,
+          nome: "Condomínio Modelo (Apresentação Mk System)",
+          cidade: "Maceió - AL",
+          status: "demo",
+          mensalidade: 0,
+          login_porteiro: "__demo_porteiro__",
+          login_sindico: "__demo_sindico__",
+          senha_equipe: "__mk_internal_demo__"
+        },
+        moradores: [
+          {
+            id: "d0001111-1111-4111-8111-111111111111",
+            condominio_id: DEMO_CONDO_ID,
+            nome: "Ana Paula Ribeiro",
+            quadra: "Quadra A",
+            numero: "Casa 12",
+            telefone: "5582999112233"
+          },
+          {
+            id: "d0002222-2222-4222-8222-222222222222",
+            condominio_id: DEMO_CONDO_ID,
+            nome: "Roberto Cavalcante",
+            quadra: "Quadra A",
+            numero: "Casa 05",
+            telefone: "5582999445566"
+          },
+          {
+            id: "d0003333-3333-4333-8333-333333333333",
+            condominio_id: DEMO_CONDO_ID,
+            nome: "Juliana Mendes",
+            quadra: "Quadra B",
+            numero: "Casa 08",
+            telefone: "5582999778899"
+          },
+          {
+            id: "d0004444-4444-4444-8444-444444444444",
+            condominio_id: DEMO_CONDO_ID,
+            nome: "Dr. Marcos Alencar",
+            quadra: "Quadra C",
+            numero: "Casa 02",
+            telefone: "5582999331100"
+          }
+        ],
+        encomendas: [
+          {
+            id: "de001111-1111-4111-8111-111111111111",
+            condominio_id: DEMO_CONDO_ID,
+            morador_id: "d0001111-1111-4111-8111-111111111111",
+            codigo_rastreio: "MLB482910392BR",
+            transportadora: "Mercado Livre",
+            categoria: "Caixa Pequena",
+            localizacao: "Prateleira A1",
+            pin: "4829",
+            status: "pendente",
+            autorizado_terceiro: "",
+            foto_url: "",
+            porteiro_entrada: "Portaria Modelo",
+            recebido_por: "",
+            criado_em: new Date(now - 3600 * 1000 * 3).toISOString(),
+            entregue_em: null
+          },
+          {
+            id: "de002222-2222-4222-8222-222222222222",
+            condominio_id: DEMO_CONDO_ID,
+            morador_id: "d0003333-3333-4333-8333-333333333333",
+            codigo_rastreio: "IFOOD-PERECIVEL-09",
+            transportadora: "iFood / Delivery",
+            categoria: "Perecível",
+            localizacao: "Geladeira Portaria",
+            pin: "9105",
+            status: "pendente",
+            autorizado_terceiro: "Maria (Funcionária)",
+            foto_url: "",
+            porteiro_entrada: "Portaria Modelo",
+            recebido_por: "",
+            criado_em: new Date(now - 3600 * 1000 * 1).toISOString(),
+            entregue_em: null
+          },
+          {
+            id: "de003333-3333-4333-8333-333333333333",
+            condominio_id: DEMO_CONDO_ID,
+            morador_id: "d0002222-2222-4222-8222-222222222222",
+            codigo_rastreio: "SHP992817261BR",
+            transportadora: "Shopee",
+            categoria: "Caixa Grande",
+            localizacao: "Chão / Volumes Grandes",
+            pin: "7314",
+            status: "pendente",
+            autorizado_terceiro: "",
+            foto_url: "",
+            porteiro_entrada: "Portaria Modelo",
+            recebido_por: "",
+            criado_em: new Date(now - 3600 * 1000 * 96).toISOString(),
+            entregue_em: null
+          },
+          {
+            id: "de004444-4444-4444-8444-444444444444",
+            condominio_id: DEMO_CONDO_ID,
+            morador_id: "d0004444-4444-4444-8444-444444444444",
+            codigo_rastreio: "AMZ774100291BR",
+            transportadora: "Amazon",
+            categoria: "Envelope",
+            localizacao: "Prateleira B1",
+            pin: "6021",
+            status: "entregue",
+            autorizado_terceiro: "",
+            foto_url: "",
+            porteiro_entrada: "Portaria Modelo",
+            recebido_por: "Dr. Marcos Alencar",
+            criado_em: new Date(now - 3600 * 1000 * 26).toISOString(),
+            entregue_em: new Date(now - 3600 * 1000 * 20).toISOString()
+          }
+        ]
+      };
+    }
 
-    const DEFAULT_STATE = {
-      condominios: [
-        {
-          id: "11111111-1111-1111-1111-111111111111",
-          nome: "Condomínio Sol Nascente",
-          cidade: "Maceió - AL",
-          status: "ativo",
-          mensalidade: 190,
-          login_porteiro: "porteiro",
-          login_sindico: "sindico",
-          senha_equipe: "1234"
-        },
-        {
-          id: "22222222-2222-2222-2222-222222222222",
-          nome: "Residencial Vila Verde",
-          cidade: "Maceió - AL",
-          status: "ativo",
-          mensalidade: 250,
-          login_porteiro: "porteiro.vila",
-          login_sindico: "sindico.vila",
-          senha_equipe: "1234"
-        }
-      ],
-      moradores: [
-        {
-          id: "aaaa1111-1111-1111-1111-111111111111",
-          condominio_id: "11111111-1111-1111-1111-111111111111",
-          nome: "Ana Paula Ribeiro",
-          quadra: "Quadra A",
-          numero: "Casa 12",
-          telefone: "5582999112233"
-        },
-        {
-          id: "aaaa2222-2222-2222-2222-222222222222",
-          condominio_id: "11111111-1111-1111-1111-111111111111",
-          nome: "Roberto Cavalcante",
-          quadra: "Quadra A",
-          numero: "Casa 05",
-          telefone: "5582999445566"
-        },
-        {
-          id: "aaaa3333-3333-3333-3333-333333333333",
-          condominio_id: "11111111-1111-1111-1111-111111111111",
-          nome: "Juliana Mendes",
-          quadra: "Quadra B",
-          numero: "Casa 08",
-          telefone: "5582999778899"
-        },
-        {
-          id: "bbbb1111-1111-1111-1111-111111111111",
-          condominio_id: "22222222-2222-2222-2222-222222222222",
-          nome: "Fernando Costa",
-          quadra: "Bloco Sul",
-          numero: "Apto 302",
-          telefone: "5582998112200"
-        }
-      ],
-      encomendas: [
-        {
-          id: "eeee1111-1111-1111-1111-111111111111",
-          condominio_id: "11111111-1111-1111-1111-111111111111",
-          morador_id: "aaaa1111-1111-1111-1111-111111111111",
-          codigo_rastreio: "MLB482910392BR",
-          transportadora: "Mercado Livre",
-          categoria: "Caixa Pequena",
-          localizacao: "Prateleira A1",
-          pin: "4829",
-          status: "pendente",
-          autorizado_terceiro: "",
-          foto_url: "",
-          porteiro_entrada: "Porteiro Turno A",
-          recebido_por: "",
-          criado_em: new Date(Date.now() - 3600 * 1000 * 5).toISOString(),
-          entregue_em: null
-        },
-        {
-          id: "eeee2222-2222-2222-2222-222222222222",
-          condominio_id: "11111111-1111-1111-1111-111111111111",
-          morador_id: "aaaa2222-2222-2222-2222-222222222222",
-          codigo_rastreio: "SHP992817261BR",
-          transportadora: "Shopee",
-          categoria: "Caixa Grande",
-          localizacao: "Chão / Volumes Grandes",
-          pin: "7314",
-          status: "pendente",
-          autorizado_terceiro: "",
-          foto_url: "",
-          porteiro_entrada: "Porteiro Turno A",
-          recebido_por: "",
-          criado_em: new Date(Date.now() - 3600 * 1000 * 96).toISOString(),
-          entregue_em: null
-        }
-      ]
-    };
+    // ---------------------------------------------------------------------
+    // 4. ESTADO MULTI-TENANT LOCAL + FALLBACK AUTOMÁTICO
+    // ---------------------------------------------------------------------
+    const STORAGE_KEY = "mk_system_nexus_portaria_v5";
+
+    function buildInitialState() {
+      const demo = getFactoryDemoSeed();
+      return {
+        condominios: [
+          demo.condo,
+          {
+            id: "11111111-1111-1111-1111-111111111111",
+            nome: "Condomínio Sol Nascente",
+            cidade: "Maceió - AL",
+            status: "ativo",
+            mensalidade: 190,
+            login_porteiro: "porteiro",
+            login_sindico: "sindico",
+            senha_equipe: "1234"
+          },
+          {
+            id: "22222222-2222-2222-2222-222222222222",
+            nome: "Residencial Vila Verde",
+            cidade: "Maceió - AL",
+            status: "ativo",
+            mensalidade: 250,
+            login_porteiro: "porteiro.vila",
+            login_sindico: "sindico.vila",
+            senha_equipe: "1234"
+          }
+        ],
+        moradores: [
+          ...demo.moradores,
+          {
+            id: "aaaa1111-1111-1111-1111-111111111111",
+            condominio_id: "11111111-1111-1111-1111-111111111111",
+            nome: "Ana Paula Ribeiro",
+            quadra: "Quadra A",
+            numero: "Casa 12",
+            telefone: "5582999112233"
+          },
+          {
+            id: "aaaa2222-2222-2222-2222-222222222222",
+            condominio_id: "11111111-1111-1111-1111-111111111111",
+            nome: "Roberto Cavalcante",
+            quadra: "Quadra A",
+            numero: "Casa 05",
+            telefone: "5582999445566"
+          },
+          {
+            id: "aaaa3333-3333-3333-3333-333333333333",
+            condominio_id: "11111111-1111-1111-1111-111111111111",
+            nome: "Juliana Mendes",
+            quadra: "Quadra B",
+            numero: "Casa 08",
+            telefone: "5582999778899"
+          },
+          {
+            id: "bbbb1111-1111-1111-1111-111111111111",
+            condominio_id: "22222222-2222-2222-2222-222222222222",
+            nome: "Fernando Costa",
+            quadra: "Bloco Sul",
+            numero: "Apto 302",
+            telefone: "5582998112200"
+          }
+        ],
+        encomendas: [
+          ...demo.encomendas,
+          {
+            id: "eeee1111-1111-1111-1111-111111111111",
+            condominio_id: "11111111-1111-1111-1111-111111111111",
+            morador_id: "aaaa1111-1111-1111-1111-111111111111",
+            codigo_rastreio: "MLB482910392BR",
+            transportadora: "Mercado Livre",
+            categoria: "Caixa Pequena",
+            localizacao: "Prateleira A1",
+            pin: "4829",
+            status: "pendente",
+            autorizado_terceiro: "",
+            foto_url: "",
+            porteiro_entrada: "Porteiro Turno A",
+            recebido_por: "",
+            criado_em: new Date(Date.now() - 3600 * 1000 * 5).toISOString(),
+            entregue_em: null
+          }
+        ]
+      };
+    }
 
     let state = loadLocalState();
+    ensureDemoCondoExists();
+
     let currentSession = null; // { role: 'master'|'porteiro'|'sindico'|'morador', condoId, moradorId, isMirror }
     let porteiroFilter = "pendente";
     let currentPhotoDataUrl = "";
@@ -1041,7 +1213,17 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) return JSON.parse(raw);
       } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      return buildInitialState();
+    }
+
+    function ensureDemoCondoExists() {
+      if (!state.condominios.some(c => c.id === DEMO_CONDO_ID)) {
+        const demo = getFactoryDemoSeed();
+        state.condominios.unshift(demo.condo);
+        state.moradores.push(...demo.moradores);
+        state.encomendas.push(...demo.encomendas);
+        saveLocalState();
+      }
     }
 
     function saveLocalState() {
@@ -1059,7 +1241,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // 4. INICIALIZAÇÃO SUPABASE + REALTIME
+    // 5. INICIALIZAÇÃO SUPABASE + REALTIME (SILENCIOSA NA TELA DE LOGIN)
     // ---------------------------------------------------------------------
     async function initSupabaseConnection() {
       try {
@@ -1105,36 +1287,28 @@
       if (!cRes.error && cRes.data && cRes.data.length > 0) state.condominios = cRes.data;
       if (!mRes.error && mRes.data) state.moradores = mRes.data;
       if (!eRes.error && eRes.data) state.encomendas = eRes.data;
+      ensureDemoCondoExists();
       saveLocalState();
       populateMoradorCondos();
     }
 
     function updateCloudBadges(connected) {
-      const authPill = document.getElementById('auth-cloud-pill');
-      const authDot = document.getElementById('auth-cloud-dot');
-      const authTxt = document.getElementById('auth-cloud-text');
       const appDot = document.getElementById('app-cloud-dot');
       const appLbl = document.getElementById('app-cloud-label');
       const masterCloud = document.getElementById('master-kpi-cloud');
 
       if (connected) {
-        authPill.className = "inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-emerald-950/80 text-emerald-300 border border-emerald-500/40";
-        authDot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        authTxt.textContent = "Supabase Cloud Conectado (Realtime)";
         if (appDot) appDot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        if (appLbl) appLbl.textContent = "Supabase Online";
+        if (appLbl) appLbl.textContent = "Sistema Online";
         if (masterCloud) {
           masterCloud.textContent = "🟢 Online (Realtime)";
           masterCloud.className = "font-display text-xl font-bold text-emerald-400 mt-2";
         }
       } else {
-        authPill.className = "inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-amber-950/70 text-amber-300 border border-amber-500/30";
-        authDot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
-        authTxt.textContent = "Modo Local Ativo (Pronto p/ SQL Supabase)";
-        if (appDot) appDot.className = "w-2 h-2 rounded-full bg-amber-400";
-        if (appLbl) appLbl.textContent = "Modo Local";
+        if (appDot) appDot.className = "w-2 h-2 rounded-full bg-cyan-400";
+        if (appLbl) appLbl.textContent = "Sistema Ativo";
         if (masterCloud) {
-          masterCloud.textContent = "🟡 Aguardando SQL";
+          masterCloud.textContent = "🟡 Modo Local (Sem SQL)";
           masterCloud.className = "font-display text-xl font-bold text-amber-300 mt-2";
         }
       }
@@ -1143,24 +1317,95 @@
     async function syncSeedToSupabase() {
       if (!supabaseClient) return showToast("Cliente Supabase não inicializado.");
       try {
-        const { error: e1 } = await supabaseClient.from('condominios').upsert(state.condominios);
-        if (e1) throw e1;
-        const { error: e2 } = await supabaseClient.from('moradores').upsert(state.moradores);
-        if (e2) throw e2;
-        const { error: e3 } = await supabaseClient.from('encomendas').upsert(state.encomendas);
-        if (e3) throw e3;
+        const realCondos = state.condominios.filter(c => c.id !== DEMO_CONDO_ID);
+        const realMoradores = state.moradores.filter(m => m.condominio_id !== DEMO_CONDO_ID);
+        const realEncomendas = state.encomendas.filter(e => e.condominio_id !== DEMO_CONDO_ID);
+
+        if (realCondos.length > 0) {
+          const { error: e1 } = await supabaseClient.from('condominios').upsert(realCondos);
+          if (e1) throw e1;
+        }
+        if (realMoradores.length > 0) {
+          const { error: e2 } = await supabaseClient.from('moradores').upsert(realMoradores);
+          if (e2) throw e2;
+        }
+        if (realEncomendas.length > 0) {
+          const { error: e3 } = await supabaseClient.from('encomendas').upsert(realEncomendas);
+          if (e3) throw e3;
+        }
+
         isCloudActive = true;
         updateCloudBadges(true);
-        showToast("☁️ Dados sincronizados com sucesso no Supabase!");
+        showToast("☁️ Carteira de clientes sincronizada no Supabase!");
         renderMasterView();
       } catch (err) {
-        showToast("Execute primeiro o arquivo supabase_schema.sql no SQL Editor do Supabase!");
+        showToast("Execute o arquivo supabase_schema.sql no SQL Editor do Supabase primeiro.");
       }
     }
 
     // ---------------------------------------------------------------------
-    // 5. AUTENTICAÇÃO: ÁREA RESTRITA MK SYSTEM + CONDOMÍNIOS
+    // 6. MODO APRESENTAÇÃO COMERCIAL + RESET DEMO (DENTRO DO PAINEL MASTER)
     // ---------------------------------------------------------------------
+    function launchPresentation(role) {
+      ensureDemoCondoExists();
+      let moradorId = null;
+      if (role === 'morador') {
+        const m = state.moradores.find(x => x.condominio_id === DEMO_CONDO_ID);
+        moradorId = m ? m.id : null;
+      }
+      startSession({ role, condoId: DEMO_CONDO_ID, moradorId, isMirror: true });
+      showToast(`🎯 Apresentação Comercial aberta na visão: ${role.toUpperCase()}`);
+    }
+
+    function resetDemoEnvironment(stayInCurrentView = false) {
+      const freshDemo = getFactoryDemoSeed();
+
+      // Remove apenas dados antigos do Condomínio Modelo, preservando 100% dos clientes reais
+      state.condominios = [
+        freshDemo.condo,
+        ...state.condominios.filter(c => c.id !== DEMO_CONDO_ID)
+      ];
+      state.moradores = [
+        ...freshDemo.moradores,
+        ...state.moradores.filter(m => m.condominio_id !== DEMO_CONDO_ID)
+      ];
+      state.encomendas = [
+        ...freshDemo.encomendas,
+        ...state.encomendas.filter(e => e.condominio_id !== DEMO_CONDO_ID)
+      ];
+
+      saveLocalState();
+
+      if (stayInCurrentView && currentSession && currentSession.condoId === DEMO_CONDO_ID) {
+        if (currentSession.role === 'morador') {
+          currentSession.moradorId = freshDemo.moradores[0].id;
+        }
+        refreshActiveView();
+      } else {
+        renderMasterView();
+      }
+
+      showToast("🔄 Ambiente de Apresentação resetado e pronto para o próximo cliente!");
+    }
+
+    // ---------------------------------------------------------------------
+    // 7. AUTENTICAÇÃO LIMPA: PORTARIA / SÍNDICO, LINK MORADOR & ÁREA RESTRITA
+    // ---------------------------------------------------------------------
+    function toggleMoradorAccess(showMorador) {
+      document.getElementById('auth-error-box').classList.add('hidden');
+      const pEquipe = document.getElementById('auth-panel-equipe');
+      const pMorador = document.getElementById('auth-panel-morador');
+
+      if (showMorador) {
+        populateMoradorCondos();
+        pEquipe.classList.add('hidden');
+        pMorador.classList.remove('hidden');
+      } else {
+        pMorador.classList.add('hidden');
+        pEquipe.classList.remove('hidden');
+      }
+    }
+
     function openMasterModal() {
       document.getElementById('master-auth-error').classList.add('hidden');
       document.getElementById('master-user').value = "";
@@ -1195,27 +1440,6 @@
       }
     }
 
-    function setAuthTab(tab) {
-      const btnEq = document.getElementById('tab-auth-equipe');
-      const btnMo = document.getElementById('tab-auth-morador');
-      const fEq = document.getElementById('form-login-equipe');
-      const fMo = document.getElementById('form-login-morador');
-      document.getElementById('auth-error-box').classList.add('hidden');
-
-      if (tab === 'equipe') {
-        btnEq.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-cyan-500 text-slate-950 shadow-md";
-        btnMo.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white";
-        fEq.classList.remove('hidden');
-        fMo.classList.add('hidden');
-      } else {
-        btnMo.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-cyan-500 text-slate-950 shadow-md";
-        btnEq.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white";
-        fMo.classList.remove('hidden');
-        fEq.classList.add('hidden');
-        populateMoradorCondos();
-      }
-    }
-
     function handleEquipeLogin(e) {
       e.preventDefault();
       const uRaw = document.getElementById('login-user').value;
@@ -1223,7 +1447,6 @@
       const errBox = document.getElementById('auth-error-box');
       errBox.classList.add('hidden');
 
-      // Se o proprietário digitar a conta Master direto aqui, também autentica com segurança
       if (isMasterCredential(uRaw, pRaw)) {
         startSession({ role: 'master', condoId: null, moradorId: null, isMirror: false });
         showToast("👑 Central Master Mk System desbloqueada!");
@@ -1234,6 +1457,8 @@
       const p = pRaw.trim();
 
       for (const c of state.condominios) {
+        if (c.id === DEMO_CONDO_ID) continue; // Demo só abre pelo Painel Master
+
         if ((c.login_porteiro || "").toLowerCase() === u && c.senha_equipe === p) {
           if (c.status === 'bloqueado') {
             errBox.textContent = "Licença temporariamente suspensa. Contate o suporte Mk System.";
@@ -1254,17 +1479,17 @@
         }
       }
 
-      errBox.textContent = "Usuário ou senha incorretos. Verifique seus dados.";
+      errBox.textContent = "Usuário ou senha inválidos. Confira seus dados de acesso.";
       errBox.classList.remove('hidden');
     }
 
     function populateMoradorCondos() {
       const sel = document.getElementById('morador-condo-select');
       if (!sel) return;
-      sel.innerHTML = state.condominios
-        .filter(c => c.status !== 'bloqueado')
-        .map(c => `<option value="${c.id}">${c.nome}</option>`)
-        .join('');
+      const clientCondos = state.condominios.filter(c => c.id !== DEMO_CONDO_ID && c.status !== 'bloqueado');
+      sel.innerHTML = clientCondos.length > 0
+        ? clientCondos.map(c => `<option value="${c.id}">${c.nome}</option>`).join('')
+        : `<option value="">Nenhum condomínio disponível</option>`;
       populateMoradorUnidades();
     }
 
@@ -1272,7 +1497,9 @@
       const condoId = document.getElementById('morador-condo-select').value;
       const uSel = document.getElementById('morador-unidade-select');
       const list = state.moradores.filter(m => m.condominio_id === condoId);
-      uSel.innerHTML = list.map(m => `<option value="${m.id}">${m.quadra} • ${m.numero} (${m.nome})</option>`).join('');
+      uSel.innerHTML = list.length > 0
+        ? list.map(m => `<option value="${m.id}">${m.quadra} • ${m.numero} (${m.nome})</option>`).join('')
+        : `<option value="">Nenhuma unidade cadastrada</option>`;
     }
 
     function handleMoradorLogin(e) {
@@ -1281,29 +1508,21 @@
       const moradorId = document.getElementById('morador-unidade-select').value;
       const last4 = document.getElementById('morador-phone-last4').value.trim();
       const errBox = document.getElementById('auth-error-box');
+      errBox.classList.add('hidden');
 
       const morador = state.moradores.find(m => m.id === moradorId);
       if (!morador) {
-        errBox.textContent = "Selecione uma unidade válida.";
+        errBox.textContent = "Selecione uma unidade cadastrada.";
         errBox.classList.remove('hidden');
         return;
       }
-      if (last4 && !morador.telefone.endsWith(last4)) {
-        errBox.textContent = "Os 4 últimos dígitos do WhatsApp não conferem com o cadastro.";
+      const cleanTel = (morador.telefone || "").replace(/\D/g, "");
+      if (!last4 || last4.length < 4 || !cleanTel.endsWith(last4)) {
+        errBox.textContent = "Os 4 últimos dígitos do WhatsApp não conferem com o cadastro da unidade.";
         errBox.classList.remove('hidden');
         return;
       }
       startSession({ role: 'morador', condoId, moradorId: morador.id, isMirror: false });
-    }
-
-    function quickDemoLogin(role) {
-      const c = state.condominios[0];
-      if (role === 'porteiro') startSession({ role: 'porteiro', condoId: c.id, moradorId: null, isMirror: false });
-      if (role === 'sindico') startSession({ role: 'sindico', condoId: c.id, moradorId: null, isMirror: false });
-      if (role === 'morador') {
-        const m = state.moradores.find(x => x.condominio_id === c.id) || state.moradores[0];
-        startSession({ role: 'morador', condoId: c.id, moradorId: m.id, isMirror: false });
-      }
     }
 
     function togglePassVisibility(inputId) {
@@ -1312,7 +1531,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // 6. GERENCIAMENTO DE SESSÃO E MODO ESPELHO MASTER
+    // 8. GERENCIAMENTO DE SESSÃO, APRESENTAÇÃO E MODO ESPELHO MASTER
     // ---------------------------------------------------------------------
     function startSession(sessionObj) {
       currentSession = sessionObj;
@@ -1321,14 +1540,30 @@
 
       const mirrorBanner = document.getElementById('mirror-banner');
       const appShell = document.getElementById('app-shell');
+      const resetBtn = document.getElementById('mbtn-reset-demo');
+      const modeLabel = document.getElementById('mirror-mode-label');
+
       if (sessionObj.isMirror) {
         mirrorBanner.classList.remove('hidden');
-        appShell.classList.add('pt-10');
+        appShell.classList.add('pt-11');
         const condo = state.condominios.find(c => c.id === sessionObj.condoId);
-        document.getElementById('mirror-info').textContent = `${condo ? condo.nome : ''} (${sessionObj.role.toUpperCase()})`;
+        const isDemo = sessionObj.condoId === DEMO_CONDO_ID;
+
+        modeLabel.textContent = isDemo ? "🎯 APRESENTAÇÃO COMERCIAL:" : "👁️ MODO ESPELHO MK SYSTEM:";
+        document.getElementById('mirror-info').textContent = `${isDemo ? 'Condomínio Modelo' : (condo ? condo.nome : '')} (${sessionObj.role.toUpperCase()})`;
+        resetBtn.classList.toggle('hidden', !isDemo);
+
+        ['porteiro', 'sindico', 'morador'].forEach(r => {
+          const b = document.getElementById(`mbtn-${r}`);
+          if (b) {
+            b.className = (r === sessionObj.role)
+              ? "px-2.5 py-1 rounded-lg bg-cyan-500 text-slate-950 font-extrabold transition"
+              : "px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold transition";
+          }
+        });
       } else {
         mirrorBanner.classList.add('hidden');
-        appShell.classList.remove('pt-10');
+        appShell.classList.remove('pt-11');
       }
 
       refreshActiveView();
@@ -1342,6 +1577,8 @@
       document.getElementById('auth-screen').classList.remove('hidden');
       document.getElementById('login-user').value = "";
       document.getElementById('login-pass').value = "";
+      document.getElementById('morador-phone-last4').value = "";
+      toggleMoradorAccess(false);
     }
 
     function enterMirrorMode(condoId, role) {
@@ -1358,7 +1595,14 @@
       enterMirrorMode(currentSession.condoId, role);
     }
 
+    function changeMirrorResident(moradorId) {
+      if (!currentSession) return;
+      currentSession.moradorId = moradorId;
+      renderMoradorView();
+    }
+
     function exitMirrorMode() {
+      if (isDayTheme) toggleDayNightTheme();
       startSession({ role: 'master', condoId: null, moradorId: null, isMirror: false });
     }
 
@@ -1396,7 +1640,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // 7. MODO DIA / MODO NOITE (ACESSIBILIDADE PARA PORTARIA)
+    // 9. MODO DIA / MODO NOITE (ACESSIBILIDADE PARA PORTARIA)
     // ---------------------------------------------------------------------
     function toggleDayNightTheme() {
       isDayTheme = !isDayTheme;
@@ -1421,19 +1665,38 @@
     }
 
     // ---------------------------------------------------------------------
-    // 8. PAINEL MASTER MK SYSTEM (GESTÃO DE CLIENTES SAAS)
+    // 10. PAINEL MASTER MK SYSTEM (GESTÃO DE CLIENTES SAAS + DEMO)
     // ---------------------------------------------------------------------
     function renderMasterView() {
-      const activeCondos = state.condominios.filter(c => c.status !== 'bloqueado');
-      const mrr = activeCondos.reduce((acc, c) => acc + Number(c.mensalidade || 0), 0);
+      const realCondos = state.condominios.filter(c => c.id !== DEMO_CONDO_ID);
+      const activeRealCondos = realCondos.filter(c => c.status !== 'bloqueado');
+      const mrr = activeRealCondos.reduce((acc, c) => acc + Number(c.mensalidade || 0), 0);
+      const realPkgs = state.encomendas.filter(e => e.condominio_id !== DEMO_CONDO_ID);
 
-      document.getElementById('master-kpi-condos').textContent = state.condominios.length;
+      document.getElementById('master-kpi-condos').textContent = realCondos.length;
       document.getElementById('master-kpi-mrr').textContent = `R$ ${mrr.toLocaleString('pt-BR')}/mês`;
-      document.getElementById('master-kpi-pkgs').textContent = state.encomendas.length;
+      document.getElementById('master-kpi-pkgs').textContent = realPkgs.length;
       updateCloudBadges(isCloudActive);
 
+      // Resumo ao vivo do Ambiente de Apresentação
+      const demoUnits = state.moradores.filter(m => m.condominio_id === DEMO_CONDO_ID).length;
+      const demoPkgs = state.encomendas.filter(e => e.condominio_id === DEMO_CONDO_ID);
+      const demoPending = demoPkgs.filter(e => e.status === 'pendente').length;
+      const demoBar = document.getElementById('demo-status-bar');
+      if (demoBar) {
+        demoBar.innerHTML = `
+          <span>📦 Ambiente Modelo carregado com <strong class="text-white">${demoUnits} unidades</strong> e <strong class="text-cyan-300">${demoPkgs.length} encomendas</strong> (${demoPending} pendentes p/ teste de PIN).</span>
+          <span class="text-slate-500">100% invisível na tela pública de login</span>
+        `;
+      }
+
       const listEl = document.getElementById('master-condos-list');
-      listEl.innerHTML = state.condominios.map(c => {
+      if (realCondos.length === 0) {
+        listEl.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">Nenhum condomínio cliente cadastrado ainda. Clique em "+ Novo Condomínio Cliente".</div>`;
+        return;
+      }
+
+      listEl.innerHTML = realCondos.map(c => {
         const totalUnits = state.moradores.filter(m => m.condominio_id === c.id).length;
         const totalPkgs = state.encomendas.filter(e => e.condominio_id === c.id).length;
         const isBlocked = c.status === 'bloqueado';
@@ -1508,7 +1771,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // 9. OPERAÇÃO DA PORTARIA (SIMPLES, ÁGIL E À PROVA DE ERROS)
+    // 11. OPERAÇÃO DA PORTARIA
     // ---------------------------------------------------------------------
     function isOverdue(pkg) {
       if (pkg.status !== 'pendente') return false;
@@ -1580,7 +1843,7 @@
 
       const grid = document.getElementById('port-packages-grid');
       if (list.length === 0) {
-        grid.innerHTML = `<div class="col-span-full p-10 rounded-3xl bg-slate-900/70 border border-slate-800 text-center text-slate-400 text-sm">Nenhuma encomenda encontrada neste filtro.</div>`;
+        grid.innerHTML = `<div class="col-span-full p-10 rounded-3xl bg-slate-900/70 border border-slate-800 text-center text-slate-400 text-sm porteiro-card">Nenhuma encomenda encontrada neste filtro.</div>`;
         return;
       }
 
@@ -1590,22 +1853,22 @@
         const dataFmt = new Date(pkg.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
         return `
-          <div class="rounded-3xl bg-slate-900 border ${atrasada ? 'border-red-500/60' : 'border-slate-800'} p-5 flex flex-col justify-between gap-4 shadow-lg">
+          <div class="rounded-3xl bg-slate-900 border ${atrasada ? 'border-red-500/60' : 'border-slate-800'} p-5 flex flex-col justify-between gap-4 shadow-lg porteiro-card">
             <div class="space-y-3">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">${m.quadra} • ${m.numero}</span>
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-500">${m.quadra} • ${m.numero}</span>
                   <h4 class="font-display text-lg font-bold text-white leading-tight">${m.nome}</h4>
                 </div>
-                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${pkg.status === 'entregue' ? 'bg-emerald-500/20 text-emerald-300' : atrasada ? 'bg-red-500/20 text-red-300' : 'bg-amber-500/20 text-amber-300'}">
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${pkg.status === 'entregue' ? 'bg-emerald-500/20 text-emerald-400' : atrasada ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-400'}">
                   ${pkg.status === 'entregue' ? '✓ Entregue' : atrasada ? '⏰ +3 Dias' : 'Aguardando'}
                 </span>
               </div>
 
               ${pkg.foto_url ? `<img src="${pkg.foto_url}" alt="Pacote" class="w-full h-32 object-cover rounded-2xl border border-slate-800" />` : ''}
 
-              <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-xs space-y-1.5">
-                <div class="flex justify-between"><span class="text-slate-400">Origem:</span><strong class="text-slate-200">${pkg.transportadora} (${pkg.categoria})</strong></div>
+              <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-xs space-y-1.5 text-slate-200">
+                <div class="flex justify-between"><span class="text-slate-400">Origem:</span><strong>${pkg.transportadora} (${pkg.categoria})</strong></div>
                 <div class="flex justify-between"><span class="text-slate-400">Local:</span><strong class="text-cyan-300">${pkg.localizacao}</strong></div>
                 <div class="flex justify-between"><span class="text-slate-400">Código:</span><span class="font-mono text-slate-300">${pkg.codigo_rastreio}</span></div>
                 <div class="flex justify-between"><span class="text-slate-400">Chegada:</span><span class="text-slate-300">${dataFmt}</span></div>
@@ -1616,7 +1879,7 @@
 
             ${pkg.status === 'pendente' ? `
               <div class="grid grid-cols-2 gap-2.5">
-                <button onclick="sendWhatsAppNotice('${pkg.id}')" class="py-3 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-1.5">
+                <button onclick="sendWhatsAppNotice('${pkg.id}')" class="py-3 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-1.5">
                   📲 WhatsApp
                 </button>
                 <button onclick="openCheckoutModal('${pkg.id}')" class="py-3 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5">
@@ -1757,7 +2020,7 @@
 
       state.encomendas.unshift(novoPkg);
       saveLocalState();
-      if (isCloudActive && supabaseClient) {
+      if (isCloudActive && supabaseClient && currentSession.condoId !== DEMO_CONDO_ID) {
         await supabaseClient.from('encomendas').insert([novoPkg]);
       }
 
@@ -1788,7 +2051,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // 10. TECLADO PIN + MODAL DE BAIXA COM ASSINATURA DIGITAL
+    // 12. TECLADO PIN + MODAL DE BAIXA COM ASSINATURA DIGITAL
     // ---------------------------------------------------------------------
     function pressPinDigit(d) {
       if (pinPadBuffer.length >= 4) return;
@@ -1854,7 +2117,7 @@
       pkg.entregue_em = new Date().toISOString();
 
       saveLocalState();
-      if (isCloudActive && supabaseClient) {
+      if (isCloudActive && supabaseClient && pkg.condominio_id !== DEMO_CONDO_ID) {
         await supabaseClient.from('encomendas').update({
           status: pkg.status,
           recebido_por: pkg.recebido_por,
@@ -1885,7 +2148,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // 11. CÂMERA SCANNER (HTML5-QRCODE + FALLBACK DEMO)
+    // 13. CÂMERA SCANNER (HTML5-QRCODE + FALLBACK DEMO)
     // ---------------------------------------------------------------------
     async function openCameraScanner() {
       document.getElementById('camera-modal').classList.remove('hidden');
@@ -1927,7 +2190,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // 12. CANVAS DE ASSINATURA DIGITAL
+    // 14. CANVAS DE ASSINATURA DIGITAL
     // ---------------------------------------------------------------------
     function initSignatureCanvas() {
       const canvas = document.getElementById('signature-canvas');
@@ -1959,11 +2222,25 @@
     }
 
     // ---------------------------------------------------------------------
-    // 13. VISÃO DO MORADOR (PIN GIGANTE + QR CODE + AUTORIZAR TERCEIRO)
+    // 15. VISÃO DO MORADOR (PIN GIGANTE + QR CODE + AUTORIZAR TERCEIRO)
     // ---------------------------------------------------------------------
     function renderMoradorView() {
-      const m = state.moradores.find(x => x.id === currentSession.moradorId) || state.moradores[0];
+      const condoResidents = state.moradores.filter(x => x.condominio_id === currentSession.condoId);
+      const m = state.moradores.find(x => x.id === currentSession.moradorId) || condoResidents[0];
       if (!m) return;
+
+      // Se estiver em modo Apresentação/Espelho Master, permite trocar de morador facilmente
+      const switcherWrap = document.getElementById('mirror-morador-switcher');
+      const switcherSel = document.getElementById('mirror-morador-select');
+      if (currentSession.isMirror && condoResidents.length > 0) {
+        switcherWrap.classList.remove('hidden');
+        switcherSel.innerHTML = condoResidents
+          .map(r => `<option value="${r.id}" ${r.id === m.id ? 'selected' : ''}>${r.quadra} • ${r.numero} — ${r.nome}</option>`)
+          .join('');
+      } else {
+        switcherWrap.classList.add('hidden');
+      }
+
       document.getElementById('morador-greeting').textContent = `Olá, ${m.nome.split(' ')[0]}!`;
       document.getElementById('morador-unit-label').textContent = `${m.quadra} • ${m.numero}`;
 
@@ -2036,14 +2313,14 @@
       if (!pkg) return;
       pkg.autorizado_terceiro = document.getElementById(`auth-third-${pkgId}`).value.trim();
       saveLocalState();
-      if (isCloudActive && supabaseClient) {
+      if (isCloudActive && supabaseClient && pkg.condominio_id !== DEMO_CONDO_ID) {
         await supabaseClient.from('encomendas').update({ autorizado_terceiro: pkg.autorizado_terceiro }).eq('id', pkgId);
       }
       showToast("👤 Autorização de retirada atualizada na portaria!");
     }
 
     // ---------------------------------------------------------------------
-    // 14. VISÃO DO SÍNDICO / ADMINISTRAÇÃO + RELATÓRIO CSV
+    // 16. VISÃO DO SÍNDICO / ADMINISTRAÇÃO + RELATÓRIO CSV
     // ---------------------------------------------------------------------
     function renderSindicoView() {
       const condoId = currentSession.condoId;
@@ -2093,7 +2370,7 @@
       };
       state.moradores.push(novo);
       saveLocalState();
-      if (isCloudActive && supabaseClient) {
+      if (isCloudActive && supabaseClient && currentSession.condoId !== DEMO_CONDO_ID) {
         await supabaseClient.from('moradores').insert([novo]);
       }
       e.target.reset();
@@ -2108,7 +2385,7 @@
       ];
       state.moradores.push(...lote);
       saveLocalState();
-      if (isCloudActive && supabaseClient) {
+      if (isCloudActive && supabaseClient && currentSession.condoId !== DEMO_CONDO_ID) {
         await supabaseClient.from('moradores').insert(lote);
       }
       renderSindicoView();
@@ -2137,7 +2414,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // 15. ANIMAÇÃO DE FUNDO 3D WIREFRAME & PARTÍCULAS (ESTILO MK SYSTEM)
+    // 17. ANIMAÇÃO DE FUNDO 3D WIREFRAME & PARTÍCULAS (ESTILO MK SYSTEM)
     // ---------------------------------------------------------------------
     function initMkBackgroundCanvas() {
       const canvas = document.getElementById('mk-bg-canvas');
@@ -2153,7 +2430,6 @@
         alpha: Math.random() * 0.65 + 0.2
       }));
 
-      // Esfera geodésica wireframe no canto direito (igual à estética da foto Mk System)
       const vertices = [];
       const latSteps = 6, lonSteps = 10;
       for (let i = 0; i <= latSteps; i++) {
@@ -2163,8 +2439,7 @@
           vertices.push({
             x: Math.sin(theta) * Math.cos(phi),
             y: Math.cos(theta),
-            z: Math.sin(theta) * Math.sin(phi),
-            lat: i, lon: j
+            z: Math.sin(theta) * Math.sin(phi)
           });
         }
       }
@@ -2179,7 +2454,6 @@
       function draw() {
         ctx.clearRect(0, 0, w, h);
 
-        // Partículas estelares brancas e rubras
         for (const s of stars) {
           ctx.fillStyle = s.isRed
             ? `rgba(220, 38, 38, ${s.alpha})`
@@ -2187,7 +2461,6 @@
           ctx.fillRect(s.x * w, s.y * h, s.r * 1.5, s.r * 1.5);
         }
 
-        // Esfera Wireframe 3D rotacionando suavemente à direita
         const cx = w * 0.84;
         const cy = h * 0.24;
         const radius = Math.min(w, h) * 0.30;
@@ -2198,11 +2471,7 @@
           const rx = v.x * cosA - v.z * sinA;
           const rz = v.x * sinA + v.z * cosA;
           const ry = v.y * 0.92 - rz * 0.22;
-          return {
-            px: cx + rx * radius,
-            py: cy + ry * radius,
-            rz
-          };
+          return { px: cx + rx * radius, py: cy + ry * radius };
         });
 
         ctx.lineWidth = 0.85;
@@ -2211,8 +2480,7 @@
             const dx = vertices[i].x - vertices[j].x;
             const dy = vertices[i].y - vertices[j].y;
             const dz = vertices[i].z - vertices[j].z;
-            const distSq = dx * dx + dy * dy + dz * dz;
-            if (distSq < 0.48) {
+            if (dx * dx + dy * dy + dz * dz < 0.48) {
               ctx.strokeStyle = (i + j) % 5 === 0
                 ? 'rgba(148, 163, 184, 0.16)'
                 : 'rgba(185, 28, 28, 0.24)';
@@ -2224,7 +2492,6 @@
           }
         }
 
-        // Anel orbital inclinado sutil
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(-0.42);
@@ -2241,7 +2508,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // 16. TOAST E INICIALIZAÇÃO GERAL
+    // 18. TOAST E INICIALIZAÇÃO GERAL
     // ---------------------------------------------------------------------
     let toastTimer = null;
     function showToast(msg) {
