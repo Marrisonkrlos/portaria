@@ -634,7 +634,7 @@
                   </div>
 
                   <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Foto da Embalagem (Opcional)</label>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Foto da Embalagem (Opcional • apagada na entrega)</label>
                     <label class="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-slate-950 border border-dashed border-slate-700 hover:border-cyan-400 cursor-pointer text-xs font-bold text-slate-300">
                       <span>📸 Anexar / Tirar Foto</span>
                       <input id="pkg-photo-input" type="file" accept="image/*" capture="environment" onchange="handlePhotoPreview(event)" class="hidden" />
@@ -1357,7 +1357,8 @@
     // ---------------------------------------------------------------------
     // 4. ESTADO MULTI-TENANT LOCAL + FALLBACK AUTOMÁTICO
     // ---------------------------------------------------------------------
-    const STORAGE_KEY = "mk_system_nexus_portaria_v6";
+    const STORAGE_KEY = "mk_system_nexus_portaria_v7";
+    const SUPABASE_PAGE_SIZE = 1000;
 
     function buildInitialState() {
       const demo = getFactoryDemoSeed();
@@ -1461,6 +1462,8 @@
     let activeCheckoutPkgId = null;
     let html5QrScanner = null;
     let isDayTheme = false;
+    let activeRealtimeChannel = null;
+    let masterCloudStats = {};
 
     function loadLocalState() {
       try {
@@ -1481,9 +1484,24 @@
     }
 
     function saveLocalState() {
+      if (Array.isArray(state.encomendas)) {
+        for (const pkg of state.encomendas) {
+          if (pkg.status === 'entregue' && pkg.foto_url) {
+            pkg.foto_url = "";
+          }
+        }
+      }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
+      } catch (e) {
+        try {
+          const slimState = {
+            ...state,
+            encomendas: (state.encomendas || []).map(p => ({ ...p, foto_url: "" }))
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(slimState));
+        } catch (e2) {}
+      }
     }
 
     function genUUID() {
@@ -1495,8 +1513,23 @@
     }
 
     // ---------------------------------------------------------------------
-    // 5. INICIALIZAÇÃO SUPABASE + REALTIME (SILENCIOSA NA TELA DE LOGIN)
+    // 5. SUPABASE MULTI-TENANT FILTRADO POR CONDOMÍNIO + PAGINAÇÃO (>1000)
     // ---------------------------------------------------------------------
+    async function fetchPaginatedRows(buildQuery, pageSize = SUPABASE_PAGE_SIZE, maxRows = 50000) {
+      const allRows = [];
+      let from = 0;
+      while (from < maxRows) {
+        const to = from + pageSize - 1;
+        const { data, error } = await buildQuery().range(from, to);
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+        allRows.push(...data);
+        if (data.length < pageSize) break;
+        from += pageSize;
+      }
+      return allRows;
+    }
+
     async function initSupabaseConnection() {
       try {
         if (!window.supabase) return updateCloudBadges(false);
@@ -1504,48 +1537,240 @@
 
         await syncMasterCredentialFromSupabase();
 
-        const { data: condos, error } = await supabaseClient
-          .from('condominios')
-          .select('*')
-          .order('created_at', { ascending: true });
-
-        if (error) {
-          updateCloudBadges(false);
-          return;
-        }
+        const condos = await fetchPaginatedRows(() =>
+          supabaseClient
+            .from('condominios')
+            .select('*')
+            .order('created_at', { ascending: true })
+            .order('id', { ascending: true })
+        );
 
         isCloudActive = true;
         updateCloudBadges(true);
 
         if (condos && condos.length > 0) {
-          await pullAllFromSupabase();
+          state.condominios = condos;
+          ensureDemoCondoExists();
+          saveLocalState();
+          populateMoradorCondos();
         }
-
-        supabaseClient
-          .channel('mk-realtime-encomendas')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'encomendas' }, async () => {
-            await pullAllFromSupabase();
-            refreshActiveView();
-          })
-          .subscribe();
       } catch (err) {
         updateCloudBadges(false);
       }
     }
 
-    async function pullAllFromSupabase() {
+    async function loadCondoDataFromSupabase(condoId, options = {}) {
+      if (!supabaseClient || !isCloudActive || !condoId || condoId === DEMO_CONDO_ID) return;
+      const onlyEncomendas = Boolean(options.onlyEncomendas);
+
+      try {
+        // Limpa automaticamente fotos residuais de pacotes já entregues neste condomínio
+        if (!onlyEncomendas) {
+          await supabaseClient
+            .from('encomendas')
+            .update({ foto_url: "" })
+            .eq('condominio_id', condoId)
+            .eq('status', 'entregue')
+            .neq('foto_url', "");
+        }
+
+        const tasks = [
+          fetchPaginatedRows(() =>
+            supabaseClient
+              .from('encomendas')
+              .select('*')
+              .eq('condominio_id', condoId)
+              .order('criado_em', { ascending: false })
+              .order('id', { ascending: false })
+          )
+        ];
+
+        if (!onlyEncomendas) {
+          tasks.push(
+            fetchPaginatedRows(() =>
+              supabaseClient
+                .from('moradores')
+                .select('*')
+                .eq('condominio_id', condoId)
+                .order('quadra', { ascending: true })
+                .order('numero', { ascending: true })
+                .order('id', { ascending: true })
+            )
+          );
+        }
+
+        const [condoEncomendas, condoMoradores] = await Promise.all(tasks);
+
+        state.encomendas = [
+          ...state.encomendas.filter(e => e.condominio_id === DEMO_CONDO_ID),
+          ...condoEncomendas.map(e => e.status === 'entregue' ? { ...e, foto_url: "" } : e)
+        ];
+
+        if (!onlyEncomendas && condoMoradores) {
+          state.moradores = [
+            ...state.moradores.filter(m => m.condominio_id === DEMO_CONDO_ID),
+            ...condoMoradores
+          ];
+        }
+
+        ensureDemoCondoExists();
+        saveLocalState();
+      } catch (e) {}
+    }
+
+    async function loadMoradorUnitDataFromSupabase(morador, options = {}) {
+      if (!supabaseClient || !isCloudActive || !morador || morador.condominio_id === DEMO_CONDO_ID) return;
+      const onlyEncomendas = Boolean(options.onlyEncomendas);
+      const condoId = morador.condominio_id;
+
+      try {
+        let unitResidents = [];
+        if (!onlyEncomendas) {
+          const { data: candidates, error: mErr } = await supabaseClient
+            .from('moradores')
+            .select('*')
+            .eq('condominio_id', condoId)
+            .ilike('quadra', String(morador.quadra || "").trim())
+            .ilike('numero', String(morador.numero || "").trim());
+
+          const targetKey = getUnitKey(condoId, morador.quadra, morador.numero);
+          unitResidents = (!mErr && candidates && candidates.length > 0)
+            ? candidates.filter(r => getUnitKey(r.condominio_id, r.quadra, r.numero) === targetKey)
+            : [morador];
+          if (!unitResidents.some(r => r.id === morador.id)) unitResidents.unshift(morador);
+
+          state.moradores = [
+            ...state.moradores.filter(m => m.condominio_id === DEMO_CONDO_ID),
+            ...unitResidents
+          ];
+        } else {
+          unitResidents = getResidentsOfUnit(condoId, morador.quadra, morador.numero);
+          if (unitResidents.length === 0) unitResidents = [morador];
+        }
+
+        const memberIds = unitResidents.slice(0, MAX_NUMBERS_PER_UNIT).map(r => r.id);
+
+        if (!onlyEncomendas && memberIds.length > 0) {
+          await supabaseClient
+            .from('encomendas')
+            .update({ foto_url: "" })
+            .eq('condominio_id', condoId)
+            .in('morador_id', memberIds)
+            .eq('status', 'entregue')
+            .neq('foto_url', "");
+        }
+
+        const unitPackages = memberIds.length > 0
+          ? await fetchPaginatedRows(() =>
+              supabaseClient
+                .from('encomendas')
+                .select('*')
+                .eq('condominio_id', condoId)
+                .in('morador_id', memberIds)
+                .order('criado_em', { ascending: false })
+                .order('id', { ascending: false })
+            )
+          : [];
+
+        state.encomendas = [
+          ...state.encomendas.filter(e => e.condominio_id === DEMO_CONDO_ID),
+          ...unitPackages.map(e => e.status === 'entregue' ? { ...e, foto_url: "" } : e)
+        ];
+
+        ensureDemoCondoExists();
+        saveLocalState();
+      } catch (e) {}
+    }
+
+    async function loadMasterMetricsFromSupabase() {
       if (!supabaseClient || !isCloudActive) return;
-      const [cRes, mRes, eRes] = await Promise.all([
-        supabaseClient.from('condominios').select('*'),
-        supabaseClient.from('moradores').select('*'),
-        supabaseClient.from('encomendas').select('*').order('criado_em', { ascending: false })
-      ]);
-      if (!cRes.error && cRes.data && cRes.data.length > 0) state.condominios = cRes.data;
-      if (!mRes.error && mRes.data) state.moradores = mRes.data;
-      if (!eRes.error && eRes.data) state.encomendas = eRes.data;
-      ensureDemoCondoExists();
-      saveLocalState();
-      populateMoradorCondos();
+      try {
+        const condos = await fetchPaginatedRows(() =>
+          supabaseClient
+            .from('condominios')
+            .select('*')
+            .order('created_at', { ascending: true })
+            .order('id', { ascending: true })
+        );
+        if (condos && condos.length > 0) {
+          state.condominios = condos;
+          ensureDemoCondoExists();
+        }
+
+        // Higiene global: garante remoção de fotos em pacotes já entregues
+        await supabaseClient
+          .from('encomendas')
+          .update({ foto_url: "" })
+          .eq('status', 'entregue')
+          .neq('foto_url', "");
+
+        const realCondos = state.condominios.filter(c => c.id !== DEMO_CONDO_ID);
+        const nextStats = {};
+
+        await Promise.all(realCondos.map(async (c) => {
+          const [pkgCountRes, resLight] = await Promise.all([
+            supabaseClient
+              .from('encomendas')
+              .select('*', { count: 'exact', head: true })
+              .eq('condominio_id', c.id),
+            fetchPaginatedRows(() =>
+              supabaseClient
+                .from('moradores')
+                .select('id, quadra, numero')
+                .eq('condominio_id', c.id)
+                .order('id', { ascending: true })
+            )
+          ]);
+
+          const uniqueHouses = new Set(resLight.map(r => getUnitKey(c.id, r.quadra, r.numero))).size;
+          nextStats[c.id] = {
+            units: uniqueHouses,
+            logins: resLight.length,
+            pkgs: (pkgCountRes && typeof pkgCountRes.count === 'number') ? pkgCountRes.count : 0
+          };
+        }));
+
+        masterCloudStats = nextStats;
+        saveLocalState();
+        populateMoradorCondos();
+      } catch (e) {}
+    }
+
+    function unsubscribeSessionRealtime() {
+      if (activeRealtimeChannel && supabaseClient) {
+        try { supabaseClient.removeChannel(activeRealtimeChannel); } catch (e) {}
+      }
+      activeRealtimeChannel = null;
+    }
+
+    function subscribeSessionRealtime() {
+      unsubscribeSessionRealtime();
+      if (!supabaseClient || !isCloudActive || !currentSession) return;
+      const condoId = currentSession.condoId;
+      if (!condoId || condoId === DEMO_CONDO_ID) return;
+
+      activeRealtimeChannel = supabaseClient
+        .channel(`mk-condo-${condoId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'encomendas',
+            filter: `condominio_id=eq.${condoId}`
+          },
+          async () => {
+            if (!currentSession || currentSession.condoId !== condoId) return;
+            if (currentSession.role === 'morador' && !currentSession.isMirror) {
+              const m = state.moradores.find(x => x.id === currentSession.moradorId);
+              if (m) await loadMoradorUnitDataFromSupabase(m, { onlyEncomendas: true });
+            } else {
+              await loadCondoDataFromSupabase(condoId, { onlyEncomendas: true });
+            }
+            refreshActiveView();
+          }
+        )
+        .subscribe();
     }
 
     function updateCloudBadges(connected) {
@@ -1557,7 +1782,7 @@
         if (appDot) appDot.className = "w-2 h-2 rounded-full bg-emerald-400";
         if (appLbl) appLbl.textContent = "Sistema Online";
         if (masterCloud) {
-          masterCloud.textContent = "🟢 Online (Realtime)";
+          masterCloud.textContent = "🟢 Online (Multi-Tenant)";
           masterCloud.className = "font-display text-xl font-bold text-emerald-400 mt-2";
         }
       } else {
@@ -1573,29 +1798,41 @@
     async function syncSeedToSupabase() {
       if (!supabaseClient) return showToast("Cliente Supabase não inicializado.");
       try {
-        const realCondos = state.condominios.filter(c => c.id !== DEMO_CONDO_ID);
-        const realMoradores = state.moradores.filter(m => m.condominio_id !== DEMO_CONDO_ID);
-        const realEncomendas = state.encomendas.filter(e => e.condominio_id !== DEMO_CONDO_ID);
+        const { count: existingCount, error: countErr } = await supabaseClient
+          .from('condominios')
+          .select('*', { count: 'exact', head: true });
+        if (countErr) throw countErr;
 
+        const realCondos = state.condominios.filter(c => c.id !== DEMO_CONDO_ID);
         if (realCondos.length > 0) {
           const { error: e1 } = await supabaseClient.from('condominios').upsert(realCondos);
           if (e1) throw e1;
         }
-        if (realMoradores.length > 0) {
-          const { error: e2 } = await supabaseClient.from('moradores').upsert(realMoradores);
-          if (e2) throw e2;
-        }
-        if (realEncomendas.length > 0) {
-          const { error: e3 } = await supabaseClient.from('encomendas').upsert(realEncomendas);
-          if (e3) throw e3;
+
+        // Só envia seed inicial de moradores/encomendas locais se o banco estiver recém-criado (vazio)
+        if (existingCount === 0) {
+          const realMoradores = state.moradores.filter(m => m.condominio_id !== DEMO_CONDO_ID);
+          const realEncomendas = state.encomendas
+            .filter(e => e.condominio_id !== DEMO_CONDO_ID)
+            .map(e => e.status === 'entregue' ? { ...e, foto_url: "" } : e);
+
+          for (let i = 0; i < realMoradores.length; i += 250) {
+            const { error: e2 } = await supabaseClient.from('moradores').upsert(realMoradores.slice(i, i + 250));
+            if (e2) throw e2;
+          }
+          for (let i = 0; i < realEncomendas.length; i += 250) {
+            const { error: e3 } = await supabaseClient.from('encomendas').upsert(realEncomendas.slice(i, i + 250));
+            if (e3) throw e3;
+          }
         }
 
         isCloudActive = true;
         updateCloudBadges(true);
-        showToast("☁️ Carteira de clientes sincronizada no Supabase!");
+        await loadMasterMetricsFromSupabase();
         renderMasterView();
+        showToast("☁️ Carteira sincronizada e fotos de entregas antigas limpas no Supabase!");
       } catch (err) {
-        showToast("Execute o arquivo supabase_schema.sql no SQL Editor do Supabase primeiro.");
+        showToast("Execute o SQL de criação das tabelas no SQL Editor do Supabase primeiro.");
       }
     }
 
@@ -1680,6 +1917,39 @@
       return MASTER_ACCEPTED_USERS.includes(u) && p === MASTER_SECRET_PASS;
     }
 
+    async function findMoradorCredentials(nomeRaw, last4, condoIdFilter = null) {
+      const normNome = normalizeText(nomeRaw);
+      if (!normNome || !/^\d{4}$/.test(last4)) return [];
+
+      if (isCloudActive && supabaseClient) {
+        try {
+          const rows = await fetchPaginatedRows(() => {
+            let q = supabaseClient
+              .from('moradores')
+              .select('*')
+              .ilike('telefone', `%${last4}%`)
+              .order('id', { ascending: true });
+            if (condoIdFilter && condoIdFilter !== '__auto__') {
+              q = q.eq('condominio_id', condoIdFilter);
+            }
+            return q;
+          }, 500, 3000);
+
+          return rows.filter(m =>
+            m.condominio_id !== DEMO_CONDO_ID &&
+            normalizeText(m.nome) === normNome &&
+            getLast4Digits(m.telefone) === last4
+          );
+        } catch (e) {}
+      }
+
+      return state.moradores.filter(m => {
+        if (m.condominio_id === DEMO_CONDO_ID) return false;
+        if (condoIdFilter && condoIdFilter !== '__auto__' && m.condominio_id !== condoIdFilter) return false;
+        return normalizeText(m.nome) === normNome && getLast4Digits(m.telefone) === last4;
+      });
+    }
+
     async function handleMasterLogin(e) {
       e.preventDefault();
       const u = document.getElementById('master-user').value;
@@ -1692,7 +1962,7 @@
 
       if (isMasterCredential(u, p)) {
         closeMasterModal();
-        startSession({ role: 'master', condoId: null, moradorId: null, isMirror: false });
+        await startSession({ role: 'master', condoId: null, moradorId: null, isMirror: false });
         showToast("👑 Bem-vindo à Central Master Mk System, Marrisson!");
       } else {
         errBox.textContent = "Credencial Master inválida. Acesso restrito à diretoria Mk System.";
@@ -1712,7 +1982,7 @@
       }
 
       if (isMasterCredential(uRaw, pRaw)) {
-        startSession({ role: 'master', condoId: null, moradorId: null, isMirror: false });
+        await startSession({ role: 'master', condoId: null, moradorId: null, isMirror: false });
         showToast("👑 Central Master Mk System desbloqueada!");
         return;
       }
@@ -1729,7 +1999,7 @@
             errBox.classList.remove('hidden');
             return;
           }
-          startSession({ role: 'porteiro', condoId: c.id, moradorId: null, isMirror: false });
+          await startSession({ role: 'porteiro', condoId: c.id, moradorId: null, isMirror: false });
           return;
         }
         if ((c.login_sindico || "").toLowerCase() === u && c.senha_equipe === p) {
@@ -1738,7 +2008,7 @@
             errBox.classList.remove('hidden');
             return;
           }
-          startSession({ role: 'sindico', condoId: c.id, moradorId: null, isMirror: false });
+          await startSession({ role: 'sindico', condoId: c.id, moradorId: null, isMirror: false });
           return;
         }
       }
@@ -1746,10 +2016,7 @@
       // Também permite login direto do Morador na tela inicial (Login = Nome | Senha = 4 últimos nºs do Zap)
       const normLoginName = normalizeText(uRaw);
       if (normLoginName && /^\d{4}$/.test(p)) {
-        const matches = state.moradores.filter(m => {
-          if (m.condominio_id === DEMO_CONDO_ID) return false;
-          return normalizeText(m.nome) === normLoginName && getLast4Digits(m.telefone) === p;
-        });
+        const matches = await findMoradorCredentials(uRaw, p, null);
 
         if (matches.length === 1) {
           const targetCondo = state.condominios.find(c => c.id === matches[0].condominio_id);
@@ -1758,7 +2025,13 @@
             errBox.classList.remove('hidden');
             return;
           }
-          startSession({ role: 'morador', condoId: matches[0].condominio_id, moradorId: matches[0].id, isMirror: false });
+          await startSession({
+            role: 'morador',
+            condoId: matches[0].condominio_id,
+            moradorId: matches[0].id,
+            moradorObj: matches[0],
+            isMirror: false
+          });
           return;
         } else if (matches.length > 1) {
           toggleMoradorAccess(true);
@@ -1788,7 +2061,7 @@
       }
     }
 
-    function handleMoradorLogin(e) {
+    async function handleMoradorLogin(e) {
       e.preventDefault();
       const condoIdSel = document.getElementById('morador-condo-select').value;
       const nomeRaw = document.getElementById('morador-login-nome').value;
@@ -1803,11 +2076,7 @@
         return;
       }
 
-      const candidates = state.moradores.filter(m => {
-        if (m.condominio_id === DEMO_CONDO_ID) return false;
-        if (condoIdSel && condoIdSel !== '__auto__' && m.condominio_id !== condoIdSel) return false;
-        return normalizeText(m.nome) === normNome && getLast4Digits(m.telefone) === last4;
-      });
+      const candidates = await findMoradorCredentials(nomeRaw, last4, condoIdSel);
 
       if (candidates.length === 0) {
         errBox.textContent = "Morador não encontrado ou os 4 últimos números do WhatsApp não conferem.";
@@ -1829,7 +2098,13 @@
         return;
       }
 
-      startSession({ role: 'morador', condoId: morador.condominio_id, moradorId: morador.id, isMirror: false });
+      await startSession({
+        role: 'morador',
+        condoId: morador.condominio_id,
+        moradorId: morador.id,
+        moradorObj: morador,
+        isMirror: false
+      });
     }
 
     function togglePassVisibility(inputId) {
@@ -1840,7 +2115,7 @@
     // ---------------------------------------------------------------------
     // 8. GERENCIAMENTO DE SESSÃO, APRESENTAÇÃO E MODO ESPELHO MASTER
     // ---------------------------------------------------------------------
-    function startSession(sessionObj) {
+    async function startSession(sessionObj) {
       currentSession = sessionObj;
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
@@ -1873,10 +2148,30 @@
         appShell.classList.remove('pt-11');
       }
 
+      // Carrega do Supabase somente os dados filtrados do condomínio/unidade ativo
+      if (isCloudActive && supabaseClient) {
+        if (sessionObj.role === 'master') {
+          await loadMasterMetricsFromSupabase();
+        } else if (sessionObj.condoId && sessionObj.condoId !== DEMO_CONDO_ID) {
+          if (sessionObj.role === 'morador' && !sessionObj.isMirror) {
+            const mObj = sessionObj.moradorObj || state.moradores.find(x => x.id === sessionObj.moradorId);
+            if (mObj) await loadMoradorUnitDataFromSupabase(mObj);
+          } else {
+            await loadCondoDataFromSupabase(sessionObj.condoId);
+            if (sessionObj.role === 'morador' && !currentSession.moradorId) {
+              const firstRes = state.moradores.find(x => x.condominio_id === sessionObj.condoId);
+              currentSession.moradorId = firstRes ? firstRes.id : null;
+            }
+          }
+        }
+      }
+
+      subscribeSessionRealtime();
       refreshActiveView();
     }
 
     function logoutSystem() {
+      unsubscribeSessionRealtime();
       currentSession = null;
       if (isDayTheme) toggleDayNightTheme();
       document.getElementById('app-shell').classList.add('hidden');
@@ -1890,13 +2185,13 @@
       toggleMoradorAccess(false);
     }
 
-    function enterMirrorMode(condoId, role) {
+    async function enterMirrorMode(condoId, role) {
       let moradorId = null;
       if (role === 'morador') {
         const m = state.moradores.find(x => x.condominio_id === condoId);
         moradorId = m ? m.id : null;
       }
-      startSession({ role, condoId, moradorId, isMirror: true });
+      await startSession({ role, condoId, moradorId, isMirror: true });
     }
 
     function switchMirrorRole(role) {
@@ -1980,11 +2275,14 @@
       const realCondos = state.condominios.filter(c => c.id !== DEMO_CONDO_ID);
       const activeRealCondos = realCondos.filter(c => c.status !== 'bloqueado');
       const mrr = activeRealCondos.reduce((acc, c) => acc + Number(c.mensalidade || 0), 0);
-      const realPkgs = state.encomendas.filter(e => e.condominio_id !== DEMO_CONDO_ID);
+      const totalCloudOrLocalPkgs = realCondos.reduce((sum, c) => {
+        if (isCloudActive && masterCloudStats[c.id]) return sum + masterCloudStats[c.id].pkgs;
+        return sum + state.encomendas.filter(e => e.condominio_id === c.id).length;
+      }, 0);
 
       document.getElementById('master-kpi-condos').textContent = realCondos.length;
       document.getElementById('master-kpi-mrr').textContent = `R$ ${mrr.toLocaleString('pt-BR')}/mês`;
-      document.getElementById('master-kpi-pkgs').textContent = realPkgs.length;
+      document.getElementById('master-kpi-pkgs').textContent = totalCloudOrLocalPkgs;
       updateCloudBadges(isCloudActive);
 
       // Resumo ao vivo do Ambiente de Apresentação
@@ -1996,7 +2294,7 @@
       if (demoBar) {
         demoBar.innerHTML = `
           <span>📦 Ambiente Modelo carregado com <strong class="text-white">${demoHouses} casas (${demoLogins} logins)</strong> e <strong class="text-cyan-300">${demoPkgs.length} encomendas</strong> (${demoPending} pendentes p/ teste de PIN).</span>
-          <span class="text-slate-500">100% invisível na tela pública de login</span>
+          <span class="text-slate-500">Isolado da tela pública de login</span>
         `;
       }
 
@@ -2007,8 +2305,9 @@
       }
 
       listEl.innerHTML = realCondos.map(c => {
-        const totalUnits = getGroupedUnits(c.id).length;
-        const totalPkgs = state.encomendas.filter(e => e.condominio_id === c.id).length;
+        const stats = (isCloudActive && masterCloudStats[c.id]) ? masterCloudStats[c.id] : null;
+        const totalUnits = stats ? stats.units : getGroupedUnits(c.id).length;
+        const totalPkgs = stats ? stats.pkgs : state.encomendas.filter(e => e.condominio_id === c.id).length;
         const isBlocked = c.status === 'bloqueado';
 
         return `
@@ -2058,6 +2357,7 @@
         senha_equipe: document.getElementById('nc-senha').value.trim()
       };
       state.condominios.push(novo);
+      masterCloudStats[novo.id] = { units: 0, logins: 0, pkgs: 0 };
       saveLocalState();
       if (isCloudActive && supabaseClient) {
         await supabaseClient.from('condominios').insert([novo]);
@@ -2191,7 +2491,10 @@
                 <div class="flex justify-between"><span class="text-slate-400">Zap vinculados:</span><span class="font-mono text-emerald-300">${residents.length} (${phonesSummary || '-'})</span></div>
                 <div class="flex justify-between"><span class="text-slate-400">Chegada:</span><span class="text-slate-300">${dataFmt}</span></div>
                 ${pkg.autorizado_terceiro ? `<div class="pt-1 text-emerald-300 font-semibold">👤 Autorizado: ${pkg.autorizado_terceiro}</div>` : ''}
-                ${pkg.status === 'entregue' ? `<div class="pt-1 text-emerald-400 font-semibold">✓ Retirado por: ${pkg.recebido_por || namesLabel}</div>` : ''}
+                ${pkg.status === 'entregue' ? `
+                  <div class="pt-1 text-emerald-400 font-semibold">✓ Retirado por: ${pkg.recebido_por || namesLabel}${pkg.entregue_em ? ' (' + new Date(pkg.entregue_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ')' : ''}</div>
+                  <div class="text-[11px] text-slate-500">🧹 Foto descartada na entrega • Histórico mantido</div>
+                ` : ''}
               </div>
             </div>
 
@@ -2501,23 +2804,29 @@
         return showToast("❌ PIN incorreto! Confira os 4 dígitos com o morador.");
       }
 
+      const hadPhoto = Boolean(pkg.foto_url);
       pkg.status = "entregue";
       pkg.recebido_por = document.getElementById('checkout-receiver-name').value.trim() || "Morador da Unidade";
       pkg.entregue_em = new Date().toISOString();
+      pkg.foto_url = ""; // Remove apenas a foto após a baixa, mantendo todo o histórico em texto
 
       saveLocalState();
       if (isCloudActive && supabaseClient && pkg.condominio_id !== DEMO_CONDO_ID) {
         await supabaseClient.from('encomendas').update({
           status: pkg.status,
           recebido_por: pkg.recebido_por,
-          entregue_em: pkg.entregue_em
+          entregue_em: pkg.entregue_em,
+          foto_url: ""
         }).eq('id', pkg.id);
       }
 
       playBeepSound();
       closeCheckoutModal();
       renderPorteiroAll();
-      showToast("✅ Entrega confirmada e assinada com sucesso!");
+      showToast(hadPhoto
+        ? "✅ Entrega confirmada! Foto apagada do banco para economizar espaço."
+        : "✅ Entrega confirmada e registrada no histórico!"
+      );
     }
 
     function renderPorteiroResidents() {
@@ -3265,7 +3574,14 @@
       saveLocalState();
 
       if (isCloudActive && supabaseClient && condoId !== DEMO_CONDO_ID) {
-        await supabaseClient.from('moradores').insert(records);
+        const CHUNK_SIZE = 250;
+        for (let i = 0; i < records.length; i += CHUNK_SIZE) {
+          const { error } = await supabaseClient.from('moradores').insert(records.slice(i, i + CHUNK_SIZE));
+          if (error) {
+            showToast(`❌ Erro ao salvar lote no Supabase: ${error.message}`);
+            return;
+          }
+        }
       }
 
       const totalImported = records.length;
