@@ -387,10 +387,13 @@
           </div>
           <div class="flex flex-wrap gap-2.5 w-full lg:w-auto">
             <button onclick="openNewCondoModal()" class="flex-1 lg:flex-none px-4 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition">
-              + Novo Condomínio Cliente
+              + Novo Condomínio
+            </button>
+            <button onclick="openMasterCredModal()" class="flex-1 lg:flex-none px-4 py-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold text-xs sm:text-sm transition">
+              🔐 Senha Master
             </button>
             <button onclick="syncSeedToSupabase()" class="flex-1 lg:flex-none px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 font-bold text-xs sm:text-sm transition">
-              ☁️ Sincronizar Supabase
+              ☁️ Sincronizar
             </button>
           </div>
         </div>
@@ -1011,6 +1014,88 @@
         </div>
         <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-extrabold text-sm">
           ATIVAR LICENÇA DO CONDOMÍNIO →
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL MASTER: ALTERAR CREDENCIAL DO PAINEL MASTER (SÓ MASTER)        -->
+  <!-- ===================================================================== -->
+  <div id="master-cred-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-amber-500/40 p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-400">Segurança Exclusiva Master</span>
+          <h3 class="font-display text-lg font-bold text-white mt-0.5">🔐 Alterar Credencial Master</h3>
+        </div>
+        <button onclick="closeMasterCredModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="handleUpdateMasterCredential(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Novo Login Master</label>
+          <input id="mc-login" type="text" required placeholder="Ex: Marrison"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white outline-none focus:border-cyan-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nova Senha Master</label>
+          <input id="mc-pass" type="text" required placeholder="Ex: 1507"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white font-mono outline-none focus:border-cyan-400" />
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] text-slate-400">
+          Sincroniza na tabela <code class="text-cyan-300">painel_master</code> (id = 1) no Supabase e no navegador atual.
+        </div>
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-cyan-400 text-slate-950 font-extrabold text-sm">
+          SALVAR NOVA CREDENCIAL MASTER ✓
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL MASTER: EDITAR CONDOMÍNIO & SENHA DA EQUIPE (SÓ MASTER)         -->
+  <!-- ===================================================================== -->
+  <div id="edit-condo-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-cyan-500/35 p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-cyan-400">Gestão Multi-Tenant • Só Master</span>
+          <h3 class="font-display text-lg font-bold text-white mt-0.5">✏️ Editar Condomínio &amp; Senha</h3>
+        </div>
+        <button onclick="closeEditCondoModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="handleUpdateCondo(event)" class="space-y-3.5">
+        <input type="hidden" id="ec-id" />
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nome do Condomínio</label>
+          <input id="ec-nome" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Cidade / UF</label>
+            <input id="ec-cidade" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Mensalidade SaaS (R$)</label>
+            <input id="ec-valor" type="number" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Login Portaria</label>
+            <input id="ec-login-port" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Login Síndico</label>
+            <input id="ec-login-sind" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Senha da Equipe (Portaria e Síndico)</label>
+          <input id="ec-senha" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white font-mono" />
+        </div>
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-extrabold text-sm">
+          SALVAR ALTERAÇÕES DO CONDOMÍNIO →
         </button>
       </form>
     </div>
@@ -2332,8 +2417,14 @@
               <button onclick="enterMirrorMode('${c.id}', 'sindico')" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
                 📊 Espelhar Síndico
               </button>
-              <button onclick="toggleCondoBlock('${c.id}')" class="px-3 py-2 rounded-xl text-xs font-bold ${isBlocked ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-red-500/15 text-red-300 border border-red-500/30'} transition">
+              <button onclick="openEditCondoModal('${c.id}')" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition">
+                ✏️ Editar / Senha
+              </button>
+              <button onclick="toggleCondoBlock('${c.id}')" class="px-3 py-2 rounded-xl text-xs font-bold ${isBlocked ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'} transition">
                 ${isBlocked ? 'Desbloquear' : 'Bloquear'}
+              </button>
+              <button onclick="deleteCondoMaster('${c.id}')" class="px-3 py-2 rounded-xl text-xs font-bold bg-red-500/15 hover:bg-red-500/30 text-red-300 border border-red-500/35 transition">
+                🗑️ Excluir
               </button>
             </div>
           </div>
@@ -2368,7 +2459,136 @@
       showToast(`🏢 ${novo.nome} licenciado com sucesso!`);
     }
 
+    function requireMasterSession() {
+      return Boolean(currentSession && currentSession.role === 'master' && !currentSession.isMirror);
+    }
+
+    function openMasterCredModal() {
+      if (!requireMasterSession()) return showToast("Acesso negado: exclusivo do Master.");
+      document.getElementById('mc-login').value = MASTER_ACCEPTED_USERS[0] || "marrison";
+      document.getElementById('mc-pass').value = MASTER_SECRET_PASS || "1507";
+      document.getElementById('master-cred-modal').classList.remove('hidden');
+    }
+
+    function closeMasterCredModal() {
+      document.getElementById('master-cred-modal').classList.add('hidden');
+    }
+
+    async function handleUpdateMasterCredential(e) {
+      e.preventDefault();
+      if (!requireMasterSession()) return showToast("Acesso negado: exclusivo do Master.");
+
+      const newLoginRaw = document.getElementById('mc-login').value.trim();
+      const newPass = document.getElementById('mc-pass').value.trim();
+      if (!newLoginRaw || !newPass) return showToast("Preencha login e senha.");
+
+      const normLogin = newLoginRaw.toLowerCase().replace(/\s+/g, " ");
+
+      if (isCloudActive && supabaseClient) {
+        const { error } = await supabaseClient
+          .from('painel_master')
+          .upsert([{ id: 1, login: newLoginRaw, senha: newPass, updated_at: new Date().toISOString() }], { onConflict: 'id' });
+        if (error) {
+          return showToast(`❌ Falha ao salvar no Supabase: ${error.message}`);
+        }
+      }
+
+      MASTER_ACCEPTED_USERS = [normLogin];
+      MASTER_SECRET_PASS = newPass;
+      closeMasterCredModal();
+      showToast("🔐 Credencial Master atualizada com sucesso!");
+    }
+
+    function openEditCondoModal(condoId) {
+      if (!requireMasterSession()) return showToast("Acesso negado: exclusivo do Master.");
+      const c = state.condominios.find(x => x.id === condoId);
+      if (!c || c.id === DEMO_CONDO_ID) return;
+
+      document.getElementById('ec-id').value = c.id;
+      document.getElementById('ec-nome').value = c.nome || "";
+      document.getElementById('ec-cidade').value = c.cidade || "";
+      document.getElementById('ec-valor').value = Number(c.mensalidade || 0);
+      document.getElementById('ec-login-port').value = c.login_porteiro || "";
+      document.getElementById('ec-login-sind').value = c.login_sindico || "";
+      document.getElementById('ec-senha').value = c.senha_equipe || "";
+      document.getElementById('edit-condo-modal').classList.remove('hidden');
+    }
+
+    function closeEditCondoModal() {
+      document.getElementById('edit-condo-modal').classList.add('hidden');
+    }
+
+    async function handleUpdateCondo(e) {
+      e.preventDefault();
+      if (!requireMasterSession()) return showToast("Acesso negado: exclusivo do Master.");
+
+      const condoId = document.getElementById('ec-id').value;
+      const c = state.condominios.find(x => x.id === condoId);
+      if (!c || c.id === DEMO_CONDO_ID) return;
+
+      const updatedFields = {
+        nome: document.getElementById('ec-nome').value.trim(),
+        cidade: document.getElementById('ec-cidade').value.trim(),
+        mensalidade: Number(document.getElementById('ec-valor').value || 0),
+        login_porteiro: document.getElementById('ec-login-port').value.trim(),
+        login_sindico: document.getElementById('ec-login-sind').value.trim(),
+        senha_equipe: document.getElementById('ec-senha').value.trim()
+      };
+
+      Object.assign(c, updatedFields);
+      saveLocalState();
+
+      if (isCloudActive && supabaseClient) {
+        const { error } = await supabaseClient
+          .from('condominios')
+          .update(updatedFields)
+          .eq('id', condoId);
+        if (error) {
+          return showToast(`❌ Erro ao atualizar no Supabase: ${error.message}`);
+        }
+      }
+
+      closeEditCondoModal();
+      populateMoradorCondos();
+      renderMasterView();
+      showToast(`✏️ ${c.nome} e senha da equipe atualizados!`);
+    }
+
+    async function deleteCondoMaster(condoId) {
+      if (!requireMasterSession()) return showToast("Acesso negado: exclusivo do Master.");
+      const c = state.condominios.find(x => x.id === condoId);
+      if (!c || c.id === DEMO_CONDO_ID) return;
+
+      const typedName = prompt(`EXCLUSÃO DEFINITIVA (SÓ MASTER)\nIsso apagará o condomínio "${c.nome}", seus moradores e encomendas.\n\nDigite exatamente o nome do condomínio para confirmar:`);
+      if (typedName === null) return;
+      if (normalizeText(typedName) !== normalizeText(c.nome)) {
+        return showToast("❌ Nome não confere. Exclusão cancelada.");
+      }
+
+      if (isCloudActive && supabaseClient) {
+        const { error: ePkg } = await supabaseClient.from('encomendas').delete().eq('condominio_id', condoId);
+        if (ePkg) return showToast(`❌ Erro ao excluir encomendas: ${ePkg.message}`);
+
+        const { error: eRes } = await supabaseClient.from('moradores').delete().eq('condominio_id', condoId);
+        if (eRes) return showToast(`❌ Erro ao excluir moradores: ${eRes.message}`);
+
+        const { error: eCondo } = await supabaseClient.from('condominios').delete().eq('id', condoId);
+        if (eCondo) return showToast(`❌ Erro ao excluir condomínio: ${eCondo.message}`);
+      }
+
+      state.encomendas = state.encomendas.filter(e => e.condominio_id !== condoId);
+      state.moradores = state.moradores.filter(m => m.condominio_id !== condoId);
+      state.condominios = state.condominios.filter(x => x.id !== condoId);
+      delete masterCloudStats[condoId];
+
+      saveLocalState();
+      populateMoradorCondos();
+      renderMasterView();
+      showToast(`🗑️ Condomínio "${c.nome}" excluído com sucesso.`);
+    }
+
     async function toggleCondoBlock(condoId) {
+      if (!requireMasterSession()) return showToast("Acesso negado: exclusivo do Master.");
       const c = state.condominios.find(x => x.id === condoId);
       if (!c) return;
       c.status = c.status === 'bloqueado' ? 'ativo' : 'bloqueado';
