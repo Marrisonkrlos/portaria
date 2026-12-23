@@ -19,10 +19,10 @@
             mono: ['JetBrains Mono', 'monospace']
           },
           colors: {
-            mkbg: '#060609',
-            mkcard: '#0c101a',
-            mkcyan: '#22d3ee',
-            mkcrimson: '#b91c1c'
+            mkbg: '#07090d',
+            mkcard: '#0e131b',
+            mkcyan: '#d4af37',
+            mkcrimson: '#8c6d2f'
           }
         }
       }
@@ -52,32 +52,58 @@
       overflow-x: hidden;
     }
 
-    /* Fundo oficial Mk System (Grade Rubra + Espaço Escuro #060609) */
+    :root {
+      --surface-bg: #07090d;
+      --surface-elevated: #0d121a;
+      --surface-card: #111722;
+      --border-hairline: rgba(212, 175, 55, 0.16);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --accent-primary: #d4af37;
+      --accent-secondary: #e7cf7a;
+      --text-primary: #f4f6f9;
+      --text-muted: #9aa4b2;
+    }
+
+    /* Fundo executivo Mk System (Obsidian + Champagne Gold hairline) */
     .mk-cyber-bg {
-      background-color: #060609;
+      background-color: var(--surface-bg);
       background-image:
-        linear-gradient(to right, rgba(165, 28, 28, 0.13) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(165, 28, 28, 0.13) 1px, transparent 1px),
-        radial-gradient(circle at 50% 15%, rgba(34, 211, 238, 0.08), transparent 55%),
-        radial-gradient(circle at 85% 20%, rgba(185, 28, 28, 0.12), transparent 50%);
-      background-size: 64px 64px, 64px 64px, 100% 100%, 100% 100%;
+        linear-gradient(to right, rgba(212, 175, 55, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(212, 175, 55, 0.045) 1px, transparent 1px),
+        radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.11), transparent 58%),
+        radial-gradient(circle at 88% 18%, rgba(148, 163, 184, 0.07), transparent 48%);
+      background-size: 72px 72px, 72px 72px, 100% 100%, 100% 100%;
     }
 
     .mk-logo-glow {
-      filter: drop-shadow(0 8px 24px rgba(34, 211, 238, 0.22));
+      filter: drop-shadow(0 8px 24px rgba(212, 175, 55, 0.22));
       transition: transform 0.3s ease, filter 0.3s ease;
     }
     .mk-logo-glow:hover {
       transform: translateY(-2px) scale(1.02);
-      filter: drop-shadow(0 10px 30px rgba(34, 211, 238, 0.36));
+      filter: drop-shadow(0 10px 30px rgba(212, 175, 55, 0.36));
     }
 
     .glass-card {
-      background: rgba(12, 16, 26, 0.86);
+      background: rgba(13, 18, 26, 0.90);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8);
+      border: 1px solid var(--border-hairline);
+      box-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.85);
+    }
+
+    .elite-surface {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .elite-btn-primary {
+      background: linear-gradient(135deg, #e5c462 0%, #c89d28 100%);
+      color: #090c10;
+      box-shadow: 0 10px 26px -10px rgba(212, 175, 55, 0.45);
+    }
+    .elite-btn-primary:hover {
+      background: linear-gradient(135deg, #f0d47c 0%, #d6ac34 100%);
     }
 
     .laser-line {
@@ -115,19 +141,19 @@
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
     ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(34, 211, 238, 0.6); }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(212, 175, 55, 0.6); }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-amber-500/25 selection:text-amber-100">
 
   <!-- ===================================================================== -->
   <!-- BARRA SUPERIOR DE APRESENTAÇÃO COMERCIAL / MODO ESPELHO (SÓ MASTER)   -->
   <!-- ===================================================================== -->
-  <div id="mirror-banner" class="hidden fixed top-0 inset-x-0 z-50 bg-gradient-to-r from-cyan-950 via-slate-900 to-red-950 border-b border-cyan-500/40 px-4 py-2 text-xs sm:text-sm shadow-lg">
+  <div id="mirror-banner" class="hidden fixed top-0 inset-x-0 z-50 bg-[#0c1017] border-b border-amber-500/35 px-4 py-2 text-xs sm:text-sm shadow-lg">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <img src="icone-mk.webp" alt="MK" class="h-6 w-auto" />
-        <span id="mirror-mode-label" class="font-bold text-cyan-300">APRESENTAÇÃO MK SYSTEM:</span>
+        <span id="mirror-mode-label" class="font-bold text-amber-300">APRESENTAÇÃO MK SYSTEM:</span>
         <span id="mirror-info" class="text-slate-200 font-medium">Condomínio Modelo</span>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -135,7 +161,7 @@
         <button id="mbtn-sindico" onclick="switchMirrorRole('sindico')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold transition">📊 Síndico</button>
         <button id="mbtn-morador" onclick="switchMirrorRole('morador')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold transition">📱 Morador</button>
         <button id="mbtn-reset-demo" onclick="resetDemoEnvironment(true)" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 font-semibold transition" title="Limpar testes da demonstração">🔄 Resetar Demo</button>
-        <button onclick="exitMirrorMode()" class="px-3 py-1 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold transition">← Painel Master</button>
+        <button onclick="exitMirrorMode()" class="px-3 py-1 rounded-lg elite-btn-primary font-extrabold transition">← Painel Master</button>
       </div>
     </div>
   </div>
@@ -151,11 +177,11 @@
     <div class="relative z-10 w-full max-w-md my-auto pt-4">
       <!-- Cabeçalho Enxuto do Produto (Sem alertas técnicos e sem ícones duplicados) -->
       <div class="text-center mb-7">
-        <span class="inline-block text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-cyan-400/90 mb-2">
+        <span class="inline-block text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-amber-300/90 mb-2">
           Logística Condominial Inteligente
         </span>
         <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
-          NEXUS <span class="text-cyan-400">PORTARIA</span>
+          NEXUS <span class="text-amber-300">PORTARIA</span>
         </h1>
         <p class="text-slate-400 text-xs sm:text-sm mt-1.5">
           Controle seguro de encomendas e retiradas com PIN
@@ -173,15 +199,15 @@
             <div>
               <label for="login-user" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Usuário / Nome do Morador</label>
               <input id="login-user" type="text" required autocomplete="username" placeholder="Digite seu login ou nome cadastrado"
-                class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 outline-none text-sm text-white placeholder-slate-600 transition" />
+                class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-amber-400/80 focus:ring-2 focus:ring-amber-500/15 outline-none text-sm text-white placeholder-slate-600 transition" />
             </div>
 
             <div>
               <label for="login-pass" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Senha</label>
               <div class="relative">
                 <input id="login-pass" type="password" required autocomplete="current-password" placeholder="Senha ou 4 últimos nºs do WhatsApp"
-                  class="w-full px-4 py-3.5 pr-11 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 outline-none text-sm text-white placeholder-slate-600 transition" />
-                <button type="button" onclick="togglePassVisibility('login-pass')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-cyan-300 transition" title="Mostrar ou ocultar senha">
+                  class="w-full px-4 py-3.5 pr-11 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-amber-400/80 focus:ring-2 focus:ring-amber-500/15 outline-none text-sm text-white placeholder-slate-600 transition" />
+                <button type="button" onclick="togglePassVisibility('login-pass')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-amber-300 transition" title="Mostrar ou ocultar senha">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                     <circle cx="12" cy="12" r="3"></circle>
@@ -190,7 +216,7 @@
               </div>
             </div>
 
-            <button type="submit" class="w-full mt-2 py-3.5 px-5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-cyan-500/20 transition transform active:scale-[0.99]">
+            <button type="submit" class="w-full mt-2 py-3.5 px-5 rounded-xl elite-btn-primary font-extrabold text-sm tracking-wide transition transform active:scale-[0.99]">
               ENTRAR NO SISTEMA →
             </button>
           </form>
@@ -198,9 +224,9 @@
           <!-- Link Discreto para Morador -->
           <div class="mt-6 pt-5 border-t border-slate-800/75 text-center">
             <button type="button" onclick="toggleMoradorAccess(true)"
-              class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-300 font-medium transition">
+              class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-amber-300 font-medium transition">
               <span>É morador?</span>
-              <span class="underline underline-offset-4 decoration-slate-700 hover:decoration-cyan-400">Entrar selecionando seu condomínio</span>
+              <span class="underline underline-offset-4 decoration-slate-700 hover:decoration-amber-400">Entrar selecionando seu condomínio</span>
             </button>
           </div>
         </div>
@@ -233,7 +259,7 @@
               <div class="relative">
                 <input id="morador-phone-last4" type="password" required maxlength="4" inputmode="numeric" placeholder="Ex: 2233"
                   class="w-full px-4 py-3.5 pr-11 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 outline-none text-sm text-white font-mono tracking-widest placeholder-slate-600" />
-                <button type="button" onclick="togglePassVisibility('morador-phone-last4')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-cyan-300 transition" title="Mostrar ou ocultar senha">
+                <button type="button" onclick="togglePassVisibility('morador-phone-last4')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-amber-300 transition" title="Mostrar ou ocultar senha">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                     <circle cx="12" cy="12" r="3"></circle>
@@ -241,7 +267,7 @@
                 </button>
               </div>
             </div>
-            <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-cyan-500/20 transition">
+            <button type="submit" class="w-full py-3.5 px-5 rounded-xl elite-btn-primary font-extrabold text-sm tracking-wide transition">
               ACESSAR MINHA UNIDADE →
             </button>
           </form>
@@ -263,7 +289,7 @@
 
       <button type="button" onclick="openMasterModal()"
         class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-[13px] font-medium text-slate-500 hover:text-slate-200 hover:bg-slate-900/70 border border-transparent hover:border-slate-800 transition group">
-        <svg class="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-400 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="w-3.5 h-3.5 text-slate-500 group-hover:text-amber-300 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
           <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
         </svg>
@@ -276,7 +302,7 @@
   <!-- MODAL BLINDADO: ÁREA RESTRITA MK SYSTEM (ACESSO MASTER DEVELOPER)     -->
   <!-- ===================================================================== -->
   <div id="master-auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-    <div class="relative w-full max-w-md rounded-3xl bg-[#080b12] border border-cyan-500/30 shadow-[0_0_70px_rgba(34,211,238,0.16)] p-6 sm:p-8 overflow-hidden">
+    <div class="relative w-full max-w-md rounded-3xl bg-[#080b12] border border-amber-500/25 shadow-[0_0_70px_rgba(34,211,238,0.16)] p-6 sm:p-8 overflow-hidden">
       <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-red-700 via-cyan-400 to-cyan-500"></div>
 
       <button type="button" onclick="closeMasterModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center border border-slate-800 transition">
@@ -299,15 +325,15 @@
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Credencial Master</label>
           <input id="master-user" type="text" required autocomplete="off" placeholder="Identificação do Desenvolvedor"
-            class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 outline-none text-sm text-white placeholder-slate-600 transition" />
+            class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-amber-400/80 focus:ring-2 focus:ring-amber-500/15 outline-none text-sm text-white placeholder-slate-600 transition" />
         </div>
 
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Chave de Segurança</label>
           <div class="relative">
             <input id="master-pass" type="password" required autocomplete="off" placeholder="••••••••••"
-              class="w-full px-4 py-3.5 pr-11 rounded-xl bg-slate-950 border border-slate-800 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 outline-none text-sm text-white placeholder-slate-600 transition" />
-            <button type="button" onclick="togglePassVisibility('master-pass')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-cyan-300 transition">
+              class="w-full px-4 py-3.5 pr-11 rounded-xl bg-slate-950 border border-slate-800 focus:border-amber-400/80 focus:ring-2 focus:ring-amber-500/15 outline-none text-sm text-white placeholder-slate-600 transition" />
+            <button type="button" onclick="togglePassVisibility('master-pass')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-amber-300 transition">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                 <circle cx="12" cy="12" r="3"></circle>
@@ -336,7 +362,7 @@
           <div class="truncate">
             <div class="flex items-center gap-2">
               <span class="font-display font-bold text-base sm:text-lg tracking-tight" id="header-title">NEXUS PORTARIA</span>
-              <span id="header-role-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">PORTARIA</span>
+              <span id="header-role-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-500/15 text-amber-300 border border-amber-500/25">PORTARIA</span>
             </div>
             <p id="header-subtitle" class="text-[11px] text-slate-400 truncate">Mk System • Gestão Logística</p>
           </div>
@@ -372,11 +398,11 @@
       <!-- ================================================================= -->
       <section id="view-master" class="hidden space-y-6">
         <!-- Hero Banner Mk System -->
-        <div class="rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-[#090d16] via-[#0c1322] to-[#140a10] border border-cyan-500/30 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div class="rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-[#0e131b] via-[#121822] to-[#17140d] border border-amber-500/25 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
             <img src="logo-mk.webp" alt="Mk System" class="h-20 w-auto object-contain mk-logo-glow" />
             <div>
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 mb-2">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-cyan-500/15 text-amber-300 border border-amber-500/25 mb-2">
                 👑 Conta Master Blindada • Marrisson Krlos
               </div>
               <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Central SaaS Multi-Condomínios</h2>
@@ -386,13 +412,13 @@
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full lg:w-auto">
-            <button onclick="openNewCondoModal()" class="h-11 px-4 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition inline-flex items-center justify-center gap-2 whitespace-nowrap">
+            <button onclick="openNewCondoModal()" class="h-11 px-4 rounded-xl elite-btn-primary font-extrabold text-xs sm:text-sm shadow-lg transition inline-flex items-center justify-center gap-2 whitespace-nowrap">
               <span>+ Novo Condomínio</span>
             </button>
             <button onclick="openMasterCredModal()" class="h-11 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold text-xs sm:text-sm transition inline-flex items-center justify-center gap-2 whitespace-nowrap">
               <span>🔐 Senha Master</span>
             </button>
-            <button onclick="syncSeedToSupabase()" class="h-11 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/30 font-bold text-xs sm:text-sm transition inline-flex items-center justify-center gap-2 whitespace-nowrap">
+            <button onclick="syncSeedToSupabase()" class="h-11 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-500/25 font-bold text-xs sm:text-sm transition inline-flex items-center justify-center gap-2 whitespace-nowrap">
               <span>☁️ Sincronizar</span>
             </button>
           </div>
@@ -403,16 +429,16 @@
           <div class="p-5 rounded-2xl bg-[#0b101b] border border-slate-800/90 flex flex-col justify-between">
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Condomínios Licenciados</p>
             <p id="master-kpi-condos" class="font-display text-3xl font-bold text-white mt-2">0</p>
-            <p class="text-xs text-cyan-400 mt-1">Isolamento Multi-Tenant ativo</p>
+            <p class="text-xs text-amber-300 mt-1">Isolamento Multi-Tenant ativo</p>
           </div>
           <div class="p-5 rounded-2xl bg-[#0b101b] border border-slate-800/90 flex flex-col justify-between">
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Receita Recorrente (MRR)</p>
-            <p id="master-kpi-mrr" class="font-display text-3xl font-bold text-emerald-400 mt-2">R$ 0</p>
+            <p id="master-kpi-mrr" class="font-display text-3xl font-bold text-amber-200 mt-2">R$ 0</p>
             <p class="text-xs text-slate-400 mt-1">Assinaturas ativas Mk System</p>
           </div>
           <div class="p-5 rounded-2xl bg-[#0b101b] border border-slate-800/90 flex flex-col justify-between">
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Volume de Encomendas</p>
-            <p id="master-kpi-pkgs" class="font-display text-3xl font-bold text-cyan-300 mt-2">0</p>
+            <p id="master-kpi-pkgs" class="font-display text-3xl font-bold text-amber-300 mt-2">0</p>
             <p class="text-xs text-slate-400 mt-1">Rastreabilidade por PIN de 4 dígitos</p>
           </div>
         </div>
@@ -420,7 +446,7 @@
         <!-- =============================================================== -->
         <!-- MODO APRESENTAÇÃO COMERCIAL (CONDOMÍNIO MODELO + RESET 1 CLIQUE)-->
         <!-- =============================================================== -->
-        <div class="rounded-3xl p-6 sm:p-7 bg-gradient-to-r from-cyan-950/45 via-slate-900/95 to-emerald-950/35 border border-cyan-500/35 shadow-xl space-y-5">
+        <div class="rounded-3xl p-6 sm:p-7 bg-gradient-to-br from-[#0e131b] via-[#10151e] to-[#15120c] border border-amber-500/25 shadow-xl space-y-5">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="space-y-1.5">
               <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-amber-500/15 text-amber-300 border border-amber-500/30">
@@ -446,33 +472,33 @@
           <!-- 3 Botões de Abertura Rápida da Apresentação -->
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
             <button type="button" onclick="launchPresentation('porteiro')"
-              class="p-4 sm:p-5 rounded-2xl bg-slate-950/85 hover:bg-slate-900 border border-slate-800 hover:border-cyan-400/60 text-left transition group flex items-center justify-between gap-3">
+              class="p-4 sm:p-5 rounded-2xl bg-slate-950/85 hover:bg-slate-900 border border-slate-800 hover:border-amber-400/55 text-left transition group flex items-center justify-between gap-3">
               <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Passo 1 da Reunião</span>
-                <h4 class="font-display text-base sm:text-lg font-bold text-white group-hover:text-cyan-300 mt-0.5">👮 Apresentar Portaria</h4>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Passo 1 da Reunião</span>
+                <h4 class="font-display text-base sm:text-lg font-bold text-white group-hover:text-amber-300 mt-0.5">👮 Apresentar Portaria</h4>
                 <p class="text-xs text-slate-400 mt-1">Bipar pacote, foto, prateleira, WhatsApp e baixa por PIN</p>
               </div>
-              <span class="text-cyan-400 text-xl font-bold group-hover:translate-x-1 transition">→</span>
+              <span class="text-amber-300 text-xl font-bold group-hover:translate-x-1 transition">→</span>
             </button>
 
             <button type="button" onclick="launchPresentation('morador')"
-              class="p-4 sm:p-5 rounded-2xl bg-slate-950/85 hover:bg-slate-900 border border-slate-800 hover:border-cyan-400/60 text-left transition group flex items-center justify-between gap-3">
+              class="p-4 sm:p-5 rounded-2xl bg-slate-950/85 hover:bg-slate-900 border border-slate-800 hover:border-amber-400/55 text-left transition group flex items-center justify-between gap-3">
               <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Passo 2 da Reunião</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-200">Passo 2 da Reunião</span>
                 <h4 class="font-display text-base sm:text-lg font-bold text-white group-hover:text-emerald-300 mt-0.5">📱 Apresentar Morador</h4>
                 <p class="text-xs text-slate-400 mt-1">Tela mobile com PIN gigante, QR Code e autorizar terceiros</p>
               </div>
-              <span class="text-emerald-400 text-xl font-bold group-hover:translate-x-1 transition">→</span>
+              <span class="text-amber-200 text-xl font-bold group-hover:translate-x-1 transition">→</span>
             </button>
 
             <button type="button" onclick="launchPresentation('sindico')"
-              class="p-4 sm:p-5 rounded-2xl bg-slate-950/85 hover:bg-slate-900 border border-slate-800 hover:border-cyan-400/60 text-left transition group flex items-center justify-between gap-3">
+              class="p-4 sm:p-5 rounded-2xl bg-slate-950/85 hover:bg-slate-900 border border-slate-800 hover:border-amber-400/55 text-left transition group flex items-center justify-between gap-3">
               <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-purple-400">Passo 3 da Reunião</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Passo 3 da Reunião</span>
                 <h4 class="font-display text-base sm:text-lg font-bold text-white group-hover:text-purple-300 mt-0.5">📊 Apresentar Síndico</h4>
                 <p class="text-xs text-slate-400 mt-1">Livro de auditoria, indicadores, cadastro e relatório CSV</p>
               </div>
-              <span class="text-purple-400 text-xl font-bold group-hover:translate-x-1 transition">→</span>
+              <span class="text-slate-300 text-xl font-bold group-hover:translate-x-1 transition">→</span>
             </button>
           </div>
 
@@ -505,7 +531,7 @@
               <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Na Portaria</span>
               <span class="text-xl">📦</span>
             </div>
-            <div id="port-kpi-pending" class="font-display text-3xl sm:text-4xl font-extrabold text-cyan-400 mt-2">0</div>
+            <div id="port-kpi-pending" class="font-display text-3xl sm:text-4xl font-extrabold text-amber-300 mt-2">0</div>
             <div class="text-[11px] text-slate-400 mt-1">Aguardando morador</div>
           </button>
 
@@ -532,14 +558,14 @@
               <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Entregues</span>
               <span class="text-xl">✅</span>
             </div>
-            <div id="port-kpi-delivered" class="font-display text-3xl sm:text-4xl font-extrabold text-emerald-400 mt-2">0</div>
+            <div id="port-kpi-delivered" class="font-display text-3xl sm:text-4xl font-extrabold text-amber-200 mt-2">0</div>
             <div class="text-[11px] text-slate-400 mt-1">Baixas concluídas</div>
           </button>
         </div>
 
         <!-- Barra de Navegação Simples e Grande para o Porteiro -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-2 rounded-2xl bg-slate-900 border border-slate-800 porteiro-card">
-          <button id="ptab-fila" onclick="setPorteiroTab('fila')" class="py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 bg-cyan-500 text-slate-950 shadow">
+          <button id="ptab-fila" onclick="setPorteiroTab('fila')" class="py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 elite-btn-primary shadow">
             <span>📦</span> <span>Fila da Portaria</span>
           </button>
           <button id="ptab-nova" onclick="setPorteiroTab('nova')" class="py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-300 hover:bg-slate-800">
@@ -561,10 +587,10 @@
                 class="w-full pl-4 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 outline-none text-sm text-white porteiro-input" />
             </div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="filterPorteiroCards('pendente')" id="pfilter-pendente" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950">Aguardando</button>
+              <button onclick="filterPorteiroCards('pendente')" id="pfilter-pendente" class="px-3.5 py-2.5 rounded-xl text-xs font-bold elite-btn-primary">Aguardando</button>
               <button onclick="filterPorteiroCards('atrasada')" id="pfilter-atrasada" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">Atrasadas +3d</button>
               <button onclick="filterPorteiroCards('entregue')" id="pfilter-entregue" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">Já Entregues</button>
-              <button onclick="setPorteiroTab('nova')" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950">+ Nova Entrada</button>
+              <button onclick="setPorteiroTab('nova')" class="px-4 py-2.5 rounded-xl text-xs font-extrabold elite-btn-primary">+ Nova Entrada</button>
             </div>
           </div>
 
@@ -580,33 +606,33 @@
                 <p class="text-xs text-slate-400">Toque na casa, bipe ou fotografe o pacote e salve. O PIN é criado sozinho!</p>
               </div>
               <label class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 cursor-pointer select-none">
-                <input id="batch-mode-toggle" type="checkbox" class="w-4 h-4 accent-cyan-400" />
-                <span class="text-xs font-bold text-cyan-300">🚚 Modo Caminhão (Vários pacotes seguidos)</span>
+                <input id="batch-mode-toggle" type="checkbox" class="w-4 h-4 accent-amber-400" />
+                <span class="text-xs font-bold text-amber-300">🚚 Modo Caminhão (Vários pacotes seguidos)</span>
               </label>
             </div>
 
             <form id="form-new-pkg" onsubmit="handleCreatePackage(event)" class="space-y-6">
               <!-- PASSO 1: ESCOLHER CASA / UNIDADE -->
               <div class="space-y-3">
-                <label class="block text-xs font-extrabold uppercase tracking-wider text-cyan-400">
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-300">
                   1º Passo — Para qual Casa / Unidade é o pacote?
                 </label>
                 <input id="unit-quick-filter" type="text" oninput="renderUnitChips()" placeholder="Digite o número da casa ou nome do morador para filtrar..."
                   class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 outline-none text-sm text-white porteiro-input" />
                 <div id="unit-chips-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-56 overflow-y-auto p-1"></div>
                 <input type="hidden" id="selected-morador-id" required />
-                <div id="selected-unit-banner" class="hidden p-3.5 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-xs sm:text-sm font-semibold text-cyan-200"></div>
+                <div id="selected-unit-banner" class="hidden p-3.5 rounded-xl bg-cyan-500/15 border border-amber-500/30 text-xs sm:text-sm font-semibold text-cyan-200"></div>
               </div>
 
               <!-- PASSO 2: CÓDIGO DE BARRAS / CÂMERA / SEM CÓDIGO -->
               <div class="space-y-3">
-                <label class="block text-xs font-extrabold uppercase tracking-wider text-cyan-400">
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-300">
                   2º Passo — Código da Etiqueta (Leitor USB, Câmera ou Sem Código)
                 </label>
                 <div class="flex flex-col sm:flex-row gap-2.5">
                   <input id="pkg-tracking" type="text" required oninput="autoDetectCarrier(this.value)" placeholder="Clique aqui e bipe com o leitor USB ou use os botões..."
                     class="flex-1 px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 outline-none text-sm font-mono text-white porteiro-input" />
-                  <button type="button" onclick="openCameraScanner()" class="px-4 py-3.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 whitespace-nowrap">
+                  <button type="button" onclick="openCameraScanner()" class="px-4 py-3.5 rounded-xl elite-btn-primary font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 whitespace-nowrap">
                     📷 Escanear Câmera
                   </button>
                   <button type="button" onclick="simulateUsbBeep()" class="px-4 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs sm:text-sm border border-slate-700 whitespace-nowrap">
@@ -641,7 +667,7 @@
                 </div>
                 <div id="pkg-photo-preview-wrap" class="hidden flex items-center gap-3 p-2.5 rounded-xl bg-slate-950 border border-slate-800">
                   <img id="pkg-photo-preview" src="" alt="Preview" class="h-14 w-14 rounded-lg object-cover" />
-                  <span class="text-xs text-emerald-400 font-semibold flex-1">Foto anexada com sucesso!</span>
+                  <span class="text-xs text-amber-200 font-semibold flex-1">Foto anexada com sucesso!</span>
                   <button type="button" onclick="clearPhotoPreview()" class="text-xs text-red-400 font-bold px-2">Remover</button>
                 </div>
               </div>
@@ -649,7 +675,7 @@
               <!-- PASSO 3: TIPO DE VOLUME E PRATELEIRA -->
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-xs font-extrabold uppercase tracking-wider text-cyan-400 mb-2">
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2">
                     3º Passo — Tipo de Volume
                   </label>
                   <select id="pkg-category" class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white porteiro-input">
@@ -661,7 +687,7 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-extrabold uppercase tracking-wider text-cyan-400 mb-2">
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2">
                     Onde foi guardado na portaria?
                   </label>
                   <select id="pkg-shelf" class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white porteiro-input">
@@ -686,12 +712,12 @@
         <div id="psection-pin" class="hidden">
           <div class="max-w-lg mx-auto rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 porteiro-card text-center space-y-5">
             <div>
-              <span class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">BAIXA SEGURA</span>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-amber-300 border border-amber-500/25">BAIXA SEGURA</span>
               <h3 class="font-display text-2xl font-bold mt-2">Digite o PIN de 4 Dígitos</h3>
               <p class="text-xs text-slate-400 mt-1">Peça ao morador o código PIN que ele recebeu no WhatsApp.</p>
             </div>
 
-            <div id="pin-pad-display" class="py-4 px-6 rounded-2xl bg-slate-950 border-2 border-cyan-500/40 font-mono text-4xl font-extrabold tracking-[0.6em] text-cyan-300 h-20 flex items-center justify-center">
+            <div id="pin-pad-display" class="py-4 px-6 rounded-2xl bg-slate-950 border-2 border-amber-500/30 font-mono text-4xl font-extrabold tracking-[0.6em] text-amber-300 h-20 flex items-center justify-center">
               ____
             </div>
 
@@ -707,7 +733,7 @@
               <button type="button" onclick="pressPinDigit('9')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold text-white">9</button>
               <button type="button" onclick="clearPinPad()" class="py-4 rounded-2xl bg-red-950/60 hover:bg-red-900/60 text-red-300 font-bold text-sm">LIMPAR</button>
               <button type="button" onclick="pressPinDigit('0')" class="py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 font-display text-2xl font-bold text-white">0</button>
-              <button type="button" onclick="verifyPinFromPad()" class="py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm">BUSCAR ✓</button>
+              <button type="button" onclick="verifyPinFromPad()" class="py-4 rounded-2xl elite-btn-primary font-extrabold text-sm">BUSCAR ✓</button>
             </div>
           </div>
         </div>
@@ -725,22 +751,22 @@
       <!-- 3. VISÃO DO MORADOR (MOBILE-FIRST COM PIN E QR CODE)              -->
       <!-- ================================================================= -->
       <section id="view-morador" class="hidden max-w-lg mx-auto space-y-5">
-        <div class="rounded-3xl p-6 bg-gradient-to-br from-slate-900 to-slate-950 border border-cyan-500/30 shadow-lg space-y-3">
+        <div class="rounded-3xl p-6 bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-500/25 shadow-lg space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Painel da Unidade</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Painel da Unidade</span>
               <h2 id="morador-greeting" class="font-display text-2xl font-bold text-white mt-0.5">Olá, Morador</h2>
               <p id="morador-unit-label" class="text-xs text-slate-400 mt-0.5">Quadra • Casa</p>
-              <p id="morador-unit-members" class="text-[11px] text-cyan-300/90 mt-1"></p>
+              <p id="morador-unit-members" class="text-[11px] text-amber-300/90 mt-1"></p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-2xl">
+            <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-amber-500/25 flex items-center justify-center text-2xl">
               🏠
             </div>
           </div>
 
           <!-- Seletor rápido de morador visível APENAS durante Apresentação/Espelho Master -->
           <div id="mirror-morador-switcher" class="hidden pt-3 border-t border-slate-800">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-cyan-300 mb-1">Alternar Unidade na Apresentação:</label>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">Alternar Unidade na Apresentação:</label>
             <select id="mirror-morador-select" onchange="changeMirrorResident(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></select>
           </div>
         </div>
@@ -772,10 +798,10 @@
             <p class="text-xs sm:text-sm text-slate-400">Auditoria da portaria, importação de planilha (Login = Nome • Senha = 4 últ. nºs do Zap) e até 2 números por casa.</p>
           </div>
           <div class="flex flex-wrap gap-2.5">
-            <button onclick="openImportResidentsModal()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/15">
+            <button onclick="openImportResidentsModal()" class="px-4 py-2.5 rounded-xl elite-btn-primary font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/15">
               📂 Importar Planilha
             </button>
-            <button onclick="exportPackagesCSV()" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs sm:text-sm">
+            <button onclick="exportPackagesCSV()" class="px-4 py-2.5 rounded-xl elite-btn-primary font-extrabold text-xs sm:text-sm">
               📥 Exportar Relatório CSV
             </button>
           </div>
@@ -789,7 +815,7 @@
           </div>
           <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800">
             <span class="text-xs text-slate-400 font-semibold">Pendentes Hoje</span>
-            <p id="sind-kpi-pending" class="font-display text-3xl font-bold text-cyan-400 mt-1">0</p>
+            <p id="sind-kpi-pending" class="font-display text-3xl font-bold text-amber-300 mt-1">0</p>
           </div>
           <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800">
             <span class="text-xs text-slate-400 font-semibold">Paradas +3 Dias</span>
@@ -797,7 +823,7 @@
           </div>
           <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800">
             <span class="text-xs text-slate-400 font-semibold">Casas Cadastradas</span>
-            <p id="sind-kpi-units" class="font-display text-3xl font-bold text-emerald-400 mt-1">0</p>
+            <p id="sind-kpi-units" class="font-display text-3xl font-bold text-amber-200 mt-1">0</p>
             <p id="sind-kpi-logins-sub" class="text-[11px] text-slate-400 mt-0.5">0 acessos ativos (máx. 2/casa)</p>
           </div>
         </div>
@@ -807,7 +833,7 @@
           <form id="form-add-resident" onsubmit="handleAddResident(event)" class="rounded-3xl bg-slate-900 border border-slate-800 p-5 sm:p-6 space-y-4 h-fit">
             <div>
               <h3 class="font-display text-lg font-bold text-white">Cadastrar Morador na Casa</h3>
-              <p class="text-[11px] text-slate-400 mt-0.5">Login = <strong class="text-cyan-300">Nome</strong> • Senha = <strong class="text-cyan-300">4 últ. nºs do Zap</strong> (máx. 2 números por casa)</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Login = <strong class="text-amber-300">Nome</strong> • Senha = <strong class="text-amber-300">4 últ. nºs do Zap</strong> (máx. 2 números por casa)</p>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
@@ -822,7 +848,7 @@
             </div>
 
             <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800/90 space-y-3">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">1º Cadastro / Número da Casa</div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">1º Cadastro / Número da Casa</div>
               <div>
                 <label class="block text-xs text-slate-400 mb-1">Nome do Morador (Login)</label>
                 <input id="new-res-nome" type="text" required placeholder="Ex: Carlos Eduardo" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
@@ -834,14 +860,14 @@
             </div>
 
             <div>
-              <label class="inline-flex items-center gap-2 text-xs text-cyan-300 font-semibold cursor-pointer select-none">
-                <input id="toggle-second-resident" type="checkbox" onchange="toggleSecondResidentFields(this.checked)" class="w-4 h-4 accent-cyan-400" />
+              <label class="inline-flex items-center gap-2 text-xs text-amber-300 font-semibold cursor-pointer select-none">
+                <input id="toggle-second-resident" type="checkbox" onchange="toggleSecondResidentFields(this.checked)" class="w-4 h-4 accent-amber-400" />
                 <span>+ Adicionar 2º número na mesma casa (Casal)</span>
               </label>
             </div>
 
-            <div id="second-resident-fields" class="hidden p-3.5 rounded-2xl bg-slate-950/70 border border-cyan-500/30 space-y-3">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">2º Cadastro / Número da Casa</div>
+            <div id="second-resident-fields" class="hidden p-3.5 rounded-2xl bg-slate-950/70 border border-amber-500/25 space-y-3">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-200">2º Cadastro / Número da Casa</div>
               <div>
                 <label class="block text-xs text-slate-400 mb-1">Nome do 2º Morador (Login)</label>
                 <input id="new-res-nome2" type="text" placeholder="Ex: Fernanda Eduardo" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
@@ -852,7 +878,7 @@
               </div>
             </div>
 
-            <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm">
+            <button type="submit" class="w-full py-3 rounded-xl elite-btn-primary font-extrabold text-sm">
               + Salvar na Casa
             </button>
           </form>
@@ -919,11 +945,11 @@
       <div id="qr-reader" class="w-full rounded-2xl overflow-hidden bg-slate-950"></div>
 
       <!-- Modo Demonstração / Fallback -->
-      <div id="camera-fallback" class="relative h-56 rounded-2xl bg-slate-950 border border-cyan-500/40 flex flex-col items-center justify-center overflow-hidden p-4 text-center">
+      <div id="camera-fallback" class="relative h-56 rounded-2xl bg-slate-950 border border-amber-500/30 flex flex-col items-center justify-center overflow-hidden p-4 text-center">
         <div class="laser-line"></div>
         <p class="text-xs text-slate-300 font-medium z-10">Aponte a câmera para o código de barras da etiqueta</p>
         <p id="camera-status-msg" class="text-[11px] text-slate-500 mt-1 z-10">Ou simule a leitura instantânea abaixo:</p>
-        <button type="button" onclick="simulateCameraRead()" class="mt-4 z-10 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs shadow-lg">
+        <button type="button" onclick="simulateCameraRead()" class="mt-4 z-10 px-5 py-2.5 rounded-xl elite-btn-primary font-extrabold text-xs shadow-lg">
           ⚡ Simular Leitura na Câmera
         </button>
       </div>
@@ -945,7 +971,7 @@
       <div>
         <label class="block text-xs font-bold uppercase text-slate-400 mb-1">PIN de Retirada Informado (4 dígitos)</label>
         <input id="checkout-pin-input" type="text" maxlength="4" inputmode="numeric" placeholder="Digite o PIN do morador"
-          class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 font-mono text-xl tracking-widest text-center text-cyan-300 outline-none focus:border-cyan-400" />
+          class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 font-mono text-xl tracking-widest text-center text-amber-300 outline-none focus:border-cyan-400" />
       </div>
 
       <div>
@@ -958,7 +984,7 @@
       <div>
         <div class="flex items-center justify-between mb-1">
           <label class="text-xs font-bold uppercase text-slate-400">Assinatura Digital na Tela (Dedo ou Mouse)</label>
-          <button type="button" onclick="clearSignatureCanvas()" class="text-[11px] text-cyan-400 hover:underline">Limpar</button>
+          <button type="button" onclick="clearSignatureCanvas()" class="text-[11px] text-amber-300 hover:underline">Limpar</button>
         </div>
         <canvas id="signature-canvas" width="380" height="110" class="w-full h-28 rounded-xl bg-slate-950 border border-slate-700 touch-none cursor-crosshair"></canvas>
       </div>
@@ -973,7 +999,7 @@
   <!-- MODAL MASTER: CADASTRAR NOVO CONDOMÍNIO CLIENTE (SAAS MK SYSTEM)      -->
   <!-- ===================================================================== -->
   <div id="new-condo-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-cyan-500/30 p-6 space-y-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-amber-500/25 p-6 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-display text-lg font-bold text-white">🏢 Novo Condomínio Licenciado</h3>
         <button onclick="closeNewCondoModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300">✕</button>
@@ -1038,7 +1064,7 @@
             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white font-mono outline-none focus:border-cyan-400" />
         </div>
         <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] text-slate-400">
-          Sincroniza na tabela <code class="text-cyan-300">painel_master</code> (id = 1) no Supabase e no navegador atual.
+          Sincroniza na tabela <code class="text-amber-300">painel_master</code> (id = 1) no Supabase e no navegador atual.
         </div>
         <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-cyan-400 text-slate-950 font-extrabold text-sm">
           SALVAR NOVA CREDENCIAL MASTER ✓
@@ -1051,10 +1077,10 @@
   <!-- MODAL MASTER: EDITAR CONDOMÍNIO & SENHA DA EQUIPE (SÓ MASTER)         -->
   <!-- ===================================================================== -->
   <div id="edit-condo-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-cyan-500/35 p-6 space-y-4 shadow-2xl">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-amber-500/25 p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
         <div>
-          <span class="text-[10px] font-extrabold uppercase tracking-widest text-cyan-400">Gestão Multi-Tenant • Só Master</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Gestão Multi-Tenant • Só Master</span>
           <h3 class="font-display text-lg font-bold text-white mt-0.5">✏️ Editar Condomínio &amp; Senha</h3>
         </div>
         <button onclick="closeEditCondoModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white">✕</button>
@@ -1103,7 +1129,7 @@
     <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-emerald-500/40 p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
         <div>
-          <span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">Notificação Vinculada à Casa</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-200">Notificação Vinculada à Casa</span>
           <h3 id="wa-modal-title" class="font-display text-lg font-bold text-white mt-0.5">📲 Avisar Números da Casa</h3>
         </div>
         <button onclick="closeWhatsAppUnitModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white">✕</button>
@@ -1125,10 +1151,10 @@
   <!-- MODAL SÍNDICO: IMPORTAÇÃO DE PLANILHA DE MORADORES (.XLSX / .CSV)     -->
   <!-- ===================================================================== -->
   <div id="import-residents-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-    <div class="w-full max-w-3xl rounded-3xl bg-slate-900 border border-cyan-500/35 p-6 space-y-5 max-h-[92vh] flex flex-col shadow-2xl">
+    <div class="w-full max-w-3xl rounded-3xl bg-slate-900 border border-amber-500/25 p-6 space-y-5 max-h-[92vh] flex flex-col shadow-2xl">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <span class="text-[10px] font-extrabold uppercase tracking-widest text-cyan-400">Importação Inteligente em Lote</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Importação Inteligente em Lote</span>
           <h3 class="font-display text-xl font-bold text-white mt-0.5">📂 Importar Planilha de Moradores</h3>
           <p class="text-xs text-slate-400 mt-1">
             O sistema gera automaticamente o <strong class="text-white">Login = Nome do Morador</strong> e a <strong class="text-white">Senha = 4 últimos números do WhatsApp</strong>.
@@ -1139,17 +1165,17 @@
 
       <!-- Regras de Casal / Duplo Cadastro por Casa -->
       <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 text-xs text-slate-300 space-y-1.5">
-        <div class="font-bold text-cyan-300">📌 Como cadastrar casal / até 2 números na mesma casa:</div>
+        <div class="font-bold text-amber-300">📌 Como cadastrar casal / até 2 números na mesma casa:</div>
         <p class="text-slate-400 leading-relaxed">
           • Cada casa aceita no máximo <strong class="text-white">2 números/cadastros</strong>. Quando o porteiro registrar um pacote na casa, os dois números ficam vinculados.<br />
-          • Na planilha, basta colocar <strong class="text-white">duas linhas com a mesma Quadra e Casa</strong> (uma com o nome e WhatsApp dele, outra com o nome e WhatsApp dela) — ou usar colunas opcionais <code class="text-cyan-300">Nome 2</code> e <code class="text-cyan-300">WhatsApp 2</code>.
+          • Na planilha, basta colocar <strong class="text-white">duas linhas com a mesma Quadra e Casa</strong> (uma com o nome e WhatsApp dele, outra com o nome e WhatsApp dela) — ou usar colunas opcionais <code class="text-amber-300">Nome 2</code> e <code class="text-amber-300">WhatsApp 2</code>.
         </p>
       </div>
 
       <!-- Botões de Modelo e Upload -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="downloadResidentsTemplateCSV()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 font-bold text-xs transition">
+          <button type="button" onclick="downloadResidentsTemplateCSV()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/25 font-bold text-xs transition">
             📥 Baixar Planilha Modelo (.CSV)
           </button>
           <button type="button" onclick="loadSampleSpreadsheetPreview()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold text-xs transition">
@@ -1157,7 +1183,7 @@
           </button>
         </div>
 
-        <label class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs cursor-pointer transition shadow-lg">
+        <label class="px-4 py-2.5 rounded-xl elite-btn-primary font-extrabold text-xs cursor-pointer transition shadow-lg">
           <span>📂 Selecionar Arquivo (.xlsx, .xls ou .csv)</span>
           <input id="residents-file-input" type="file" accept=".csv,.xlsx,.xls,.txt" onchange="handleSpreadsheetFileSelect(event)" class="hidden" />
         </label>
@@ -1195,7 +1221,7 @@
   </div>
 
   <!-- Toast de Notificação -->
-  <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3.5 rounded-2xl bg-slate-900 border border-cyan-500/40 text-white text-xs sm:text-sm font-semibold shadow-2xl"></div>
+  <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3.5 rounded-2xl bg-slate-900 border border-amber-500/30 text-white text-xs sm:text-sm font-semibold shadow-2xl"></div>
 
   <!-- ===================================================================== -->
   <!-- MOTOR JAVASCRIPT + INTEGRAÇÃO SUPABASE CLOUD (MK SYSTEM)              -->
@@ -1863,7 +1889,7 @@
         if (appLbl) appLbl.textContent = "Sistema Online";
         if (masterCloud) {
           masterCloud.textContent = "🟢 Online";
-          masterCloud.className = "font-display text-xl font-bold text-emerald-400 mt-2";
+          masterCloud.className = "font-display text-xl font-bold text-amber-200 mt-2";
         }
       } else {
         if (appDot) appDot.className = "w-2 h-2 rounded-full bg-cyan-400";
@@ -2219,7 +2245,7 @@
           const b = document.getElementById(`mbtn-${r}`);
           if (b) {
             b.className = (r === sessionObj.role)
-              ? "px-2.5 py-1 rounded-lg bg-cyan-500 text-slate-950 font-extrabold transition"
+              ? "px-2.5 py-1 rounded-lg elite-btn-primary font-extrabold transition"
               : "px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold transition";
           }
         });
@@ -2373,7 +2399,7 @@
       const demoBar = document.getElementById('demo-status-bar');
       if (demoBar) {
         demoBar.innerHTML = `
-          <span>📦 Ambiente Modelo carregado com <strong class="text-white">${demoHouses} casas (${demoLogins} logins)</strong> e <strong class="text-cyan-300">${demoPkgs.length} encomendas</strong> (${demoPending} pendentes p/ teste de PIN).</span>
+          <span>📦 Ambiente Modelo carregado com <strong class="text-white">${demoHouses} casas (${demoLogins} logins)</strong> e <strong class="text-amber-300">${demoPkgs.length} encomendas</strong> (${demoPending} pendentes p/ teste de PIN).</span>
           <span class="text-slate-500">Isolado da tela pública de login</span>
         `;
       }
@@ -2398,15 +2424,15 @@
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${isBlocked ? 'bg-red-500/20 text-red-300 border border-red-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}">
                   ${isBlocked ? '🔴 Bloqueado' : '🟢 Licença Ativa'}
                 </span>
-                <span class="text-xs font-mono text-emerald-400 font-bold">R$ ${Number(c.mensalidade || 0)}/mês</span>
+                <span class="text-xs font-mono text-amber-200 font-bold">R$ ${Number(c.mensalidade || 0)}/mês</span>
               </div>
               <p class="text-xs text-slate-400">
                 📍 ${c.cidade} • 🏠 ${totalUnits} unidades • 📦 ${totalPkgs} encomendas •
-                Logins: <code class="text-cyan-300">${c.login_porteiro}</code> / <code class="text-cyan-300">${c.login_sindico}</code> (Senha: <code class="text-slate-300">${c.senha_equipe}</code>)
+                Logins: <code class="text-amber-300">${c.login_porteiro}</code> / <code class="text-amber-300">${c.login_sindico}</code> (Senha: <code class="text-slate-300">${c.senha_equipe}</code>)
               </p>
             </div>
             <div class="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
-              <button onclick="enterMirrorMode('${c.id}', 'porteiro')" class="h-9 px-3 rounded-xl text-xs font-bold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+              <button onclick="enterMirrorMode('${c.id}', 'porteiro')" class="h-9 px-3 rounded-xl text-xs font-bold bg-cyan-500/15 hover:bg-cyan-500/25 text-amber-300 border border-amber-500/25 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <span>👁️</span><span>Portaria</span>
               </button>
               <button onclick="enterMirrorMode('${c.id}', 'sindico')" class="h-9 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
@@ -2627,7 +2653,7 @@
         document.getElementById(`psection-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`ptab-${t}`);
         if (t === tab) {
-          btn.className = "py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 bg-cyan-500 text-slate-950 shadow";
+          btn.className = "py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 elite-btn-primary shadow";
         } else {
           btn.className = "py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-300 hover:bg-slate-800";
         }
@@ -2641,7 +2667,7 @@
         const b = document.getElementById(`pfilter-${f}`);
         if (b) {
           b.className = (f === filterName)
-            ? "px-3.5 py-2.5 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950"
+            ? "px-3.5 py-2.5 rounded-xl text-xs font-bold elite-btn-primary"
             : "px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300";
         }
       });
@@ -2687,12 +2713,12 @@
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-500">${uInfo.quadra} • ${uInfo.numero}</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">${residents.length}/${MAX_NUMBERS_PER_UNIT} nº</span>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">${uInfo.quadra} • ${uInfo.numero}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-amber-300 border border-amber-500/25">${residents.length}/${MAX_NUMBERS_PER_UNIT} nº</span>
                   </div>
                   <h4 class="font-display text-base sm:text-lg font-bold text-white leading-snug mt-0.5">${namesLabel}</h4>
                 </div>
-                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold flex-shrink-0 ${pkg.status === 'entregue' ? 'bg-emerald-500/20 text-emerald-400' : atrasada ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-400'}">
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold flex-shrink-0 ${pkg.status === 'entregue' ? 'bg-emerald-500/20 text-amber-200' : atrasada ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-400'}">
                   ${pkg.status === 'entregue' ? '✓ Entregue' : atrasada ? '⏰ +3 Dias' : 'Aguardando'}
                 </span>
               </div>
@@ -2701,13 +2727,13 @@
 
               <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-xs space-y-1.5 text-slate-200">
                 <div class="flex justify-between"><span class="text-slate-400">Origem:</span><strong>${pkg.transportadora} (${pkg.categoria})</strong></div>
-                <div class="flex justify-between"><span class="text-slate-400">Local:</span><strong class="text-cyan-300">${pkg.localizacao}</strong></div>
+                <div class="flex justify-between"><span class="text-slate-400">Local:</span><strong class="text-amber-300">${pkg.localizacao}</strong></div>
                 <div class="flex justify-between"><span class="text-slate-400">Código:</span><span class="font-mono text-slate-300">${pkg.codigo_rastreio}</span></div>
                 <div class="flex justify-between"><span class="text-slate-400">Zap vinculados:</span><span class="font-mono text-emerald-300">${residents.length} (${phonesSummary || '-'})</span></div>
                 <div class="flex justify-between"><span class="text-slate-400">Chegada:</span><span class="text-slate-300">${dataFmt}</span></div>
                 ${pkg.autorizado_terceiro ? `<div class="pt-1 text-emerald-300 font-semibold">👤 Autorizado: ${pkg.autorizado_terceiro}</div>` : ''}
                 ${pkg.status === 'entregue' ? `
-                  <div class="pt-1 text-emerald-400 font-semibold">✓ Retirado por: ${pkg.recebido_por || namesLabel}${pkg.entregue_em ? ' (' + new Date(pkg.entregue_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ')' : ''}</div>
+                  <div class="pt-1 text-amber-200 font-semibold">✓ Retirado por: ${pkg.recebido_por || namesLabel}${pkg.entregue_em ? ' (' + new Date(pkg.entregue_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ')' : ''}</div>
                   <div class="text-[11px] text-slate-500">🧹 Foto descartada na entrega • Histórico mantido</div>
                 ` : ''}
               </div>
@@ -2715,10 +2741,10 @@
 
             ${pkg.status === 'pendente' ? `
               <div class="grid grid-cols-2 gap-2.5">
-                <button onclick="sendWhatsAppNotice('${pkg.id}')" class="py-3 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-1.5">
+                <button onclick="sendWhatsAppNotice('${pkg.id}')" class="py-3 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-amber-200 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-1.5">
                   📲 ${residents.length > 1 ? `WhatsApp (${residents.length} nºs)` : 'WhatsApp'}
                 </button>
-                <button onclick="openCheckoutModal('${pkg.id}')" class="py-3 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5">
+                <button onclick="openCheckoutModal('${pkg.id}')" class="py-3 px-3 rounded-xl elite-btn-primary font-extrabold text-xs flex items-center justify-center gap-1.5">
                   🔑 Dar Baixa
                 </button>
               </div>
@@ -2750,10 +2776,10 @@
         const namesStr = u.residents.map(r => r.nome).join(' & ');
         return `
           <button type="button" onclick="selectUnitChip('${u.primaryMoradorId}')"
-            class="p-3 rounded-2xl border text-left transition ${active ? 'bg-cyan-500 text-slate-950 border-cyan-300 font-extrabold shadow-lg' : 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-slate-200'}">
+            class="p-3 rounded-2xl border text-left transition ${active ? 'elite-btn-primary border-cyan-300 font-extrabold shadow-lg' : 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-slate-200'}">
             <div class="flex items-center justify-between gap-1">
               <span class="text-xs font-bold truncate">${u.quadra} • ${u.numero}</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${active ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-cyan-300'}">${u.residents.length}/${MAX_NUMBERS_PER_UNIT}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${active ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-amber-300'}">${u.residents.length}/${MAX_NUMBERS_PER_UNIT}</span>
             </div>
             <div class="text-[11px] ${active ? 'text-slate-900 font-semibold' : 'text-slate-400'} truncate mt-1" title="${namesStr}">${namesStr}</div>
           </button>
@@ -2922,12 +2948,12 @@
       document.getElementById('wa-modal-contacts').innerHTML = uInfo.residents.map((r, idx) => `
         <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
           <div class="min-w-0">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">${idx + 1}º Número da Casa</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">${idx + 1}º Número da Casa</div>
             <div class="font-bold text-sm text-white truncate">${r.nome}</div>
             <div class="text-xs font-mono text-slate-400">${r.telefone} (Senha: ${getLast4Digits(r.telefone)})</div>
           </div>
           <button type="button" onclick="triggerSingleResidentWhatsApp('${pkg.id}', '${r.id}', this)"
-            class="px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs whitespace-nowrap transition">
+            class="px-3.5 py-2.5 rounded-xl elite-btn-primary font-extrabold text-xs whitespace-nowrap transition">
             📲 Enviar ${idx + 1}º
           </button>
         </div>
@@ -2984,9 +3010,9 @@
 
       document.getElementById('checkout-pkg-summary').innerHTML = `
         <div class="font-bold text-white text-sm">${uInfo.quadra} • ${uInfo.numero}</div>
-        <div class="text-cyan-300 font-medium">Vinculados na casa: ${namesJoined}</div>
+        <div class="text-amber-300 font-medium">Vinculados na casa: ${namesJoined}</div>
         <div class="text-slate-400">Pacote: <strong class="text-white">${pkg.transportadora}</strong> • Local: <strong>${pkg.localizacao}</strong></div>
-        ${pkg.autorizado_terceiro ? `<div class="text-emerald-400 font-semibold">Terceiro autorizado pela casa: ${pkg.autorizado_terceiro}</div>` : ''}
+        ${pkg.autorizado_terceiro ? `<div class="text-amber-200 font-semibold">Terceiro autorizado pela casa: ${pkg.autorizado_terceiro}</div>` : ''}
       `;
       document.getElementById('checkout-pin-input').value = prefilledPin;
       const defaultReceiver = pkg.autorizado_terceiro || (uInfo.residents[0] ? uInfo.residents[0].nome : '');
@@ -2999,7 +3025,7 @@
       const chipsEl = document.getElementById('checkout-receiver-chips');
       chipsEl.innerHTML = chipOptions.map(nomeOpt => {
         const safeAttr = nomeOpt.replace(/"/g, '&quot;').replace(/'/g, "\\'");
-        return `<button type="button" onclick="setCheckoutReceiverName('${safeAttr}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-cyan-300 font-semibold transition">👤 ${nomeOpt}</button>`;
+        return `<button type="button" onclick="setCheckoutReceiverName('${safeAttr}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-amber-300 font-semibold transition">👤 ${nomeOpt}</button>`;
       }).join('');
 
       document.getElementById('checkout-modal').classList.remove('hidden');
@@ -3055,7 +3081,7 @@
       box.innerHTML = units.map(u => `
         <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">${u.quadra} • ${u.numero}</span>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">${u.quadra} • ${u.numero}</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 border border-slate-700 text-slate-300">${u.residents.length}/${MAX_NUMBERS_PER_UNIT} números</span>
           </div>
           <div class="space-y-2">
@@ -3191,16 +3217,16 @@
         pBox.innerHTML = `<div class="p-6 rounded-3xl bg-slate-900 border border-slate-800 text-center text-xs text-slate-400">Nenhuma encomenda pendente na portaria no momento.</div>`;
       } else {
         pBox.innerHTML = pending.map(pkg => `
-          <div class="rounded-3xl bg-slate-900 border border-cyan-500/40 p-5 space-y-4 shadow-xl">
+          <div class="rounded-3xl bg-slate-900 border border-amber-500/30 p-5 space-y-4 shadow-xl">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-cyan-300">${pkg.transportadora}</span>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-amber-300">${pkg.transportadora}</span>
               <span class="text-xs text-slate-400">${pkg.localizacao}</span>
             </div>
 
             <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-4">
               <div>
                 <div class="text-[11px] uppercase font-bold text-slate-400">Seu PIN de Retirada</div>
-                <div class="font-mono text-4xl font-extrabold tracking-widest text-cyan-300 mt-1">${pkg.pin}</div>
+                <div class="font-mono text-4xl font-extrabold tracking-widest text-amber-300 mt-1">${pkg.pin}</div>
                 <div class="text-[11px] text-slate-500 mt-1">Mostre na portaria</div>
               </div>
               <div id="qrcode-${pkg.id}" class="p-2 bg-white rounded-xl"></div>
@@ -3214,7 +3240,7 @@
             <div class="pt-2 border-t border-slate-800 flex items-center gap-2">
               <input id="auth-third-${pkg.id}" type="text" value="${pkg.autorizado_terceiro || ''}" placeholder="Autorizar outra pessoa a retirar (nome)..."
                 class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
-              <button onclick="saveThirdPartyAuth('${pkg.id}')" class="px-3.5 py-2 rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs">
+              <button onclick="saveThirdPartyAuth('${pkg.id}')" class="px-3.5 py-2 rounded-xl elite-btn-primary font-extrabold text-xs">
                 Autorizar
               </button>
             </div>
@@ -3241,7 +3267,7 @@
                 <div class="font-bold text-slate-200">${pkg.transportadora} (${pkg.categoria})</div>
                 <div class="text-slate-400">Retirado por: ${pkg.recebido_por || m.nome}</div>
               </div>
-              <span class="text-emerald-400 font-bold">✓ Entregue</span>
+              <span class="text-amber-200 font-bold">✓ Entregue</span>
             </div>
           `).join('');
     }
@@ -3362,12 +3388,12 @@
         return `
           <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col justify-between gap-3">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">${u.quadra} • ${u.numero}</span>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">${u.quadra} • ${u.numero}</span>
               <div class="flex items-center gap-1.5">
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isFull ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-slate-900 text-slate-300 border border-slate-700'}">
                   ${u.residents.length}/${MAX_NUMBERS_PER_UNIT} números
                 </span>
-                ${!isFull ? `<button type="button" onclick="prefillSecondNumberForUnit('${safeQ}', '${safeN}')" class="px-2 py-0.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-[10px] font-bold transition">+ 2º nº</button>` : ''}
+                ${!isFull ? `<button type="button" onclick="prefillSecondNumberForUnit('${safeQ}', '${safeN}')" class="px-2 py-0.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-amber-300 border border-amber-500/25 text-[10px] font-bold transition">+ 2º nº</button>` : ''}
               </div>
             </div>
 
@@ -3375,7 +3401,7 @@
               ${u.residents.map((r, idx) => `
                 <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800/90 flex items-center justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="text-xs font-bold text-white truncate">${idx + 1}. Login: <span class="text-cyan-300">${r.nome}</span></div>
+                    <div class="text-xs font-bold text-white truncate">${idx + 1}. Login: <span class="text-amber-300">${r.nome}</span></div>
                     <div class="text-[11px] text-slate-400 font-mono">Senha: <strong class="text-emerald-300">${getLast4Digits(r.telefone)}</strong> • Zap: ${r.telefone}</div>
                   </div>
                   <div class="flex items-center gap-1 flex-shrink-0">
@@ -3427,10 +3453,10 @@
               <div class="text-slate-200 font-medium">${pkg.transportadora}</div>
               <div class="text-xs font-mono text-slate-400">${pkg.codigo_rastreio}</div>
             </td>
-            <td class="py-3 px-4 font-mono font-bold text-cyan-300">${pkg.pin}</td>
+            <td class="py-3 px-4 font-mono font-bold text-amber-300">${pkg.pin}</td>
             <td class="py-3 px-4">
               ${pkg.status === 'entregue'
-                ? `<span class="text-emerald-400 font-bold">Entregue (${pkg.recebido_por})</span>`
+                ? `<span class="text-amber-200 font-bold">Entregue (${pkg.recebido_por})</span>`
                 : `<span class="text-amber-300 font-bold">Na Portaria (${pkg.localizacao})</span>`}
             </td>
           </tr>
@@ -3703,7 +3729,7 @@
       document.getElementById('import-preview-tbody').innerHTML = evaluated.map(row => `
         <tr class="${row.valid ? 'hover:bg-slate-900/50' : 'opacity-60 bg-red-950/15'}">
           <td class="py-2.5 px-3 font-semibold text-white">${row.quadra} • ${row.numero}</td>
-          <td class="py-2.5 px-3 text-cyan-300 font-bold">${row.nome}</td>
+          <td class="py-2.5 px-3 text-amber-300 font-bold">${row.nome}</td>
           <td class="py-2.5 px-3 font-mono font-extrabold text-emerald-300">${row.senha}</td>
           <td class="py-2.5 px-3 font-mono text-slate-400">${row.telefone}</td>
           <td class="py-2.5 px-3">
@@ -3872,7 +3898,7 @@
 
         for (const s of stars) {
           ctx.fillStyle = s.isRed
-            ? `rgba(220, 38, 38, ${s.alpha})`
+            ? `rgba(212, 175, 55, ${s.alpha})`
             : `rgba(226, 232, 240, ${s.alpha})`;
           ctx.fillRect(s.x * w, s.y * h, s.r * 1.5, s.r * 1.5);
         }
@@ -3899,7 +3925,7 @@
             if (dx * dx + dy * dy + dz * dz < 0.48) {
               ctx.strokeStyle = (i + j) % 5 === 0
                 ? 'rgba(148, 163, 184, 0.16)'
-                : 'rgba(185, 28, 28, 0.24)';
+                : 'rgba(212, 175, 55, 0.16)';
               ctx.beginPath();
               ctx.moveTo(projected[i].px, projected[i].py);
               ctx.lineTo(projected[j].px, projected[j].py);
@@ -3911,7 +3937,7 @@
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(-0.42);
-        ctx.strokeStyle = 'rgba(185, 28, 28, 0.28)';
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.22)';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.ellipse(0, 0, radius * 1.32, radius * 0.42, 0, 0, Math.PI * 2);
