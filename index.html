@@ -40,6 +40,8 @@
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <!-- QRCode Generator -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- SheetJS (Importação real de planilhas Excel .xlsx / .xls e .csv) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -165,19 +167,19 @@
         <!-- Alerta de Erro de Login (Aparece somente se errar credencial) -->
         <div id="auth-error-box" class="hidden mb-5 p-3.5 rounded-xl bg-red-950/75 border border-red-500/40 text-red-200 text-xs sm:text-sm font-medium text-center"></div>
 
-        <!-- VISÃO PADRÃO 1: LOGIN DIRETO (PORTARIA / SÍNDICO) -->
+        <!-- VISÃO PADRÃO 1: LOGIN DIRETO (EQUIPE OU MORADOR) -->
         <div id="auth-panel-equipe">
           <form id="form-login-equipe" onsubmit="handleEquipeLogin(event)" class="space-y-4">
             <div>
-              <label for="login-user" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Usuário</label>
-              <input id="login-user" type="text" required autocomplete="username" placeholder="Digite seu login de acesso"
+              <label for="login-user" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Usuário / Nome do Morador</label>
+              <input id="login-user" type="text" required autocomplete="username" placeholder="Digite seu login ou nome cadastrado"
                 class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 outline-none text-sm text-white placeholder-slate-600 transition" />
             </div>
 
             <div>
               <label for="login-pass" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Senha</label>
               <div class="relative">
-                <input id="login-pass" type="password" required autocomplete="current-password" placeholder="Digite sua senha"
+                <input id="login-pass" type="password" required autocomplete="current-password" placeholder="Senha ou 4 últimos nºs do WhatsApp"
                   class="w-full px-4 py-3.5 pr-11 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 outline-none text-sm text-white placeholder-slate-600 transition" />
                 <button type="button" onclick="togglePassVisibility('login-pass')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-cyan-300 transition" title="Mostrar ou ocultar senha">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -198,17 +200,17 @@
             <button type="button" onclick="toggleMoradorAccess(true)"
               class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-300 font-medium transition">
               <span>É morador?</span>
-              <span class="underline underline-offset-4 decoration-slate-700 hover:decoration-cyan-400">Consultar encomendas da unidade</span>
+              <span class="underline underline-offset-4 decoration-slate-700 hover:decoration-cyan-400">Entrar selecionando seu condomínio</span>
             </button>
           </div>
         </div>
 
-        <!-- VISÃO SECUNDÁRIA 2: CONSULTA DISCRETA DO MORADOR (SÓ ABRE SE CLICAR) -->
+        <!-- VISÃO SECUNDÁRIA 2: ACESSO DO MORADOR (LOGIN = NOME | SENHA = 4 ÚLT. DÍGITOS DO ZAP) -->
         <div id="auth-panel-morador" class="hidden">
           <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-800/80">
             <div>
-              <h2 class="font-display text-base font-bold text-white">Consulta do Morador</h2>
-              <p class="text-[11px] text-slate-400">Veja seus pacotes e seu PIN de retirada</p>
+              <h2 class="font-display text-base font-bold text-white">Acesso do Morador</h2>
+              <p class="text-[11px] text-slate-400">Login: seu nome • Senha: 4 últimos nºs do WhatsApp</p>
             </div>
             <button type="button" onclick="toggleMoradorAccess(false)"
               class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-white transition">
@@ -219,16 +221,25 @@
           <form id="form-login-morador" onsubmit="handleMoradorLogin(event)" class="space-y-4">
             <div>
               <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Condomínio</label>
-              <select id="morador-condo-select" onchange="populateMoradorUnidades()" class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 outline-none text-sm text-white"></select>
+              <select id="morador-condo-select" class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 outline-none text-sm text-white"></select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Sua Unidade</label>
-              <select id="morador-unidade-select" class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 outline-none text-sm text-white"></select>
+              <label for="morador-login-nome" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Login (Nome do Morador)</label>
+              <input id="morador-login-nome" type="text" required autocomplete="username" placeholder="Ex: Ana Paula Ribeiro"
+                class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 outline-none text-sm text-white placeholder-slate-600" />
             </div>
             <div>
-              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">4 Últimos Dígitos do WhatsApp Cadastrado</label>
-              <input id="morador-phone-last4" type="text" required maxlength="4" inputmode="numeric" placeholder="Ex: 2233"
-                class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 outline-none text-sm text-white font-mono tracking-widest placeholder-slate-600" />
+              <label for="morador-phone-last4" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Senha (4 Últimos Números do WhatsApp)</label>
+              <div class="relative">
+                <input id="morador-phone-last4" type="password" required maxlength="4" inputmode="numeric" placeholder="Ex: 2233"
+                  class="w-full px-4 py-3.5 pr-11 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400 outline-none text-sm text-white font-mono tracking-widest placeholder-slate-600" />
+                <button type="button" onclick="togglePassVisibility('morador-phone-last4')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-cyan-300 transition" title="Mostrar ou ocultar senha">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
             </div>
             <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-cyan-500/20 transition">
               ACESSAR MINHA UNIDADE →
@@ -722,6 +733,7 @@
               <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Painel da Unidade</span>
               <h2 id="morador-greeting" class="font-display text-2xl font-bold text-white mt-0.5">Olá, Morador</h2>
               <p id="morador-unit-label" class="text-xs text-slate-400 mt-0.5">Quadra • Casa</p>
+              <p id="morador-unit-members" class="text-[11px] text-cyan-300/90 mt-1"></p>
             </div>
             <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-2xl">
               🏠
@@ -759,14 +771,14 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-5 sm:p-6 rounded-3xl">
           <div>
             <h2 class="font-display text-2xl font-bold text-white" id="sindico-condo-title">Painel Gerencial do Síndico</h2>
-            <p class="text-xs sm:text-sm text-slate-400">Auditoria completa da portaria, cadastro de moradores e exportação para assembleia.</p>
+            <p class="text-xs sm:text-sm text-slate-400">Auditoria da portaria, importação de planilha (Login = Nome • Senha = 4 últ. nºs do Zap) e até 2 números por casa.</p>
           </div>
           <div class="flex flex-wrap gap-2.5">
+            <button onclick="openImportResidentsModal()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/15">
+              📂 Importar Planilha
+            </button>
             <button onclick="exportPackagesCSV()" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs sm:text-sm">
               📥 Exportar Relatório CSV
-            </button>
-            <button onclick="simulateBatchResidentImport()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs sm:text-sm">
-              📂 Importar Planilha
             </button>
           </div>
         </div>
@@ -786,19 +798,20 @@
             <p id="sind-kpi-overdue" class="font-display text-3xl font-bold text-red-400 mt-1">0</p>
           </div>
           <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800">
-            <span class="text-xs text-slate-400 font-semibold">Unidades Cadastradas</span>
+            <span class="text-xs text-slate-400 font-semibold">Casas Cadastradas</span>
             <p id="sind-kpi-units" class="font-display text-3xl font-bold text-emerald-400 mt-1">0</p>
+            <p id="sind-kpi-logins-sub" class="text-[11px] text-slate-400 mt-0.5">0 acessos ativos (máx. 2/casa)</p>
           </div>
         </div>
 
-        <!-- Cadastro Rápido de Morador + Tabela de Auditoria -->
+        <!-- Cadastro Rápido de Morador (Até 2 por Casa) + Diretório de Casas/Logins -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <form onsubmit="handleAddResident(event)" class="rounded-3xl bg-slate-900 border border-slate-800 p-5 sm:p-6 space-y-4 h-fit">
-            <h3 class="font-display text-lg font-bold text-white">Cadastrar Novo Morador</h3>
+          <form id="form-add-resident" onsubmit="handleAddResident(event)" class="rounded-3xl bg-slate-900 border border-slate-800 p-5 sm:p-6 space-y-4 h-fit">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Nome Completo</label>
-              <input id="new-res-nome" type="text" required placeholder="Ex: Carlos Eduardo" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+              <h3 class="font-display text-lg font-bold text-white">Cadastrar Morador na Casa</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Login = <strong class="text-cyan-300">Nome</strong> • Senha = <strong class="text-cyan-300">4 últ. nºs do Zap</strong> (máx. 2 números por casa)</p>
             </div>
+
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs text-slate-400 mb-1">Quadra / Bloco</label>
@@ -809,34 +822,75 @@
                 <input id="new-res-numero" type="text" required placeholder="Ex: Casa 18" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
               </div>
             </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">WhatsApp com DDD</label>
-              <input id="new-res-tel" type="text" required placeholder="Ex: 5582999887766" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white font-mono" />
+
+            <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800/90 space-y-3">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">1º Cadastro / Número da Casa</div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Nome do Morador (Login)</label>
+                <input id="new-res-nome" type="text" required placeholder="Ex: Carlos Eduardo" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">WhatsApp com DDD (4 últ. = Senha)</label>
+                <input id="new-res-tel" type="text" required placeholder="Ex: 5582999887766" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white font-mono" />
+              </div>
             </div>
+
+            <div>
+              <label class="inline-flex items-center gap-2 text-xs text-cyan-300 font-semibold cursor-pointer select-none">
+                <input id="toggle-second-resident" type="checkbox" onchange="toggleSecondResidentFields(this.checked)" class="w-4 h-4 accent-cyan-400" />
+                <span>+ Adicionar 2º número na mesma casa (Casal)</span>
+              </label>
+            </div>
+
+            <div id="second-resident-fields" class="hidden p-3.5 rounded-2xl bg-slate-950/70 border border-cyan-500/30 space-y-3">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">2º Cadastro / Número da Casa</div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Nome do 2º Morador (Login)</label>
+                <input id="new-res-nome2" type="text" placeholder="Ex: Fernanda Eduardo" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">WhatsApp do 2º Morador (4 últ. = Senha)</label>
+                <input id="new-res-tel2" type="text" placeholder="Ex: 5582999113355" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white font-mono" />
+              </div>
+            </div>
+
             <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm">
-              + Salvar Morador
+              + Salvar na Casa
             </button>
           </form>
 
-          <!-- Auditoria -->
-          <div class="lg:col-span-2 rounded-3xl bg-slate-900 border border-slate-800 overflow-hidden">
-            <div class="p-5 border-b border-slate-800 flex items-center justify-between">
-              <h3 class="font-display text-lg font-bold text-white">Livro Digital de Auditoria</h3>
-              <span class="text-xs text-slate-400">Rastreabilidade Completa</span>
+          <!-- Diretório de Casas & Logins Vinculados (Máx. 2 números por Casa) -->
+          <div class="lg:col-span-2 rounded-3xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col">
+            <div class="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-display text-lg font-bold text-white">Casas &amp; Acessos Vinculados</h3>
+                <p class="text-xs text-slate-400">Até 2 números por casa • Encomendas registradas na casa notificam ambos os números</p>
+              </div>
+              <input id="sindico-unit-search" type="text" oninput="renderSindicoUnitsList()" placeholder="🔍 Buscar casa ou morador..."
+                class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white outline-none focus:border-cyan-400 w-full sm:w-56" />
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs sm:text-sm">
-                <thead class="bg-slate-950 text-slate-400 uppercase text-[11px]">
-                  <tr>
-                    <th class="py-3 px-4">Unidade / Morador</th>
-                    <th class="py-3 px-4">Rastreio / Origem</th>
-                    <th class="py-3 px-4">PIN</th>
-                    <th class="py-3 px-4">Status / Retirada</th>
-                  </tr>
-                </thead>
-                <tbody id="sindico-audit-tbody" class="divide-y divide-slate-800/80"></tbody>
-              </table>
-            </div>
+            <div id="sindico-units-list" class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- Livro Digital de Auditoria -->
+        <div class="rounded-3xl bg-slate-900 border border-slate-800 overflow-hidden">
+          <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="font-display text-lg font-bold text-white">Livro Digital de Auditoria de Encomendas</h3>
+            <span class="text-xs text-slate-400">Rastreabilidade Completa por Casa</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-slate-950 text-slate-400 uppercase text-[11px]">
+                <tr>
+                  <th class="py-3 px-4">Casa / Números Vinculados</th>
+                  <th class="py-3 px-4">Rastreio / Origem</th>
+                  <th class="py-3 px-4">PIN</th>
+                  <th class="py-3 px-4">Status / Retirada</th>
+                </tr>
+              </thead>
+              <tbody id="sindico-audit-tbody" class="divide-y divide-slate-800/80"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -900,6 +954,7 @@
         <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Quem está retirando na portaria?</label>
         <input id="checkout-receiver-name" type="text" placeholder="Nome de quem retirou (Titular ou Autorizado)"
           class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white outline-none focus:border-cyan-400" />
+        <div id="checkout-receiver-chips" class="flex flex-wrap gap-1.5 mt-2"></div>
       </div>
 
       <div>
@@ -961,6 +1016,104 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL: DISPARO WHATSAPP PARA OS NÚMEROS VINCULADOS NA CASA (ATÉ 2)    -->
+  <!-- ===================================================================== -->
+  <div id="whatsapp-unit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-emerald-500/40 p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">Notificação Vinculada à Casa</span>
+          <h3 id="wa-modal-title" class="font-display text-lg font-bold text-white mt-0.5">📲 Avisar Números da Casa</h3>
+        </div>
+        <button onclick="closeWhatsAppUnitModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-400">
+        Esta casa possui <strong class="text-white">2 números vinculados</strong>. Envie o aviso com o PIN de retirada para os dois moradores abaixo:
+      </p>
+
+      <div id="wa-modal-contacts" class="space-y-2.5"></div>
+
+      <button type="button" onclick="closeWhatsAppUnitModal()" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition">
+        Concluir
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL SÍNDICO: IMPORTAÇÃO DE PLANILHA DE MORADORES (.XLSX / .CSV)     -->
+  <!-- ===================================================================== -->
+  <div id="import-residents-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-3xl rounded-3xl bg-slate-900 border border-cyan-500/35 p-6 space-y-5 max-h-[92vh] flex flex-col shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-cyan-400">Importação Inteligente em Lote</span>
+          <h3 class="font-display text-xl font-bold text-white mt-0.5">📂 Importar Planilha de Moradores</h3>
+          <p class="text-xs text-slate-400 mt-1">
+            O sistema gera automaticamente o <strong class="text-white">Login = Nome do Morador</strong> e a <strong class="text-white">Senha = 4 últimos números do WhatsApp</strong>.
+          </p>
+        </div>
+        <button onclick="closeImportResidentsModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex-shrink-0">✕</button>
+      </div>
+
+      <!-- Regras de Casal / Duplo Cadastro por Casa -->
+      <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 text-xs text-slate-300 space-y-1.5">
+        <div class="font-bold text-cyan-300">📌 Como cadastrar casal / até 2 números na mesma casa:</div>
+        <p class="text-slate-400 leading-relaxed">
+          • Cada casa aceita no máximo <strong class="text-white">2 números/cadastros</strong>. Quando o porteiro registrar um pacote na casa, os dois números ficam vinculados.<br />
+          • Na planilha, basta colocar <strong class="text-white">duas linhas com a mesma Quadra e Casa</strong> (uma com o nome e WhatsApp dele, outra com o nome e WhatsApp dela) — ou usar colunas opcionais <code class="text-cyan-300">Nome 2</code> e <code class="text-cyan-300">WhatsApp 2</code>.
+        </p>
+      </div>
+
+      <!-- Botões de Modelo e Upload -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="downloadResidentsTemplateCSV()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 font-bold text-xs transition">
+            📥 Baixar Planilha Modelo (.CSV)
+          </button>
+          <button type="button" onclick="loadSampleSpreadsheetPreview()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold text-xs transition">
+            ⚡ Testar com Exemplo
+          </button>
+        </div>
+
+        <label class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs cursor-pointer transition shadow-lg">
+          <span>📂 Selecionar Arquivo (.xlsx, .xls ou .csv)</span>
+          <input id="residents-file-input" type="file" accept=".csv,.xlsx,.xls,.txt" onchange="handleSpreadsheetFileSelect(event)" class="hidden" />
+        </label>
+      </div>
+
+      <!-- Área de Pré-visualização -->
+      <div id="import-preview-container" class="hidden flex-1 min-h-0 flex flex-col space-y-3">
+        <div id="import-summary-badges" class="flex flex-wrap items-center gap-2 text-xs"></div>
+
+        <div class="flex-1 overflow-y-auto rounded-2xl border border-slate-800 bg-slate-950">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-900 text-slate-400 uppercase text-[10px] sticky top-0">
+              <tr>
+                <th class="py-2.5 px-3">Casa / Unidade</th>
+                <th class="py-2.5 px-3">Login Gerado (Nome)</th>
+                <th class="py-2.5 px-3">Senha (4 últ. Zap)</th>
+                <th class="py-2.5 px-3">WhatsApp</th>
+                <th class="py-2.5 px-3">Validação</th>
+              </tr>
+            </thead>
+            <tbody id="import-preview-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-1">
+          <button type="button" onclick="closeImportResidentsModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">
+            Cancelar
+          </button>
+          <button id="btn-confirm-import" type="button" onclick="confirmResidentsImport()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-extrabold text-xs shadow-lg">
+            ✅ Confirmar Importação
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast de Notificação -->
   <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3.5 rounded-2xl bg-slate-900 border border-cyan-500/40 text-white text-xs sm:text-sm font-semibold shadow-2xl"></div>
 
@@ -1004,6 +1157,75 @@
     // ---------------------------------------------------------------------
     // 3. FÁBRICA DE DADOS LIMPOS DA APRESENTAÇÃO COMERCIAL (RESETÁVEL)
     // ---------------------------------------------------------------------
+    const MAX_NUMBERS_PER_UNIT = 2;
+
+    function normalizeText(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, " ");
+    }
+
+    function normalizePhoneDigits(phone) {
+      let digits = String(phone || "").replace(/\D/g, "");
+      if ((digits.length === 10 || digits.length === 11) && !digits.startsWith("55")) {
+        digits = "55" + digits;
+      }
+      return digits;
+    }
+
+    function getLast4Digits(phone) {
+      const digits = String(phone || "").replace(/\D/g, "");
+      return digits.length >= 4 ? digits.slice(-4) : "";
+    }
+
+    function getUnitKey(condoId, quadra, numero) {
+      return `${condoId || ""}::${normalizeText(quadra)}::${normalizeText(numero)}`;
+    }
+
+    function getResidentsOfUnit(condoId, quadra, numero) {
+      const targetKey = getUnitKey(condoId, quadra, numero);
+      return state.moradores.filter(m => getUnitKey(m.condominio_id, m.quadra, m.numero) === targetKey);
+    }
+
+    function getGroupedUnits(condoId) {
+      const map = new Map();
+      const list = state.moradores.filter(m => m.condominio_id === condoId);
+      for (const m of list) {
+        const key = getUnitKey(condoId, m.quadra, m.numero);
+        if (!map.has(key)) {
+          map.set(key, {
+            unitKey: key,
+            condominio_id: condoId,
+            quadra: m.quadra,
+            numero: m.numero,
+            primaryMoradorId: m.id,
+            residents: []
+          });
+        }
+        const group = map.get(key);
+        if (group.residents.length < MAX_NUMBERS_PER_UNIT) {
+          group.residents.push(m);
+        }
+      }
+      return Array.from(map.values());
+    }
+
+    function getUnitInfoForPackage(pkg) {
+      if (!pkg) return { unitKey: "", quadra: "-", numero: "-", residents: [] };
+      const ref = state.moradores.find(x => x.id === pkg.morador_id);
+      if (!ref) return { unitKey: "", quadra: "-", numero: "-", residents: [] };
+      const residents = getResidentsOfUnit(pkg.condominio_id, ref.quadra, ref.numero).slice(0, MAX_NUMBERS_PER_UNIT);
+      return {
+        unitKey: getUnitKey(pkg.condominio_id, ref.quadra, ref.numero),
+        quadra: ref.quadra,
+        numero: ref.numero,
+        residents: residents.length > 0 ? residents : [ref]
+      };
+    }
+
     function getFactoryDemoSeed() {
       const now = Date.now();
       return {
@@ -1025,6 +1247,14 @@
             quadra: "Quadra A",
             numero: "Casa 12",
             telefone: "5582999112233"
+          },
+          {
+            id: "d0001112-1111-4111-8111-111111111112",
+            condominio_id: DEMO_CONDO_ID,
+            nome: "Lucas Ribeiro",
+            quadra: "Quadra A",
+            numero: "Casa 12",
+            telefone: "5582999881144"
           },
           {
             id: "d0002222-2222-4222-8222-222222222222",
@@ -1127,7 +1357,7 @@
     // ---------------------------------------------------------------------
     // 4. ESTADO MULTI-TENANT LOCAL + FALLBACK AUTOMÁTICO
     // ---------------------------------------------------------------------
-    const STORAGE_KEY = "mk_system_nexus_portaria_v5";
+    const STORAGE_KEY = "mk_system_nexus_portaria_v6";
 
     function buildInitialState() {
       const demo = getFactoryDemoSeed();
@@ -1164,6 +1394,14 @@
             quadra: "Quadra A",
             numero: "Casa 12",
             telefone: "5582999112233"
+          },
+          {
+            id: "aaaa1112-1111-1111-1111-111111111112",
+            condominio_id: "11111111-1111-1111-1111-111111111111",
+            nome: "Lucas Ribeiro",
+            quadra: "Quadra A",
+            numero: "Casa 12",
+            telefone: "5582999881144"
           },
           {
             id: "aaaa2222-2222-2222-2222-222222222222",
@@ -1505,7 +1743,34 @@
         }
       }
 
-      errBox.textContent = "Usuário ou senha inválidos. Confira seus dados de acesso.";
+      // Também permite login direto do Morador na tela inicial (Login = Nome | Senha = 4 últimos nºs do Zap)
+      const normLoginName = normalizeText(uRaw);
+      if (normLoginName && /^\d{4}$/.test(p)) {
+        const matches = state.moradores.filter(m => {
+          if (m.condominio_id === DEMO_CONDO_ID) return false;
+          return normalizeText(m.nome) === normLoginName && getLast4Digits(m.telefone) === p;
+        });
+
+        if (matches.length === 1) {
+          const targetCondo = state.condominios.find(c => c.id === matches[0].condominio_id);
+          if (targetCondo && targetCondo.status === 'bloqueado') {
+            errBox.textContent = "Licença do condomínio temporariamente suspensa. Contate o suporte Mk System.";
+            errBox.classList.remove('hidden');
+            return;
+          }
+          startSession({ role: 'morador', condoId: matches[0].condominio_id, moradorId: matches[0].id, isMirror: false });
+          return;
+        } else if (matches.length > 1) {
+          toggleMoradorAccess(true);
+          document.getElementById('morador-login-nome').value = uRaw.trim();
+          document.getElementById('morador-phone-last4').value = p;
+          errBox.textContent = "Encontramos seu nome em mais de um condomínio. Selecione seu condomínio abaixo.";
+          errBox.classList.remove('hidden');
+          return;
+        }
+      }
+
+      errBox.textContent = "Usuário ou senha inválidos. Moradores: usem o Nome cadastrado e os 4 últimos números do WhatsApp.";
       errBox.classList.remove('hidden');
     }
 
@@ -1513,42 +1778,58 @@
       const sel = document.getElementById('morador-condo-select');
       if (!sel) return;
       const clientCondos = state.condominios.filter(c => c.id !== DEMO_CONDO_ID && c.status !== 'bloqueado');
-      sel.innerHTML = clientCondos.length > 0
-        ? clientCondos.map(c => `<option value="${c.id}">${c.nome}</option>`).join('')
-        : `<option value="">Nenhum condomínio disponível</option>`;
-      populateMoradorUnidades();
-    }
-
-    function populateMoradorUnidades() {
-      const condoId = document.getElementById('morador-condo-select').value;
-      const uSel = document.getElementById('morador-unidade-select');
-      const list = state.moradores.filter(m => m.condominio_id === condoId);
-      uSel.innerHTML = list.length > 0
-        ? list.map(m => `<option value="${m.id}">${m.quadra} • ${m.numero} (${m.nome})</option>`).join('')
-        : `<option value="">Nenhuma unidade cadastrada</option>`;
+      if (clientCondos.length === 0) {
+        sel.innerHTML = `<option value="">Nenhum condomínio disponível</option>`;
+      } else if (clientCondos.length === 1) {
+        sel.innerHTML = `<option value="${clientCondos[0].id}">${clientCondos[0].nome}</option>`;
+      } else {
+        sel.innerHTML = `<option value="__auto__">Todos / Detectar Automaticamente</option>` +
+          clientCondos.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+      }
     }
 
     function handleMoradorLogin(e) {
       e.preventDefault();
-      const condoId = document.getElementById('morador-condo-select').value;
-      const moradorId = document.getElementById('morador-unidade-select').value;
+      const condoIdSel = document.getElementById('morador-condo-select').value;
+      const nomeRaw = document.getElementById('morador-login-nome').value;
       const last4 = document.getElementById('morador-phone-last4').value.trim();
       const errBox = document.getElementById('auth-error-box');
       errBox.classList.add('hidden');
 
-      const morador = state.moradores.find(m => m.id === moradorId);
-      if (!morador) {
-        errBox.textContent = "Selecione uma unidade cadastrada.";
+      const normNome = normalizeText(nomeRaw);
+      if (!normNome || !/^\d{4}$/.test(last4)) {
+        errBox.textContent = "Informe seu nome cadastrado e exatamente os 4 últimos números do seu WhatsApp.";
         errBox.classList.remove('hidden');
         return;
       }
-      const cleanTel = (morador.telefone || "").replace(/\D/g, "");
-      if (!last4 || last4.length < 4 || !cleanTel.endsWith(last4)) {
-        errBox.textContent = "Os 4 últimos dígitos do WhatsApp não conferem com o cadastro da unidade.";
+
+      const candidates = state.moradores.filter(m => {
+        if (m.condominio_id === DEMO_CONDO_ID) return false;
+        if (condoIdSel && condoIdSel !== '__auto__' && m.condominio_id !== condoIdSel) return false;
+        return normalizeText(m.nome) === normNome && getLast4Digits(m.telefone) === last4;
+      });
+
+      if (candidates.length === 0) {
+        errBox.textContent = "Morador não encontrado ou os 4 últimos números do WhatsApp não conferem.";
         errBox.classList.remove('hidden');
         return;
       }
-      startSession({ role: 'morador', condoId, moradorId: morador.id, isMirror: false });
+
+      if (candidates.length > 1 && condoIdSel === '__auto__') {
+        errBox.textContent = "Mais de um cadastro encontrado. Selecione o seu Condomínio na lista acima.";
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const morador = candidates[0];
+      const condo = state.condominios.find(c => c.id === morador.condominio_id);
+      if (condo && condo.status === 'bloqueado') {
+        errBox.textContent = "Licença do condomínio temporariamente suspensa. Contate a administração.";
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      startSession({ role: 'morador', condoId: morador.condominio_id, moradorId: morador.id, isMirror: false });
     }
 
     function togglePassVisibility(inputId) {
@@ -1603,6 +1884,8 @@
       document.getElementById('auth-screen').classList.remove('hidden');
       document.getElementById('login-user').value = "";
       document.getElementById('login-pass').value = "";
+      const mLoginInp = document.getElementById('morador-login-nome');
+      if (mLoginInp) mLoginInp.value = "";
       document.getElementById('morador-phone-last4').value = "";
       toggleMoradorAccess(false);
     }
@@ -1705,13 +1988,14 @@
       updateCloudBadges(isCloudActive);
 
       // Resumo ao vivo do Ambiente de Apresentação
-      const demoUnits = state.moradores.filter(m => m.condominio_id === DEMO_CONDO_ID).length;
+      const demoHouses = getGroupedUnits(DEMO_CONDO_ID).length;
+      const demoLogins = state.moradores.filter(m => m.condominio_id === DEMO_CONDO_ID).length;
       const demoPkgs = state.encomendas.filter(e => e.condominio_id === DEMO_CONDO_ID);
       const demoPending = demoPkgs.filter(e => e.status === 'pendente').length;
       const demoBar = document.getElementById('demo-status-bar');
       if (demoBar) {
         demoBar.innerHTML = `
-          <span>📦 Ambiente Modelo carregado com <strong class="text-white">${demoUnits} unidades</strong> e <strong class="text-cyan-300">${demoPkgs.length} encomendas</strong> (${demoPending} pendentes p/ teste de PIN).</span>
+          <span>📦 Ambiente Modelo carregado com <strong class="text-white">${demoHouses} casas (${demoLogins} logins)</strong> e <strong class="text-cyan-300">${demoPkgs.length} encomendas</strong> (${demoPending} pendentes p/ teste de PIN).</span>
           <span class="text-slate-500">100% invisível na tela pública de login</span>
         `;
       }
@@ -1723,7 +2007,7 @@
       }
 
       listEl.innerHTML = realCondos.map(c => {
-        const totalUnits = state.moradores.filter(m => m.condominio_id === c.id).length;
+        const totalUnits = getGroupedUnits(c.id).length;
         const totalPkgs = state.encomendas.filter(e => e.condominio_id === c.id).length;
         const isBlocked = c.status === 'bloqueado';
 
@@ -1851,7 +2135,7 @@
 
     function renderPorteiroPackages() {
       const condoId = currentSession.condoId;
-      const q = (document.getElementById('port-search').value || "").trim().toLowerCase();
+      const q = normalizeText(document.getElementById('port-search').value || "");
       let list = state.encomendas.filter(e => e.condominio_id === condoId);
 
       if (porteiroFilter === 'pendente') list = list.filter(e => e.status === 'pendente');
@@ -1861,8 +2145,9 @@
 
       if (q) {
         list = list.filter(e => {
-          const m = state.moradores.find(x => x.id === e.morador_id);
-          const texto = `${e.codigo_rastreio} ${e.pin} ${e.transportadora} ${m ? m.nome + ' ' + m.quadra + ' ' + m.numero : ''}`.toLowerCase();
+          const uInfo = getUnitInfoForPackage(e);
+          const nomesCasa = uInfo.residents.map(r => `${r.nome} ${r.telefone}`).join(' ');
+          const texto = normalizeText(`${e.codigo_rastreio} ${e.pin} ${e.transportadora} ${uInfo.quadra} ${uInfo.numero} ${nomesCasa}`);
           return texto.includes(q);
         });
       }
@@ -1874,7 +2159,10 @@
       }
 
       grid.innerHTML = list.map(pkg => {
-        const m = state.moradores.find(x => x.id === pkg.morador_id) || { nome: 'Morador', quadra: '-', numero: '-', telefone: '' };
+        const uInfo = getUnitInfoForPackage(pkg);
+        const residents = uInfo.residents;
+        const namesLabel = residents.length > 0 ? residents.map(r => r.nome).join(' • ') : 'Morador';
+        const phonesSummary = residents.map(r => `••${getLast4Digits(r.telefone)}`).join(' / ');
         const atrasada = isOverdue(pkg);
         const dataFmt = new Date(pkg.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -1882,11 +2170,14 @@
           <div class="rounded-3xl bg-slate-900 border ${atrasada ? 'border-red-500/60' : 'border-slate-800'} p-5 flex flex-col justify-between gap-4 shadow-lg porteiro-card">
             <div class="space-y-3">
               <div class="flex items-start justify-between gap-2">
-                <div>
-                  <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-500">${m.quadra} • ${m.numero}</span>
-                  <h4 class="font-display text-lg font-bold text-white leading-tight">${m.nome}</h4>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-500">${uInfo.quadra} • ${uInfo.numero}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">${residents.length}/${MAX_NUMBERS_PER_UNIT} nº</span>
+                  </div>
+                  <h4 class="font-display text-base sm:text-lg font-bold text-white leading-snug mt-0.5">${namesLabel}</h4>
                 </div>
-                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${pkg.status === 'entregue' ? 'bg-emerald-500/20 text-emerald-400' : atrasada ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-400'}">
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold flex-shrink-0 ${pkg.status === 'entregue' ? 'bg-emerald-500/20 text-emerald-400' : atrasada ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-400'}">
                   ${pkg.status === 'entregue' ? '✓ Entregue' : atrasada ? '⏰ +3 Dias' : 'Aguardando'}
                 </span>
               </div>
@@ -1897,16 +2188,17 @@
                 <div class="flex justify-between"><span class="text-slate-400">Origem:</span><strong>${pkg.transportadora} (${pkg.categoria})</strong></div>
                 <div class="flex justify-between"><span class="text-slate-400">Local:</span><strong class="text-cyan-300">${pkg.localizacao}</strong></div>
                 <div class="flex justify-between"><span class="text-slate-400">Código:</span><span class="font-mono text-slate-300">${pkg.codigo_rastreio}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Zap vinculados:</span><span class="font-mono text-emerald-300">${residents.length} (${phonesSummary || '-'})</span></div>
                 <div class="flex justify-between"><span class="text-slate-400">Chegada:</span><span class="text-slate-300">${dataFmt}</span></div>
                 ${pkg.autorizado_terceiro ? `<div class="pt-1 text-emerald-300 font-semibold">👤 Autorizado: ${pkg.autorizado_terceiro}</div>` : ''}
-                ${pkg.status === 'entregue' ? `<div class="pt-1 text-emerald-400 font-semibold">✓ Retirado por: ${pkg.recebido_por || m.nome}</div>` : ''}
+                ${pkg.status === 'entregue' ? `<div class="pt-1 text-emerald-400 font-semibold">✓ Retirado por: ${pkg.recebido_por || namesLabel}</div>` : ''}
               </div>
             </div>
 
             ${pkg.status === 'pendente' ? `
               <div class="grid grid-cols-2 gap-2.5">
                 <button onclick="sendWhatsAppNotice('${pkg.id}')" class="py-3 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-1.5">
-                  📲 WhatsApp
+                  📲 ${residents.length > 1 ? `WhatsApp (${residents.length} nºs)` : 'WhatsApp'}
                 </button>
                 <button onclick="openCheckoutModal('${pkg.id}')" class="py-3 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5">
                   🔑 Dar Baixa
@@ -1920,21 +2212,32 @@
 
     function renderUnitChips() {
       const condoId = currentSession.condoId;
-      const q = (document.getElementById('unit-quick-filter').value || "").trim().toLowerCase();
+      const q = normalizeText(document.getElementById('unit-quick-filter').value || "");
       const selectedId = document.getElementById('selected-morador-id').value;
 
-      const list = state.moradores
-        .filter(m => m.condominio_id === condoId)
-        .filter(m => !q || `${m.quadra} ${m.numero} ${m.nome}`.toLowerCase().includes(q));
+      const units = getGroupedUnits(condoId).filter(u => {
+        if (!q) return true;
+        const allNames = u.residents.map(r => `${r.nome} ${r.telefone}`).join(' ');
+        return normalizeText(`${u.quadra} ${u.numero} ${allNames}`).includes(q);
+      });
 
       const box = document.getElementById('unit-chips-container');
-      box.innerHTML = list.map(m => {
-        const active = m.id === selectedId;
+      if (units.length === 0) {
+        box.innerHTML = `<div class="col-span-full p-4 text-center text-xs text-slate-400">Nenhuma casa encontrada com esse filtro.</div>`;
+        return;
+      }
+
+      box.innerHTML = units.map(u => {
+        const active = u.residents.some(r => r.id === selectedId);
+        const namesStr = u.residents.map(r => r.nome).join(' & ');
         return `
-          <button type="button" onclick="selectUnitChip('${m.id}')"
+          <button type="button" onclick="selectUnitChip('${u.primaryMoradorId}')"
             class="p-3 rounded-2xl border text-left transition ${active ? 'bg-cyan-500 text-slate-950 border-cyan-300 font-extrabold shadow-lg' : 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-slate-200'}">
-            <div class="text-xs font-bold truncate">${m.quadra} • ${m.numero}</div>
-            <div class="text-[11px] ${active ? 'text-slate-900' : 'text-slate-400'} truncate mt-0.5">${m.nome}</div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold truncate">${u.quadra} • ${u.numero}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${active ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-cyan-300'}">${u.residents.length}/${MAX_NUMBERS_PER_UNIT}</span>
+            </div>
+            <div class="text-[11px] ${active ? 'text-slate-900 font-semibold' : 'text-slate-400'} truncate mt-1" title="${namesStr}">${namesStr}</div>
           </button>
         `;
       }).join('');
@@ -1945,7 +2248,9 @@
       const m = state.moradores.find(x => x.id === moradorId);
       const banner = document.getElementById('selected-unit-banner');
       if (m) {
-        banner.textContent = `✓ Casa selecionada: ${m.quadra} • ${m.numero} — Morador(a): ${m.nome}`;
+        const unitResidents = getResidentsOfUnit(m.condominio_id, m.quadra, m.numero).slice(0, MAX_NUMBERS_PER_UNIT);
+        const details = unitResidents.map(r => `${r.nome} (final ${getLast4Digits(r.telefone)})`).join(' • ');
+        banner.textContent = `✓ Casa vinculada: ${m.quadra} • ${m.numero} — ${unitResidents.length} número(s) receberão a informação: ${details}`;
         banner.classList.remove('hidden');
       }
       renderUnitChips();
@@ -2064,16 +2369,56 @@
       }
     }
 
+    function buildWhatsAppPackageUrl(pkg, resident) {
+      const condo = state.condominios.find(c => c.id === pkg.condominio_id);
+      const phone = normalizePhoneDigits(resident.telefone || "");
+      const last4 = getLast4Digits(resident.telefone || "");
+      const msg = `Olá, *${resident.nome}* (${resident.quadra} - ${resident.numero})! 📦\n\nChegou uma encomenda vinculada à sua casa na portaria do *${condo ? condo.nome : 'Condomínio'}*:\n• Origem: *${pkg.transportadora}* (${pkg.categoria})\n• Local: *${pkg.localizacao}*\n• Código: ${pkg.codigo_rastreio}\n\n🔐 *PIN DE RETIRADA DA CASA:* *${pkg.pin}*\nInforme este PIN na portaria para retirar (Login no painel: *${resident.nome}* | Senha: *${last4}*).\n_Sistema NEXUS • Mk System_`;
+      return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function triggerSingleResidentWhatsApp(pkgId, residentId, btnEl) {
+      const pkg = state.encomendas.find(x => x.id === pkgId);
+      const resident = state.moradores.find(x => x.id === residentId);
+      if (!pkg || !resident) return;
+      window.open(buildWhatsAppPackageUrl(pkg, resident), '_blank');
+      if (btnEl) {
+        btnEl.textContent = "✓ Aberto no WhatsApp";
+        btnEl.className = "px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-xs whitespace-nowrap";
+      }
+    }
+
     function sendWhatsAppNotice(pkgId) {
       const pkg = state.encomendas.find(x => x.id === pkgId);
       if (!pkg) return;
-      const m = state.moradores.find(x => x.id === pkg.morador_id);
-      const condo = state.condominios.find(c => c.id === pkg.condominio_id);
-      if (!m) return;
+      const uInfo = getUnitInfoForPackage(pkg);
+      if (uInfo.residents.length === 0) return;
 
-      const phone = (m.telefone || "").replace(/\D/g, "");
-      const msg = `Olá, *${m.nome}* (${m.quadra} - ${m.numero})! 📦\n\nChegou uma encomenda para você na portaria do *${condo ? condo.nome : 'Condomínio'}*:\n• Origem: *${pkg.transportadora}* (${pkg.categoria})\n• Local: *${pkg.localizacao}*\n• Código: ${pkg.codigo_rastreio}\n\n🔐 *SEU PIN DE RETIRADA:* *${pkg.pin}*\nInforme este PIN na portaria para retirar.\n_Sistema NEXUS • Mk System_`;
-      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+      if (uInfo.residents.length === 1) {
+        window.open(buildWhatsAppPackageUrl(pkg, uInfo.residents[0]), '_blank');
+        return;
+      }
+
+      // Casa com 2 números vinculados: abre modal de disparo rápido para ambos os números
+      document.getElementById('wa-modal-title').textContent = `📲 ${uInfo.quadra} • ${uInfo.numero} (PIN: ${pkg.pin})`;
+      document.getElementById('wa-modal-contacts').innerHTML = uInfo.residents.map((r, idx) => `
+        <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">${idx + 1}º Número da Casa</div>
+            <div class="font-bold text-sm text-white truncate">${r.nome}</div>
+            <div class="text-xs font-mono text-slate-400">${r.telefone} (Senha: ${getLast4Digits(r.telefone)})</div>
+          </div>
+          <button type="button" onclick="triggerSingleResidentWhatsApp('${pkg.id}', '${r.id}', this)"
+            class="px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs whitespace-nowrap transition">
+            📲 Enviar ${idx + 1}º
+          </button>
+        </div>
+      `).join('');
+      document.getElementById('whatsapp-unit-modal').classList.remove('hidden');
+    }
+
+    function closeWhatsAppUnitModal() {
+      document.getElementById('whatsapp-unit-modal').classList.add('hidden');
     }
 
     // ---------------------------------------------------------------------
@@ -2108,19 +2453,37 @@
       openCheckoutModal(pkg.id, foundPin);
     }
 
+    function setCheckoutReceiverName(name) {
+      document.getElementById('checkout-receiver-name').value = name;
+    }
+
     function openCheckoutModal(pkgId, prefilledPin = "") {
       activeCheckoutPkgId = pkgId;
       const pkg = state.encomendas.find(e => e.id === pkgId);
       if (!pkg) return;
-      const m = state.moradores.find(x => x.id === pkg.morador_id) || { nome: 'Morador', quadra: '', numero: '' };
+      const uInfo = getUnitInfoForPackage(pkg);
+      const namesJoined = uInfo.residents.map(r => r.nome).join(' • ') || 'Morador';
 
       document.getElementById('checkout-pkg-summary').innerHTML = `
-        <div class="font-bold text-white text-sm">${m.quadra} • ${m.numero} — ${m.nome}</div>
-        <div class="text-slate-400">Pacote: <strong class="text-cyan-300">${pkg.transportadora}</strong> • Local: <strong>${pkg.localizacao}</strong></div>
-        ${pkg.autorizado_terceiro ? `<div class="text-emerald-400 font-semibold">Terceiro autorizado pelo morador: ${pkg.autorizado_terceiro}</div>` : ''}
+        <div class="font-bold text-white text-sm">${uInfo.quadra} • ${uInfo.numero}</div>
+        <div class="text-cyan-300 font-medium">Vinculados na casa: ${namesJoined}</div>
+        <div class="text-slate-400">Pacote: <strong class="text-white">${pkg.transportadora}</strong> • Local: <strong>${pkg.localizacao}</strong></div>
+        ${pkg.autorizado_terceiro ? `<div class="text-emerald-400 font-semibold">Terceiro autorizado pela casa: ${pkg.autorizado_terceiro}</div>` : ''}
       `;
       document.getElementById('checkout-pin-input').value = prefilledPin;
-      document.getElementById('checkout-receiver-name').value = pkg.autorizado_terceiro || m.nome;
+      const defaultReceiver = pkg.autorizado_terceiro || (uInfo.residents[0] ? uInfo.residents[0].nome : '');
+      document.getElementById('checkout-receiver-name').value = defaultReceiver;
+
+      const chipOptions = [
+        ...uInfo.residents.map(r => r.nome),
+        ...(pkg.autorizado_terceiro ? [pkg.autorizado_terceiro] : [])
+      ];
+      const chipsEl = document.getElementById('checkout-receiver-chips');
+      chipsEl.innerHTML = chipOptions.map(nomeOpt => {
+        const safeAttr = nomeOpt.replace(/"/g, '&quot;').replace(/'/g, "\\'");
+        return `<button type="button" onclick="setCheckoutReceiverName('${safeAttr}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-cyan-300 font-semibold transition">👤 ${nomeOpt}</button>`;
+      }).join('');
+
       document.getElementById('checkout-modal').classList.remove('hidden');
       initSignatureCanvas();
     }
@@ -2139,7 +2502,7 @@
       }
 
       pkg.status = "entregue";
-      pkg.recebido_por = document.getElementById('checkout-receiver-name').value.trim() || "Morador Titular";
+      pkg.recebido_por = document.getElementById('checkout-receiver-name').value.trim() || "Morador da Unidade";
       pkg.entregue_em = new Date().toISOString();
 
       saveLocalState();
@@ -2158,17 +2521,32 @@
     }
 
     function renderPorteiroResidents() {
-      const list = state.moradores.filter(m => m.condominio_id === currentSession.condoId);
-      document.getElementById('port-residents-list').innerHTML = list.map(m => `
-        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-xs font-bold text-cyan-400">${m.quadra} • ${m.numero}</div>
-            <div class="font-semibold text-sm text-white">${m.nome}</div>
-            <div class="text-xs text-slate-500 font-mono">${m.telefone}</div>
+      const units = getGroupedUnits(currentSession.condoId);
+      const box = document.getElementById('port-residents-list');
+      if (units.length === 0) {
+        box.innerHTML = `<div class="col-span-full p-6 text-center text-xs text-slate-400">Nenhuma casa cadastrada neste condomínio.</div>`;
+        return;
+      }
+
+      box.innerHTML = units.map(u => `
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">${u.quadra} • ${u.numero}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 border border-slate-700 text-slate-300">${u.residents.length}/${MAX_NUMBERS_PER_UNIT} números</span>
           </div>
-          <a href="https://wa.me/${m.telefone.replace(/\D/g,'')}" target="_blank" class="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30">
-            WhatsApp
-          </a>
+          <div class="space-y-2">
+            ${u.residents.map(r => `
+              <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800/80 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-semibold text-xs sm:text-sm text-white truncate">${r.nome}</div>
+                  <div class="text-[11px] text-slate-400 font-mono">${r.telefone}</div>
+                </div>
+                <a href="https://wa.me/${normalizePhoneDigits(r.telefone)}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-[11px] font-bold border border-emerald-500/30 whitespace-nowrap">
+                  📲 Zap
+                </a>
+              </div>
+            `).join('')}
+          </div>
         </div>
       `).join('');
     }
@@ -2261,16 +2639,26 @@
       if (currentSession.isMirror && condoResidents.length > 0) {
         switcherWrap.classList.remove('hidden');
         switcherSel.innerHTML = condoResidents
-          .map(r => `<option value="${r.id}" ${r.id === m.id ? 'selected' : ''}>${r.quadra} • ${r.numero} — ${r.nome}</option>`)
+          .map(r => `<option value="${r.id}" ${r.id === m.id ? 'selected' : ''}>${r.quadra} • ${r.numero} — Login: ${r.nome} (Senha: ${getLast4Digits(r.telefone)})</option>`)
           .join('');
       } else {
         switcherWrap.classList.add('hidden');
       }
 
+      const unitResidents = getResidentsOfUnit(m.condominio_id, m.quadra, m.numero).slice(0, MAX_NUMBERS_PER_UNIT);
+      const unitMemberIds = new Set(unitResidents.map(r => r.id));
+
       document.getElementById('morador-greeting').textContent = `Olá, ${m.nome.split(' ')[0]}!`;
       document.getElementById('morador-unit-label').textContent = `${m.quadra} • ${m.numero}`;
+      const membersEl = document.getElementById('morador-unit-members');
+      if (membersEl) {
+        membersEl.textContent = unitResidents.length > 1
+          ? `👥 Casa vinculada aos números de: ${unitResidents.map(r => r.nome).join(' & ')}`
+          : `📱 Login vinculado: ${m.nome} (final ${getLast4Digits(m.telefone)})`;
+      }
 
-      const pkgs = state.encomendas.filter(e => e.morador_id === m.id);
+      // Todos os números vinculados à mesma Casa visualizam todas as encomendas da Casa
+      const pkgs = state.encomendas.filter(e => e.condominio_id === m.condominio_id && unitMemberIds.has(e.morador_id));
       const pending = pkgs.filter(e => e.status === 'pendente');
       const delivered = pkgs.filter(e => e.status === 'entregue');
 
@@ -2346,28 +2734,170 @@
     }
 
     // ---------------------------------------------------------------------
-    // 16. VISÃO DO SÍNDICO / ADMINISTRAÇÃO + RELATÓRIO CSV
+    // 16. VISÃO DO SÍNDICO / IMPORTAÇÃO DE PLANILHA / ATÉ 2 NÚMEROS POR CASA
     // ---------------------------------------------------------------------
+    let pendingImportBatch = [];
+
+    function toggleSecondResidentFields(checked) {
+      const box = document.getElementById('second-resident-fields');
+      const n2 = document.getElementById('new-res-nome2');
+      const t2 = document.getElementById('new-res-tel2');
+      if (checked) {
+        box.classList.remove('hidden');
+        n2.required = true;
+        t2.required = true;
+      } else {
+        box.classList.add('hidden');
+        n2.required = false;
+        t2.required = false;
+        n2.value = "";
+        t2.value = "";
+      }
+    }
+
+    function prefillSecondNumberForUnit(quadra, numero) {
+      document.getElementById('new-res-quadra').value = quadra;
+      document.getElementById('new-res-numero').value = numero;
+      const chk = document.getElementById('toggle-second-resident');
+      chk.checked = false;
+      toggleSecondResidentFields(false);
+      document.getElementById('new-res-nome').focus();
+      showToast(`Preencha o 2º morador/número para ${quadra} • ${numero}`);
+    }
+
+    function sendResidentCredentialsWhatsApp(residentId) {
+      const r = state.moradores.find(x => x.id === residentId);
+      if (!r) return;
+      const condo = state.condominios.find(c => c.id === r.condominio_id);
+      const phone = normalizePhoneDigits(r.telefone);
+      const pass4 = getLast4Digits(r.telefone);
+      const msg = `Olá, *${r.nome}*! 🏠\n\nSeu acesso ao sistema *NEXUS PORTARIA* (*${condo ? condo.nome : 'Condomínio'}* — ${r.quadra}, ${r.numero}) está ativo:\n• *Login:* ${r.nome}\n• *Senha:* ${pass4}\n\nSempre que chegar uma encomenda para sua casa, você receberá o PIN de retirada!`;
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    async function removeResidentFromUnit(residentId) {
+      const r = state.moradores.find(x => x.id === residentId);
+      if (!r) return;
+      const unitMembers = getResidentsOfUnit(r.condominio_id, r.quadra, r.numero);
+      const remaining = unitMembers.filter(m => m.id !== residentId);
+
+      if (remaining.length === 0) {
+        const hasPkgs = state.encomendas.some(e => e.morador_id === residentId);
+        if (hasPkgs && !confirm(`Remover ${r.nome} excluirá também o histórico de encomendas de ${r.quadra} • ${r.numero}. Confirmar?`)) {
+          return;
+        }
+      }
+
+      // Se a casa continuar com outro número vinculado, transfere os pacotes da casa para o morador remanescente
+      if (remaining.length > 0) {
+        const keepId = remaining[0].id;
+        for (const pkg of state.encomendas) {
+          if (pkg.morador_id === residentId) {
+            pkg.morador_id = keepId;
+            if (isCloudActive && supabaseClient && pkg.condominio_id !== DEMO_CONDO_ID) {
+              await supabaseClient.from('encomendas').update({ morador_id: keepId }).eq('id', pkg.id);
+            }
+          }
+        }
+      } else {
+        state.encomendas = state.encomendas.filter(e => e.morador_id !== residentId);
+      }
+
+      state.moradores = state.moradores.filter(m => m.id !== residentId);
+      saveLocalState();
+      if (isCloudActive && supabaseClient && r.condominio_id !== DEMO_CONDO_ID) {
+        await supabaseClient.from('moradores').delete().eq('id', residentId);
+      }
+
+      renderSindicoView();
+      showToast(`🗑️ Cadastro de ${r.nome} removido de ${r.quadra} • ${r.numero}.`);
+    }
+
+    function renderSindicoUnitsList() {
+      const condoId = currentSession.condoId;
+      const q = normalizeText((document.getElementById('sindico-unit-search') || {}).value || "");
+      const grouped = getGroupedUnits(condoId).filter(u => {
+        if (!q) return true;
+        const names = u.residents.map(r => `${r.nome} ${r.telefone}`).join(' ');
+        return normalizeText(`${u.quadra} ${u.numero} ${names}`).includes(q);
+      });
+
+      const listEl = document.getElementById('sindico-units-list');
+      if (!listEl) return;
+
+      if (grouped.length === 0) {
+        listEl.innerHTML = `<div class="col-span-full p-8 text-center text-xs text-slate-400">Nenhuma casa encontrada. Cadastre ao lado ou importe uma planilha.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = grouped.map(u => {
+        const isFull = u.residents.length >= MAX_NUMBERS_PER_UNIT;
+        const safeQ = u.quadra.replace(/"/g, '&quot;').replace(/'/g, "\\'");
+        const safeN = u.numero.replace(/"/g, '&quot;').replace(/'/g, "\\'");
+
+        return `
+          <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">${u.quadra} • ${u.numero}</span>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isFull ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-slate-900 text-slate-300 border border-slate-700'}">
+                  ${u.residents.length}/${MAX_NUMBERS_PER_UNIT} números
+                </span>
+                ${!isFull ? `<button type="button" onclick="prefillSecondNumberForUnit('${safeQ}', '${safeN}')" class="px-2 py-0.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-[10px] font-bold transition">+ 2º nº</button>` : ''}
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              ${u.residents.map((r, idx) => `
+                <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800/90 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-white truncate">${idx + 1}. Login: <span class="text-cyan-300">${r.nome}</span></div>
+                    <div class="text-[11px] text-slate-400 font-mono">Senha: <strong class="text-emerald-300">${getLast4Digits(r.telefone)}</strong> • Zap: ${r.telefone}</div>
+                  </div>
+                  <div class="flex items-center gap-1 flex-shrink-0">
+                    <button type="button" onclick="sendResidentCredentialsWhatsApp('${r.id}')" title="Enviar Login e Senha por WhatsApp"
+                      class="px-2 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">
+                      📲
+                    </button>
+                    <button type="button" onclick="removeResidentFromUnit('${r.id}')" title="Remover morador da casa"
+                      class="px-2 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/25 text-red-300 border border-red-500/25 text-[11px] font-bold">
+                      🗑️
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderSindicoView() {
       const condoId = currentSession.condoId;
       const condo = state.condominios.find(c => c.id === condoId);
       if (condo) document.getElementById('sindico-condo-title').textContent = `Administração • ${condo.nome}`;
 
       const pkgs = state.encomendas.filter(e => e.condominio_id === condoId);
-      const units = state.moradores.filter(m => m.condominio_id === condoId);
+      const groupedUnits = getGroupedUnits(condoId);
+      const totalLogins = state.moradores.filter(m => m.condominio_id === condoId).length;
 
       document.getElementById('sind-kpi-total').textContent = pkgs.length;
       document.getElementById('sind-kpi-pending').textContent = pkgs.filter(e => e.status === 'pendente').length;
       document.getElementById('sind-kpi-overdue').textContent = pkgs.filter(e => isOverdue(e)).length;
-      document.getElementById('sind-kpi-units').textContent = units.length;
+      document.getElementById('sind-kpi-units').textContent = groupedUnits.length;
+      const subEl = document.getElementById('sind-kpi-logins-sub');
+      if (subEl) subEl.textContent = `${totalLogins} logins ativos (máx. 2/casa)`;
+
+      renderSindicoUnitsList();
 
       document.getElementById('sindico-audit-tbody').innerHTML = pkgs.map(pkg => {
-        const m = state.moradores.find(x => x.id === pkg.morador_id) || { nome: '-', quadra: '-', numero: '-' };
+        const uInfo = getUnitInfoForPackage(pkg);
+        const namesJoined = uInfo.residents.map(r => r.nome).join(' • ') || '-';
         return `
           <tr class="hover:bg-slate-800/30">
             <td class="py-3 px-4">
-              <div class="font-bold text-white">${m.quadra} • ${m.numero}</div>
-              <div class="text-xs text-slate-400">${m.nome}</div>
+              <div class="font-bold text-white">${uInfo.quadra} • ${uInfo.numero}</div>
+              <div class="text-xs text-slate-400">${namesJoined}</div>
             </td>
             <td class="py-3 px-4">
               <div class="text-slate-200 font-medium">${pkg.transportadora}</div>
@@ -2386,46 +2916,375 @@
 
     async function handleAddResident(e) {
       e.preventDefault();
-      const novo = {
-        id: genUUID(),
-        condominio_id: currentSession.condoId,
-        nome: document.getElementById('new-res-nome').value.trim(),
-        quadra: document.getElementById('new-res-quadra').value.trim(),
-        numero: document.getElementById('new-res-numero').value.trim(),
-        telefone: document.getElementById('new-res-tel').value.trim()
-      };
-      state.moradores.push(novo);
-      saveLocalState();
-      if (isCloudActive && supabaseClient && currentSession.condoId !== DEMO_CONDO_ID) {
-        await supabaseClient.from('moradores').insert([novo]);
+      const condoId = currentSession.condoId;
+      let quadra = document.getElementById('new-res-quadra').value.trim();
+      let numero = document.getElementById('new-res-numero').value.trim();
+      const nome1 = document.getElementById('new-res-nome').value.trim();
+      const tel1 = normalizePhoneDigits(document.getElementById('new-res-tel').value);
+      const addSecond = document.getElementById('toggle-second-resident').checked;
+      const nome2 = document.getElementById('new-res-nome2').value.trim();
+      const tel2 = normalizePhoneDigits(document.getElementById('new-res-tel2').value);
+
+      if (getLast4Digits(tel1).length < 4) {
+        return showToast("⚠️ Informe um WhatsApp válido com pelo menos 4 dígitos para gerar a senha.");
       }
+      if (addSecond && (!nome2 || getLast4Digits(tel2).length < 4)) {
+        return showToast("⚠️ Preencha o nome e um WhatsApp válido para o 2º morador da casa.");
+      }
+
+      const existingInUnit = getResidentsOfUnit(condoId, quadra, numero);
+      const incomingCount = addSecond ? 2 : 1;
+
+      if (existingInUnit.length >= MAX_NUMBERS_PER_UNIT) {
+        return showToast(`⚠️ Limite atingido: ${quadra} • ${numero} já possui ${MAX_NUMBERS_PER_UNIT} números cadastrados.`);
+      }
+      if (existingInUnit.length + incomingCount > MAX_NUMBERS_PER_UNIT) {
+        return showToast(`⚠️ ${quadra} • ${numero} já possui 1 número (${existingInUnit[0].nome}). Desmarque o 2º número para adicionar apenas 1.`);
+      }
+
+      if (existingInUnit.length > 0) {
+        quadra = existingInUnit[0].quadra;
+        numero = existingInUnit[0].numero;
+      }
+
+      const toInsert = [
+        { id: genUUID(), condominio_id: condoId, nome: nome1, quadra, numero, telefone: tel1 }
+      ];
+      if (addSecond) {
+        if (normalizeText(nome1) === normalizeText(nome2) && getLast4Digits(tel1) === getLast4Digits(tel2)) {
+          return showToast("⚠️ Os dois cadastros da casa precisam ter nomes ou finais de WhatsApp diferentes.");
+        }
+        toInsert.push({ id: genUUID(), condominio_id: condoId, nome: nome2, quadra, numero, telefone: tel2 });
+      }
+
+      // Evita duplicidade exata de login+senha no mesmo condomínio
+      for (const cand of toInsert) {
+        const dup = state.moradores.find(m =>
+          m.condominio_id === condoId &&
+          normalizeText(m.nome) === normalizeText(cand.nome) &&
+          getLast4Digits(m.telefone) === getLast4Digits(cand.telefone)
+        );
+        if (dup) {
+          return showToast(`⚠️ Já existe um acesso com Login "${cand.nome}" e Senha "${getLast4Digits(cand.telefone)}".`);
+        }
+      }
+
+      state.moradores.push(...toInsert);
+      saveLocalState();
+      if (isCloudActive && supabaseClient && condoId !== DEMO_CONDO_ID) {
+        await supabaseClient.from('moradores').insert(toInsert);
+      }
+
       e.target.reset();
+      toggleSecondResidentFields(false);
       renderSindicoView();
-      showToast(`🏠 Morador ${novo.nome} cadastrado!`);
+      const resumo = toInsert.map(r => `${r.nome} (Senha: ${getLast4Digits(r.telefone)})`).join(' & ');
+      showToast(`🏠 Salvo em ${quadra} • ${numero}: ${resumo}`);
     }
 
-    async function simulateBatchResidentImport() {
-      const lote = [
-        { id: genUUID(), condominio_id: currentSession.condoId, nome: "Marcos Vinícius Lima", quadra: "Quadra C", numero: "Casa 03", telefone: "5582996554433" },
-        { id: genUUID(), condominio_id: currentSession.condoId, nome: "Patrícia Albuquerque", quadra: "Quadra C", numero: "Casa 14", telefone: "5582996112299" }
+    // ---------------------------------------------------------------------
+    // IMPORTAÇÃO REAL DE PLANILHA (.XLSX, .XLS, .CSV) COM LIMITE DE 2/CASA
+    // ---------------------------------------------------------------------
+    function openImportResidentsModal() {
+      pendingImportBatch = [];
+      document.getElementById('residents-file-input').value = "";
+      document.getElementById('import-preview-container').classList.add('hidden');
+      document.getElementById('import-residents-modal').classList.remove('hidden');
+    }
+
+    function closeImportResidentsModal() {
+      document.getElementById('import-residents-modal').classList.add('hidden');
+    }
+
+    function downloadResidentsTemplateCSV() {
+      const sampleRows = [
+        ["Quadra", "Casa", "Nome", "WhatsApp"],
+        ["Quadra A", "Casa 10", "Carlos Eduardo Silva", "5582999887766"],
+        ["Quadra A", "Casa 10", "Fernanda Silva", "5582999113355"],
+        ["Quadra B", "Casa 04", "Marcos Vinícius Lima", "5582996554433"],
+        ["Quadra C", "Casa 14", "Patrícia Albuquerque", "5582996112299"]
       ];
-      state.moradores.push(...lote);
-      saveLocalState();
-      if (isCloudActive && supabaseClient && currentSession.condoId !== DEMO_CONDO_ID) {
-        await supabaseClient.from('moradores').insert(lote);
+      const csv = sampleRows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "modelo_moradores_nexus.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function parseCsvFallback(text) {
+      const clean = String(text || "").replace(/^\uFEFF/, "").trim();
+      if (!clean) return [];
+      const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length === 0) return [];
+      const first = lines[0];
+      const sep = first.includes(";") ? ";" : (first.includes("\t") ? "\t" : ",");
+
+      return lines.map(line => {
+        const cols = [];
+        let cur = "", inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+            else { inQuotes = !inQuotes; }
+          } else if (ch === sep && !inQuotes) {
+            cols.push(cur.trim());
+            cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+        cols.push(cur.trim());
+        return cols;
+      });
+    }
+
+    function extractCandidatesFromMatrix(rowsMatrix) {
+      if (!rowsMatrix || rowsMatrix.length === 0) return [];
+
+      const headerRow = rowsMatrix[0].map(c => normalizeText(c));
+      const headerKeywords = ["quadra", "bloco", "torre", "casa", "numero", "unidade", "apto", "apartamento", "nome", "morador", "whatsapp", "telefone", "celular", "zap"];
+      const hasHeader = headerRow.some(cell => headerKeywords.some(kw => cell.includes(kw)));
+
+      let idxQuadra = -1, idxNumero = -1, idxNome1 = -1, idxTel1 = -1, idxNome2 = -1, idxTel2 = -1;
+
+      if (hasHeader) {
+        headerRow.forEach((h, i) => {
+          if (idxQuadra === -1 && (h.includes("quadra") || h.includes("bloco") || h.includes("torre") || h.includes("setor") || h.includes("rua"))) idxQuadra = i;
+          else if (idxNumero === -1 && (h.includes("casa") || h.includes("numero") || h.includes("unidade") || h.includes("apto") || h.includes("apartamento") || h.includes("lote"))) idxNumero = i;
+          else if (h.includes("2") && (h.includes("nome") || h.includes("morador") || h.includes("conjuge") || h.includes("titular"))) idxNome2 = i;
+          else if (h.includes("2") && (h.includes("whatsapp") || h.includes("telefone") || h.includes("celular") || h.includes("zap") || h.includes("contato") || h.includes("fone"))) idxTel2 = i;
+          else if (idxNome1 === -1 && (h.includes("nome") || h.includes("morador") || h.includes("titular"))) idxNome1 = i;
+          else if (idxTel1 === -1 && (h.includes("whatsapp") || h.includes("telefone") || h.includes("celular") || h.includes("zap") || h.includes("contato") || h.includes("fone") || h.includes("tel"))) idxTel1 = i;
+        });
+      } else {
+        // Sem linha de cabeçalho: detecta pela quantidade de colunas
+        if (rowsMatrix[0].length >= 4) {
+          idxQuadra = 0; idxNumero = 1; idxNome1 = 2; idxTel1 = 3;
+          if (rowsMatrix[0].length >= 6) { idxNome2 = 4; idxTel2 = 5; }
+        } else if (rowsMatrix[0].length === 3) {
+          idxNumero = 0; idxNome1 = 1; idxTel1 = 2;
+        }
       }
+
+      const startRow = hasHeader ? 1 : 0;
+      const rawEntries = [];
+
+      for (let r = startRow; r < rowsMatrix.length; r++) {
+        const row = rowsMatrix[r];
+        if (!row || row.every(c => String(c || "").trim() === "")) continue;
+
+        let quadra = idxQuadra >= 0 ? String(row[idxQuadra] || "").trim() : "";
+        let numero = idxNumero >= 0 ? String(row[idxNumero] || "").trim() : "";
+
+        // Se a planilha tiver apenas coluna "Unidade" ex: "Quadra A - Casa 10"
+        if (!quadra && numero && numero.includes("-")) {
+          const parts = numero.split("-");
+          quadra = parts[0].trim();
+          numero = parts.slice(1).join("-").trim();
+        }
+        if (!quadra) quadra = "Bloco Único";
+
+        const nome1 = idxNome1 >= 0 ? String(row[idxNome1] || "").trim() : "";
+        const tel1 = idxTel1 >= 0 ? String(row[idxTel1] || "").trim() : "";
+
+        if (nome1 || tel1) {
+          rawEntries.push({ quadra, numero, nome: nome1, telefone: tel1 });
+        }
+
+        if (idxNome2 >= 0 && idxTel2 >= 0) {
+          const nome2 = String(row[idxNome2] || "").trim();
+          const tel2 = String(row[idxTel2] || "").trim();
+          if (nome2 || tel2) {
+            rawEntries.push({ quadra, numero, nome: nome2, telefone: tel2 });
+          }
+        }
+      }
+
+      return rawEntries;
+    }
+
+    function buildImportPreview(rawEntries) {
+      const condoId = currentSession.condoId;
+      const unitCounts = new Map();
+      const unitLabels = new Map();
+      const existingLoginKeys = new Set();
+      const existingUnitPhones = new Set();
+
+      // Carrega ocupação atual das casas no condomínio
+      state.moradores
+        .filter(m => m.condominio_id === condoId)
+        .forEach(m => {
+          const uKey = getUnitKey(condoId, m.quadra, m.numero);
+          unitCounts.set(uKey, (unitCounts.get(uKey) || 0) + 1);
+          if (!unitLabels.has(uKey)) unitLabels.set(uKey, { quadra: m.quadra, numero: m.numero });
+          existingLoginKeys.add(`${normalizeText(m.nome)}::${getLast4Digits(m.telefone)}`);
+          existingUnitPhones.add(`${uKey}::${normalizePhoneDigits(m.telefone)}`);
+        });
+
+      const evaluated = [];
+
+      for (const item of rawEntries) {
+        const cleanPhone = normalizePhoneDigits(item.telefone);
+        const last4 = getLast4Digits(cleanPhone);
+        const uKey = getUnitKey(condoId, item.quadra, item.numero);
+        const canonical = unitLabels.get(uKey) || { quadra: item.quadra, numero: item.numero };
+        if (!unitLabels.has(uKey)) unitLabels.set(uKey, canonical);
+
+        const loginKey = `${normalizeText(item.nome)}::${last4}`;
+        const unitPhoneKey = `${uKey}::${cleanPhone}`;
+        const currentCount = unitCounts.get(uKey) || 0;
+
+        if (!item.numero || !item.nome) {
+          evaluated.push({ ...canonical, nome: item.nome || "-", telefone: cleanPhone || "-", senha: last4 || "-", valid: false, reason: "Dados incompletos" });
+        } else if (last4.length < 4) {
+          evaluated.push({ ...canonical, nome: item.nome, telefone: item.telefone || "-", senha: "-", valid: false, reason: "WhatsApp sem 4 dígitos" });
+        } else if (existingLoginKeys.has(loginKey) || existingUnitPhones.has(unitPhoneKey)) {
+          evaluated.push({ ...canonical, nome: item.nome, telefone: cleanPhone, senha: last4, valid: false, reason: "Já cadastrado" });
+        } else if (currentCount >= MAX_NUMBERS_PER_UNIT) {
+          evaluated.push({ ...canonical, nome: item.nome, telefone: cleanPhone, senha: last4, valid: false, reason: "Limite de 2 nºs na casa" });
+        } else {
+          const nextSlot = currentCount + 1;
+          unitCounts.set(uKey, nextSlot);
+          existingLoginKeys.add(loginKey);
+          existingUnitPhones.add(unitPhoneKey);
+          evaluated.push({
+            id: genUUID(),
+            condominio_id: condoId,
+            quadra: canonical.quadra,
+            numero: canonical.numero,
+            nome: item.nome,
+            telefone: cleanPhone,
+            senha: last4,
+            slot: `${nextSlot}/${MAX_NUMBERS_PER_UNIT}`,
+            valid: true,
+            reason: `Pronto (${nextSlot}/${MAX_NUMBERS_PER_UNIT} na casa)`
+          });
+        }
+      }
+
+      pendingImportBatch = evaluated.filter(x => x.valid);
+
+      const validCount = pendingImportBatch.length;
+      const skippedCount = evaluated.length - validCount;
+
+      document.getElementById('import-summary-badges').innerHTML = `
+        <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">✓ ${validCount} acesso(s) prontos para importar</span>
+        ${skippedCount > 0 ? `<span class="px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">⚠️ ${skippedCount} linha(s) ignoradas (duplicadas ou acima de 2 por casa)</span>` : ''}
+      `;
+
+      document.getElementById('import-preview-tbody').innerHTML = evaluated.map(row => `
+        <tr class="${row.valid ? 'hover:bg-slate-900/50' : 'opacity-60 bg-red-950/15'}">
+          <td class="py-2.5 px-3 font-semibold text-white">${row.quadra} • ${row.numero}</td>
+          <td class="py-2.5 px-3 text-cyan-300 font-bold">${row.nome}</td>
+          <td class="py-2.5 px-3 font-mono font-extrabold text-emerald-300">${row.senha}</td>
+          <td class="py-2.5 px-3 font-mono text-slate-400">${row.telefone}</td>
+          <td class="py-2.5 px-3">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${row.valid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+              ${row.valid ? '✓ ' + row.reason : '⚠️ ' + row.reason}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+
+      const btn = document.getElementById('btn-confirm-import');
+      btn.disabled = validCount === 0;
+      btn.textContent = validCount > 0 ? `✅ Confirmar Importação (${validCount})` : 'Nenhum registro novo válido';
+      btn.className = validCount > 0
+        ? "px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-extrabold text-xs shadow-lg"
+        : "px-5 py-2.5 rounded-xl bg-slate-800 text-slate-500 font-bold text-xs cursor-not-allowed";
+
+      document.getElementById('import-preview-container').classList.remove('hidden');
+    }
+
+    function handleSpreadsheetFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      if ((ext === 'xlsx' || ext === 'xls') && window.XLSX) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          try {
+            const wb = XLSX.read(ev.target.result, { type: 'array' });
+            const firstSheet = wb.Sheets[wb.SheetNames[0]];
+            const matrix = XLSX.utils.sheet_to_json(firstSheet, { header: 1, raw: false, defval: "" });
+            const entries = extractCandidatesFromMatrix(matrix);
+            buildImportPreview(entries);
+          } catch (err) {
+            showToast("❌ Erro ao ler arquivo Excel. Verifique o formato da planilha.");
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          let matrix = [];
+          if (window.XLSX && ext !== 'csv' && ext !== 'txt') {
+            const wb = XLSX.read(ev.target.result, { type: 'string' });
+            matrix = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" });
+          } else {
+            matrix = parseCsvFallback(ev.target.result);
+          }
+          const entries = extractCandidatesFromMatrix(matrix);
+          buildImportPreview(entries);
+        };
+        reader.readAsText(file, 'UTF-8');
+      }
+    }
+
+    function loadSampleSpreadsheetPreview() {
+      const sampleMatrix = [
+        ["Quadra", "Casa", "Nome", "WhatsApp"],
+        ["Quadra C", "Casa 03", "Marcos Vinícius Lima", "5582996554433"],
+        ["Quadra C", "Casa 03", "Camila Lima", "5582996887711"],
+        ["Quadra C", "Casa 03", "Terceiro Número Excedente", "5582996009900"],
+        ["Quadra C", "Casa 14", "Patrícia Albuquerque", "5582996112299"]
+      ];
+      const entries = extractCandidatesFromMatrix(sampleMatrix);
+      buildImportPreview(entries);
+    }
+
+    async function confirmResidentsImport() {
+      if (!pendingImportBatch || pendingImportBatch.length === 0) return;
+      const condoId = currentSession.condoId;
+
+      const records = pendingImportBatch.map(item => ({
+        id: item.id,
+        condominio_id: condoId,
+        nome: item.nome,
+        quadra: item.quadra,
+        numero: item.numero,
+        telefone: item.telefone
+      }));
+
+      state.moradores.push(...records);
+      saveLocalState();
+
+      if (isCloudActive && supabaseClient && condoId !== DEMO_CONDO_ID) {
+        await supabaseClient.from('moradores').insert(records);
+      }
+
+      const totalImported = records.length;
+      pendingImportBatch = [];
+      closeImportResidentsModal();
       renderSindicoView();
-      showToast("📂 2 novas unidades importadas em lote!");
+      populateMoradorCondos();
+      showToast(`📂 ${totalImported} acesso(s) importados! Login = Nome | Senha = 4 últimos nºs do WhatsApp.`);
     }
 
     function exportPackagesCSV() {
       const condoId = currentSession.condoId;
       const pkgs = state.encomendas.filter(e => e.condominio_id === condoId);
-      const rows = [["Unidade", "Morador", "Codigo", "Transportadora", "Localizacao", "PIN", "Status", "Recebido_Por", "Data_Entrada"]];
+      const rows = [["Unidade", "Moradores_Vinculados", "Codigo", "Transportadora", "Localizacao", "PIN", "Status", "Recebido_Por", "Data_Entrada"]];
       pkgs.forEach(p => {
-        const m = state.moradores.find(x => x.id === p.morador_id) || { quadra: '', numero: '', nome: '' };
+        const uInfo = getUnitInfoForPackage(p);
+        const names = uInfo.residents.map(r => r.nome).join(" / ");
         rows.push([
-          `${m.quadra} ${m.numero}`, m.nome, p.codigo_rastreio, p.transportadora,
+          `${uInfo.quadra} ${uInfo.numero}`, names, p.codigo_rastreio, p.transportadora,
           p.localizacao, p.pin, p.status, p.recebido_por || "", p.criado_em
         ]);
       });
