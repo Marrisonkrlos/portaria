@@ -607,12 +607,19 @@
                 <p class="text-xs text-slate-400">Toque na casa, bipe ou fotografe o pacote e salve. O PIN é criado sozinho!</p>
               </div>
               <label class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 cursor-pointer select-none">
-                <input id="batch-mode-toggle" type="checkbox" class="w-4 h-4 accent-amber-400" />
+                <input id="batch-mode-toggle" type="checkbox" onchange="if(!this.checked) flushBatchWhatsAppQueue();" class="w-4 h-4 accent-amber-400" />
                 <span class="text-xs font-bold text-amber-300">🚚 Modo Caminhão (Vários pacotes seguidos)</span>
               </label>
             </div>
 
             <form id="form-new-pkg" onsubmit="handleCreatePackage(event)" class="space-y-6">
+              <div id="dup-pkg-banner" class="hidden p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/50 text-xs text-amber-100 flex flex-wrap items-center justify-between gap-2">
+                <span id="dup-pkg-text"></span>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="bypassDuplicateOnce()" class="px-3 py-1.5 rounded-lg elite-btn-primary font-extrabold text-[11px]">Ignorar e salvar</button>
+                  <button type="button" onclick="clearDuplicateBanner()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 text-[11px]">Cancelar</button>
+                </div>
+              </div>
               <!-- PASSO 1: ESCOLHER CASA / UNIDADE -->
               <div class="space-y-3">
                 <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-300">
@@ -631,7 +638,7 @@
                   2º Passo — Código da Etiqueta (Leitor USB, Câmera ou Sem Código)
                 </label>
                 <div class="flex flex-col sm:flex-row gap-2.5">
-                  <input id="pkg-tracking" type="text" required oninput="autoDetectCarrier(this.value)" placeholder="Clique aqui e bipe com o leitor USB ou use os botões..."
+                  <input id="pkg-tracking" type="text" required oninput="autoDetectCarrier(this.value)" onkeydown="if(event.key==='Enter'){autoDetectCarrier(this.value);}" placeholder="Clique aqui e bipe com o leitor USB ou use os botões..."
                     class="flex-1 px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 outline-none text-sm font-mono text-white porteiro-input" />
                   <button type="button" onclick="openCameraScanner()" class="px-4 py-3.5 rounded-xl elite-btn-primary font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 whitespace-nowrap">
                     📷 Escanear Câmera
@@ -2664,6 +2671,8 @@
     }
 
     function setPorteiroTab(tab) {
+      if (tab === 'nova') applyQuickEntryDefaults();
+      if (tab !== 'nova') flushBatchWhatsAppQueue();
       ['fila', 'nova', 'pin', 'moradores'].forEach(t => {
         document.getElementById(`psection-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`ptab-${t}`);
@@ -2811,6 +2820,21 @@
         const details = unitResidents.map(r => `${r.nome} (final ${getLast4Digits(r.telefone)})`).join(' • ');
         banner.textContent = `✓ Casa vinculada: ${m.quadra} • ${m.numero} — ${unitResidents.length} número(s) receberão a informação: ${details}`;
         banner.classList.remove('hidden');
+
+        // Pre-selecao inteligente de transportadora por historico da casa quando campo estiver vazio
+        const trackInp = document.getElementById('pkg-tracking');
+        const carrierSel = document.getElementById('pkg-carrier');
+        if (trackInp && carrierSel && !trackInp.value.trim()) {
+          const memberIds = new Set(unitResidents.map(r => r.id));
+          const historyPkgs = state.encomendas.filter(e => e.condominio_id === m.condominio_id && memberIds.has(e.morador_id));
+          if (historyPkgs.length > 0) {
+            const freq = {};
+            historyPkgs.forEach(p => { freq[p.transportadora] = (freq[p.transportadora] || 0) + 1; });
+            const topCarrier = Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0];
+            if (topCarrier) carrierSel.value = topCarrier;
+          }
+        }
+        setTimeout(() => { if (trackInp) trackInp.focus(); }, 30);
       }
       renderUnitChips();
     }
@@ -2884,21 +2908,75 @@
       document.getElementById('pkg-photo-preview-wrap').classList.add('hidden');
     }
 
+    let allowDuplicateOnce = false;
+    let batchWhatsAppQueue = [];
+
+    function clearDuplicateBanner() {
+      allowDuplicateOnce = false;
+      const b = document.getElementById('dup-pkg-banner');
+      if (b) b.classList.add('hidden');
+    }
+
+    function bypassDuplicateOnce() {
+      allowDuplicateOnce = true;
+      const b = document.getElementById('dup-pkg-banner');
+      if (b) b.classList.add('hidden');
+      const form = document.getElementById('form-new-pkg');
+      if (form) form.requestSubmit();
+    }
+
+    function saveQuickEntryDefaults(category, shelf) {
+      try {
+        localStorage.setItem('mk_last_pkg_defaults', JSON.stringify({ category, shelf }));
+      } catch (e) {}
+    }
+
+    function applyQuickEntryDefaults() {
+      try {
+        const raw = localStorage.getItem('mk_last_pkg_defaults');
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.category && document.getElementById('pkg-category')) document.getElementById('pkg-category').value = d.category;
+        if (d.shelf && document.getElementById('pkg-shelf')) document.getElementById('pkg-shelf').value = d.shelf;
+      } catch (e) {}
+    }
+
+    function flushBatchWhatsAppQueue() {
+      if (!batchWhatsAppQueue.length) return;
+      const queue = [...batchWhatsAppQueue];
+      batchWhatsAppQueue = [];
+      queue.forEach((pkgId, idx) => {
+        setTimeout(() => sendWhatsAppNotice(pkgId), idx * 450);
+      });
+    }
+
     async function handleCreatePackage(e) {
       e.preventDefault();
+      if (currentSession && currentSession.isMirror && mirrorReadOnly) {
+        return showToast('🔒 Modo somente-leitura ativo no espelho.');
+      }
       const moradorId = document.getElementById('selected-morador-id').value;
       if (!moradorId) return showToast("Selecione primeiro a Casa / Unidade no 1º Passo!");
 
       const trackingRaw = document.getElementById('pkg-tracking').value.trim();
-      const dupPkg = state.encomendas.find(e =>
-        e.condominio_id === currentSession.condoId &&
-        e.status === 'pendente' &&
-        normalizeText(e.codigo_rastreio) === normalizeText(trackingRaw)
+      const dupPkg = state.encomendas.find(item =>
+        item.condominio_id === currentSession.condoId &&
+        item.status === 'pendente' &&
+        normalizeText(item.codigo_rastreio) === normalizeText(trackingRaw)
       );
-      if (dupPkg) {
-        const okDup = confirm(`⚠️ Este código de rastreio (${trackingRaw}) já está pendente na portaria (PIN ${dupPkg.pin}). Deseja cadastrar mesmo assim?`);
-        if (!okDup) return;
+      if (dupPkg && !allowDuplicateOnce) {
+        const banner = document.getElementById('dup-pkg-banner');
+        const txt = document.getElementById('dup-pkg-text');
+        if (txt) txt.textContent = `⚠️ Código ${trackingRaw} já está pendente (PIN ${dupPkg.pin}).`;
+        if (banner) banner.classList.remove('hidden');
+        return;
       }
+      allowDuplicateOnce = false;
+      clearDuplicateBanner();
+
+      const categoryVal = document.getElementById('pkg-category').value;
+      const shelfVal = document.getElementById('pkg-shelf').value;
+      saveQuickEntryDefaults(categoryVal, shelfVal);
 
       const pin = String(Math.floor(1000 + Math.random() * 9000));
       const novoPkg = {
@@ -2907,8 +2985,8 @@
         morador_id: moradorId,
         codigo_rastreio: trackingRaw,
         transportadora: document.getElementById('pkg-carrier').value,
-        categoria: document.getElementById('pkg-category').value,
-        localizacao: document.getElementById('pkg-shelf').value,
+        categoria: categoryVal,
+        localizacao: shelfVal,
         pin,
         status: "pendente",
         autorizado_terceiro: "",
@@ -2922,18 +3000,23 @@
       state.encomendas.unshift(novoPkg);
       saveLocalState();
       if (isCloudActive && supabaseClient && currentSession.condoId !== DEMO_CONDO_ID) {
-        await supabaseClient.from('encomendas').insert([novoPkg]);
+        supabaseClient.from('encomendas').insert([novoPkg]).then(() => {}).catch(() => {});
       }
 
       playBeepSound();
-      document.getElementById('pkg-tracking').value = "";
+      const trackInp = document.getElementById('pkg-tracking');
+      trackInp.value = "";
       clearPhotoPreview();
 
       const batchMode = document.getElementById('batch-mode-toggle').checked;
       renderPorteiroAll();
       showToast(`✅ Encomenda salva! PIN gerado: ${pin}`);
 
-      if (!batchMode) {
+      if (batchMode) {
+        batchWhatsAppQueue.push(novoPkg.id);
+        setTimeout(() => trackInp.focus(), 30);
+      } else {
+        flushBatchWhatsAppQueue();
         setPorteiroTab('fila');
         sendWhatsAppNotice(novoPkg.id);
       }
