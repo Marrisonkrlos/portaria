@@ -2,7 +2,7 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>NEXUS PORTARIA — Powered by Mk System</title>
   <link rel="icon" type="image/webp" href="icone-mk.webp" />
 
@@ -142,6 +142,15 @@
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
     ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(212, 175, 55, 0.6); }
+
+    /* Ergonomia mobile (iOS / Android) */
+    button, a, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    #mirror-banner { padding-top: env(safe-area-inset-top); min-height: calc(2.75rem + env(safe-area-inset-top)); }
+    #app-header { top: env(safe-area-inset-top); }
+    @media (max-width: 640px) {
+      input, select, textarea { font-size: 16px !important; }
+      #toast-box { left: 1rem; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); max-width: none; }
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 antialiased selection:bg-amber-500/25 selection:text-amber-100">
@@ -149,19 +158,19 @@
   <!-- ===================================================================== -->
   <!-- BARRA SUPERIOR DE APRESENTAÇÃO COMERCIAL / MODO ESPELHO (SÓ MASTER)   -->
   <!-- ===================================================================== -->
-  <div id="mirror-banner" class="hidden fixed top-0 inset-x-0 z-50 bg-[#0c1017] border-b border-amber-500/35 px-4 py-2 text-xs sm:text-sm shadow-lg">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+  <div id="mirror-banner" class="hidden fixed top-0 inset-x-0 z-50 h-11 bg-[#0c1017]/95 backdrop-blur-md border-b border-amber-500/35 px-3 sm:px-5 text-xs shadow-lg">
+    <div class="max-w-7xl mx-auto h-full flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
       <div class="flex items-center gap-2.5">
         <img src="icone-mk.webp" alt="MK" class="h-6 w-auto" />
-        <span id="mirror-mode-label" class="font-bold text-amber-300">APRESENTAÇÃO MK SYSTEM:</span>
-        <span id="mirror-info" class="text-slate-200 font-medium">Condomínio Modelo</span>
+        <span id="mirror-mode-label" class="font-bold text-amber-300 whitespace-nowrap">APRESENTAÇÃO MK SYSTEM:</span>
+        <span id="mirror-info" class="text-slate-200 font-medium whitespace-nowrap">Condomínio Modelo</span>
       </div>
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button id="mbtn-porteiro" onclick="switchMirrorRole('porteiro')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold transition">👮 Portaria</button>
         <button id="mbtn-sindico" onclick="switchMirrorRole('sindico')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold transition">📊 Síndico</button>
         <button id="mbtn-morador" onclick="switchMirrorRole('morador')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold transition">📱 Morador</button>
         <button id="mbtn-reset-demo" onclick="resetDemoEnvironment(true)" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 font-semibold transition" title="Limpar testes da demonstração">🔄 Resetar Demo</button>
-        <button id="mbtn-readonly" onclick="toggleMirrorReadOnly()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/30 font-semibold transition">🔒 Somente Leitura: OFF</button>
+        <button id="mbtn-readonly" onclick="toggleMirrorReadOnly()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/30 font-semibold transition">🔒 Leitura: OFF</button>
         <button onclick="exitMirrorMode()" class="px-3 py-1 rounded-lg elite-btn-primary font-extrabold transition">← Painel Master</button>
       </div>
     </div>
@@ -355,7 +364,7 @@
   <!-- ===================================================================== -->
   <div id="app-shell" class="hidden min-h-screen flex flex-col transition-colors duration-200">
     <!-- Topbar Principal -->
-    <header id="app-header" class="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
+    <header id="app-header" class="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md transition-[top] duration-150">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <!-- Marca -->
         <div class="flex items-center gap-3 min-w-0">
@@ -526,7 +535,7 @@
       <!-- ================================================================= -->
       <section id="view-porteiro" class="hidden space-y-6">
         <!-- 4 KPIs Operacionais Grandes e Clicáveis -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <button onclick="filterPorteiroCards('pendente')" class="text-left p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-cyan-500/50 transition porteiro-card">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Na Portaria</span>
@@ -2235,7 +2244,7 @@
       mirrorReadOnly = !mirrorReadOnly;
       const btn = document.getElementById('mbtn-readonly');
       if (btn) {
-        btn.textContent = mirrorReadOnly ? "🔒 Somente Leitura: ON" : "🔒 Somente Leitura: OFF";
+        btn.textContent = mirrorReadOnly ? "🔒 Leitura: ON" : "🔒 Leitura: OFF";
         btn.className = mirrorReadOnly
           ? "px-2.5 py-1 rounded-lg bg-amber-500/25 text-amber-200 border border-amber-400 font-extrabold transition"
           : "px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/30 font-semibold transition";
@@ -2253,9 +2262,11 @@
       const resetBtn = document.getElementById('mbtn-reset-demo');
       const modeLabel = document.getElementById('mirror-mode-label');
 
+      const appHeader = document.getElementById('app-header');
       if (sessionObj.isMirror) {
         mirrorBanner.classList.remove('hidden');
         appShell.classList.add('pt-11');
+        if (appHeader) appHeader.style.top = '44px';
         const condo = state.condominios.find(c => c.id === sessionObj.condoId);
         const isDemo = sessionObj.condoId === DEMO_CONDO_ID;
 
@@ -2274,6 +2285,7 @@
       } else {
         mirrorBanner.classList.add('hidden');
         appShell.classList.remove('pt-11');
+        if (appHeader) appHeader.style.top = '0px';
       }
 
       // Carrega do Supabase somente os dados filtrados do condomínio/unidade ativo
@@ -2304,6 +2316,8 @@
       if (isDayTheme) toggleDayNightTheme();
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('mirror-banner').classList.add('hidden');
+      const appHeader = document.getElementById('app-header');
+      if (appHeader) appHeader.style.top = '0px';
       document.getElementById('auth-screen').classList.remove('hidden');
       document.getElementById('login-user').value = "";
       document.getElementById('login-pass').value = "";
@@ -3258,10 +3272,16 @@
     // ---------------------------------------------------------------------
     function initSignatureCanvas() {
       const canvas = document.getElementById('signature-canvas');
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.max(280, Math.round((rect.width || 380) * dpr));
+      const targetH = Math.max(96, Math.round((rect.height || 110) * dpr));
+      canvas.width = targetW;
+      canvas.height = targetH;
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = "#22d3ee";
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = "#d4af37";
+      ctx.lineWidth = 2.6 * dpr;
       ctx.lineCap = "round";
 
       let drawing = false;
@@ -4107,6 +4127,10 @@
       populateMoradorCondos();
       initMkBackgroundCanvas();
       initSupabaseConnection();
+    });
+    window.addEventListener('pagehide', () => {
+      flushBatchWhatsAppQueue();
+      saveLocalState();
     });
   </script>
 </body>
