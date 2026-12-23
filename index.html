@@ -161,6 +161,7 @@
         <button id="mbtn-sindico" onclick="switchMirrorRole('sindico')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold transition">📊 Síndico</button>
         <button id="mbtn-morador" onclick="switchMirrorRole('morador')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold transition">📱 Morador</button>
         <button id="mbtn-reset-demo" onclick="resetDemoEnvironment(true)" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 font-semibold transition" title="Limpar testes da demonstração">🔄 Resetar Demo</button>
+        <button id="mbtn-readonly" onclick="toggleMirrorReadOnly()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/30 font-semibold transition">🔒 Somente Leitura: OFF</button>
         <button onclick="exitMirrorMode()" class="px-3 py-1 rounded-lg elite-btn-primary font-extrabold transition">← Painel Master</button>
       </div>
     </div>
@@ -2221,6 +2222,20 @@
     // ---------------------------------------------------------------------
     // 8. GERENCIAMENTO DE SESSÃO, APRESENTAÇÃO E MODO ESPELHO MASTER
     // ---------------------------------------------------------------------
+
+    let mirrorReadOnly = false;
+    function toggleMirrorReadOnly() {
+      mirrorReadOnly = !mirrorReadOnly;
+      const btn = document.getElementById('mbtn-readonly');
+      if (btn) {
+        btn.textContent = mirrorReadOnly ? "🔒 Somente Leitura: ON" : "🔒 Somente Leitura: OFF";
+        btn.className = mirrorReadOnly
+          ? "px-2.5 py-1 rounded-lg bg-amber-500/25 text-amber-200 border border-amber-400 font-extrabold transition"
+          : "px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/30 font-semibold transition";
+      }
+      showToast(mirrorReadOnly ? "🔒 Espelho em modo somente-leitura." : "🔓 Espelho liberado para ações.");
+    }
+
     async function startSession(sessionObj) {
       currentSession = sessionObj;
       document.getElementById('auth-screen').classList.add('hidden');
@@ -2874,12 +2889,23 @@
       const moradorId = document.getElementById('selected-morador-id').value;
       if (!moradorId) return showToast("Selecione primeiro a Casa / Unidade no 1º Passo!");
 
+      const trackingRaw = document.getElementById('pkg-tracking').value.trim();
+      const dupPkg = state.encomendas.find(e =>
+        e.condominio_id === currentSession.condoId &&
+        e.status === 'pendente' &&
+        normalizeText(e.codigo_rastreio) === normalizeText(trackingRaw)
+      );
+      if (dupPkg) {
+        const okDup = confirm(`⚠️ Este código de rastreio (${trackingRaw}) já está pendente na portaria (PIN ${dupPkg.pin}). Deseja cadastrar mesmo assim?`);
+        if (!okDup) return;
+      }
+
       const pin = String(Math.floor(1000 + Math.random() * 9000));
       const novoPkg = {
         id: genUUID(),
         condominio_id: currentSession.condoId,
         morador_id: moradorId,
-        codigo_rastreio: document.getElementById('pkg-tracking').value.trim(),
+        codigo_rastreio: trackingRaw,
         transportadora: document.getElementById('pkg-carrier').value,
         categoria: document.getElementById('pkg-category').value,
         localizacao: document.getElementById('pkg-shelf').value,
@@ -3038,6 +3064,7 @@
     }
 
     async function confirmPackageCheckout() {
+      if (currentSession && currentSession.isMirror && mirrorReadOnly) return showToast('🔒 Modo somente-leitura ativo no espelho.');
       const pkg = state.encomendas.find(e => e.id === activeCheckoutPkgId);
       if (!pkg) return;
       const typedPin = document.getElementById('checkout-pin-input').value.trim();
@@ -3325,6 +3352,32 @@
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
+
+    async function editResidentInline(residentId) {
+      const r = state.moradores.find(x => x.id === residentId);
+      if (!r) return;
+      const novoNome = prompt("Editar nome do morador (Login):", r.nome);
+      if (novoNome === null) return;
+      const nomeLimpo = novoNome.trim();
+      if (!nomeLimpo) return showToast("⚠️ O nome não pode ficar vazio.");
+
+      const novoTelRaw = prompt("Editar WhatsApp com DDD (4 últimos dígitos = Senha):", r.telefone);
+      if (novoTelRaw === null) return;
+      const telLimpo = normalizePhoneDigits(novoTelRaw);
+      if (getLast4Digits(telLimpo).length < 4) return showToast("⚠️ Informe um WhatsApp válido com pelo menos 4 dígitos.");
+
+      r.nome = nomeLimpo;
+      r.telefone = telLimpo;
+      saveLocalState();
+
+      if (isCloudActive && supabaseClient && r.condominio_id !== DEMO_CONDO_ID) {
+        await supabaseClient.from('moradores').update({ nome: nomeLimpo, telefone: telLimpo }).eq('id', r.id);
+      }
+
+      renderSindicoView();
+      showToast(`✏️ Cadastro atualizado: ${r.nome} (Senha: ${getLast4Digits(r.telefone)})`);
+    }
+
     async function removeResidentFromUnit(residentId) {
       const r = state.moradores.find(x => x.id === residentId);
       if (!r) return;
@@ -3405,6 +3458,10 @@
                     <div class="text-[11px] text-slate-400 font-mono">Senha: <strong class="text-emerald-300">${getLast4Digits(r.telefone)}</strong> • Zap: ${r.telefone}</div>
                   </div>
                   <div class="flex items-center gap-1 flex-shrink-0">
+                    <button type="button" onclick="editResidentInline('${r.id}')" title="Editar Nome ou WhatsApp"
+                      class="px-2 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-[11px] font-bold">
+                      ✏️
+                    </button>
                     <button type="button" onclick="sendResidentCredentialsWhatsApp('${r.id}')" title="Enviar Login e Senha por WhatsApp"
                       class="px-2 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">
                       📲
@@ -3836,13 +3893,15 @@
     function exportPackagesCSV() {
       const condoId = currentSession.condoId;
       const pkgs = state.encomendas.filter(e => e.condominio_id === condoId);
-      const rows = [["Unidade", "Moradores_Vinculados", "Codigo", "Transportadora", "Localizacao", "PIN", "Status", "Recebido_Por", "Data_Entrada"]];
+      const rows = [["Unidade", "Moradores_Vinculados", "Codigo", "Transportadora", "Localizacao", "PIN", "Status", "Recebido_Por", "Data_Entrada", "SLA_Horas"]];
       pkgs.forEach(p => {
         const uInfo = getUnitInfoForPackage(p);
         const names = uInfo.residents.map(r => r.nome).join(" / ");
+        const endMs = p.entregue_em ? new Date(p.entregue_em).getTime() : Date.now();
+        const slaHoras = ((endMs - new Date(p.criado_em).getTime()) / (1000 * 3600)).toFixed(1);
         rows.push([
           `${uInfo.quadra} ${uInfo.numero}`, names, p.codigo_rastreio, p.transportadora,
-          p.localizacao, p.pin, p.status, p.recebido_por || "", p.criado_em
+          p.localizacao, p.pin, p.status, p.recebido_por || "", p.criado_em, slaHoras
         ]);
       });
       const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
