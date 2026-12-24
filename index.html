@@ -1029,7 +1029,6 @@
 
         <!-- Livro Digital de Auditoria -->
         <div class="rounded-3xl neon-card overflow-hidden">
-        <div class="rounded-3xl neon-card overflow-hidden">
           <div class="p-5 border-b border-slate-200/80">
             <h3 class="font-display text-lg font-bold text-slate-900">Livro Digital de Auditoria</h3>
             <p class="text-xs text-slate-500">Registro completo de entradas, saídas, PINs e operadores.</p>
@@ -1049,6 +1048,7 @@
             </table>
           </div>
         </div>
+      </section>
     <footer class="relative z-10 border-t border-slate-200/80 bg-white/70 backdrop-blur-md py-4 px-4 text-center text-xs text-slate-500 safe-bottom">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -2062,7 +2062,15 @@
       }).join('') : `<div class="p-8 text-center text-sm text-slate-500">Nenhum condomínio cliente cadastrado ainda.</div>`;
     }
 
-    function openNewCondoModal() { document.getElementById('new-condo-modal').classList.remove('hidden'); }
+    function openNewCondoModal() {
+      const modal = document.getElementById('new-condo-modal');
+      if (!modal) return showToast("⚠️ Modal de novo condomínio não encontrado.");
+      const form = modal.querySelector('form');
+      if (form) form.reset();
+      document.getElementById('nc-valor').value = "190";
+      document.getElementById('nc-senha').value = "1234";
+      modal.classList.remove('hidden');
+    }
     function closeNewCondoModal() { document.getElementById('new-condo-modal').classList.add('hidden'); }
     async function handleCreateCondo(e) {
       e.preventDefault();
@@ -2097,7 +2105,7 @@
       } else {
         enqueueOfflineOp({ type: 'insert_condominio', payload: novo });
       }
-      state.condominios.push(novo);
+      if (!state.condominios.some(c => c.id === novo.id)) state.condominios.push(novo);
       saveLocalState();
       closeNewCondoModal(); renderMasterView(); populateMoradorCondos();
       showToast(`🏢 ${novo.nome} salvo no Supabase!`);
