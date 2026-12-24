@@ -1135,7 +1135,7 @@
   </div>
 
   <div id="new-condo-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-3xl glass-card p-6 space-y-4">
+    <div class="w-full max-w-lg rounded-3xl glass-card p-6 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="font-display text-lg font-bold text-slate-900">🏢 Novo Condomínio Licenciado</h3>
         <button onclick="closeNewCondoModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700">✕</button>
@@ -1145,29 +1145,39 @@
           <label class="block text-xs text-slate-600 mb-1">Nome do Condomínio</label>
           <input id="nc-nome" type="text" required placeholder="Ex: Residencial Atlântico Sul" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-600 mb-1">Cidade / UF</label>
             <input id="nc-cidade" type="text" required placeholder="Maceió - AL" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900" />
           </div>
           <div>
-            <label class="block text-xs text-slate-600 mb-1">Mensalidade SaaS (R$)</label>
+            <label class="block text-xs text-slate-600 mb-1">Mensalidade (R$)</label>
             <input id="nc-valor" type="number" required value="190" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs text-slate-600 mb-1">Login Portaria</label>
-            <input id="nc-login-port" type="text" required placeholder="portaria.atlantico" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900" />
+            <label class="block text-xs text-slate-600 mb-1">Login do Síndico</label>
+            <input id="nc-login-sind" type="text" required placeholder="sindico.atlantico" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900" />
           </div>
           <div>
-            <label class="block text-xs text-slate-600 mb-1">Login Síndico</label>
-            <input id="nc-login-sind" type="text" required placeholder="sindico.atlantico" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900" />
+            <label class="block text-xs text-slate-600 mb-1">Senha do Síndico</label>
+            <input id="nc-senha-sind" type="text" required value="1234" placeholder="Senha do síndico" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 font-mono" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-600 mb-1">Login do Subsíndico</label>
+            <input id="nc-login-sub" type="text" placeholder="subsindico.atlantico (opcional)" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-600 mb-1">Senha do Subsíndico</label>
+            <input id="nc-senha-sub" type="text" placeholder="Senha do subsíndico" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 font-mono" />
           </div>
         </div>
         <div>
-          <label class="block text-xs text-slate-600 mb-1">Senha Inicial da Equipe</label>
-          <input id="nc-senha" type="text" required value="1234" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 font-mono" />
+          <label class="block text-xs text-slate-600 mb-1">CNPJ <span class="text-slate-400">(opcional)</span></label>
+          <input id="nc-cnpj" type="text" placeholder="00.000.000/0000-00" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 font-mono" />
         </div>
         <button type="submit" class="w-full py-3.5 rounded-xl neon-btn-primary font-extrabold text-sm">
           ATIVAR LICENÇA DO CONDOMÍNIO →
@@ -1740,6 +1750,13 @@
       if (!supabaseClient || !isCloudActive || condo.id === DEMO_CONDO_ID) return false;
       try {
         const { error } = await supabaseClient.from('condominios').upsert([condo], { onConflict: 'id' });
+        if (error && String(error.message || '').toLowerCase().includes('cnpj')) {
+          const fallbackPayload = { ...condo };
+          delete fallbackPayload.cnpj;
+          const retry = await supabaseClient.from('condominios').upsert([fallbackPayload], { onConflict: 'id' });
+          if (retry.error) throw retry.error;
+          return true;
+        }
         if (error) throw error;
         return true;
       } catch (e) {
@@ -2085,22 +2102,45 @@
       const form = modal.querySelector('form');
       if (form) form.reset();
       document.getElementById('nc-valor').value = "190";
-      document.getElementById('nc-senha').value = "1234";
+      document.getElementById('nc-senha-sind').value = "1234";
       modal.classList.remove('hidden');
     }
     function closeNewCondoModal() { document.getElementById('new-condo-modal').classList.add('hidden'); }
     async function handleCreateCondo(e) {
       e.preventDefault();
+      const nomeCondo = document.getElementById('nc-nome').value.trim();
+      const loginSind = document.getElementById('nc-login-sind').value.trim().toLowerCase();
+      const senhaSind = document.getElementById('nc-senha-sind').value.trim();
+      const loginSub = document.getElementById('nc-login-sub').value.trim().toLowerCase();
+      const senhaSub = document.getElementById('nc-senha-sub').value.trim();
+      const cnpj = document.getElementById('nc-cnpj').value.trim();
+      const slugBase = (loginSind.split('.')[1] || nomeCondo.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 12) || 'condo');
       const novo = {
         id: genUUID(),
-        nome: document.getElementById('nc-nome').value.trim(),
+        nome: nomeCondo,
         cidade: document.getElementById('nc-cidade').value.trim(),
         status: "ativo",
         mensalidade: Number(document.getElementById('nc-valor').value || 190),
-        login_porteiro: document.getElementById('nc-login-port').value.trim().toLowerCase(),
-        login_sindico: document.getElementById('nc-login-sind').value.trim().toLowerCase(),
-        senha_equipe: document.getElementById('nc-senha').value.trim()
+        login_porteiro: `portaria.${slugBase}`,
+        login_sindico: loginSind,
+        senha_equipe: senhaSind
       };
+      if (cnpj) novo.cnpj = cnpj;
+      if (loginSub && senhaSub) {
+        const subMember = {
+          id: genUUID(),
+          condominio_id: novo.id,
+          nome: `Subsíndico ${nomeCondo}`,
+          login: loginSub,
+          senha: senhaSub,
+          cargo: "subsindico"
+        };
+        condoTeamMembers.push(subMember);
+        saveTeamMembersLocal();
+        if (supabaseClient && isCloudActive) {
+          try { await supabaseClient.from('equipe_condominios').upsert([subMember], { onConflict: 'id' }); } catch (err) {}
+        }
+      }
       const synced = await persistCondoInsert(novo);
       if (!synced) {
         if (!state.condominios.some(c => c.id === novo.id)) state.condominios.push(novo);
