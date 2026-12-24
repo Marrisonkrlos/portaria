@@ -887,6 +887,9 @@
             <button onclick="openImportResidentsModal()" class="px-4 py-2.5 rounded-xl neon-btn-primary font-extrabold text-xs sm:text-sm flex items-center gap-1.5">
               📂 Importar Planilha
             </button>
+            <button onclick="openDispatchQueueModal()" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 border border-emerald-500/35 font-extrabold text-xs sm:text-sm flex items-center gap-1.5">
+              📲 Fila de Envios
+            </button>
             <button onclick="exportPackagesCSV()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-500/35 font-extrabold text-xs sm:text-sm shadow-sm">
               📥 Exportar Relatório CSV
             </button>
@@ -1273,6 +1276,42 @@
     </div>
   </div>
 
+
+  <div id="dispatch-queue-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="w-full max-w-4xl rounded-3xl glass-card p-6 space-y-4 max-h-[92vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700">Controle Pós-Importação</span>
+          <h3 class="font-display text-xl font-bold text-slate-900 mt-0.5">📲 Fila Assistida de Credenciais (WhatsApp)</h3>
+          <p class="text-xs text-slate-600 mt-1">Acompanhe quem já recebeu login e senha, copie a mensagem ou abra o próximo contato sem se perder.</p>
+        </div>
+        <button type="button" onclick="closeDispatchQueueModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex-shrink-0">✕</button>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-slate-200">
+        <div id="dispatch-queue-stats" class="text-xs font-bold text-slate-800">0 pendentes • 0 enviados</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openNextDispatchItem()" class="px-4 py-2 rounded-xl neon-btn-primary font-extrabold text-xs">▶ Enviar Próximo</button>
+          <button type="button" onclick="exportDispatchQueueCSV()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs">📥 Exportar Fila CSV</button>
+          <button type="button" onclick="clearSentDispatchItems()" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 border border-emerald-500/30 font-bold text-xs">Limpar Enviados</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto rounded-2xl border border-slate-200 bg-white">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] sticky top-0">
+            <tr>
+              <th class="py-2.5 px-3">Unidade</th>
+              <th class="py-2.5 px-3">Morador / Login</th>
+              <th class="py-2.5 px-3">Senha</th>
+              <th class="py-2.5 px-3">Status</th>
+              <th class="py-2.5 px-3 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="dispatch-queue-tbody" class="divide-y divide-slate-200/70"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <div id="qr-checkout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
     <div class="w-full max-w-md rounded-3xl glass-card border border-emerald-500/40 p-5 space-y-4">
       <div class="flex items-center justify-between">
@@ -1525,6 +1564,13 @@
     let allowDuplicateOnce = false;
     let batchWhatsAppQueue = [];
     let pendingImportBatch = [];
+    const DISPATCH_QUEUE_KEY = "mk_system_dispatch_queue_v1";
+    function loadDispatchQueue() {
+      try { return JSON.parse(localStorage.getItem(DISPATCH_QUEUE_KEY) || "[]"); } catch (e) { return []; }
+    }
+    function saveDispatchQueue(q) {
+      try { localStorage.setItem(DISPATCH_QUEUE_KEY, JSON.stringify(q)); } catch (e) {}
+    }
     let sindicoCharts = { daily: null, status: null, carrier: null };
 
     function loadTeamMembersLocal() {
@@ -2868,8 +2914,129 @@
           return;
         }
       }
-      closeImportResidentsModal(); renderSindicoView(); showToast(`📂 ${recs.length} moradores importados!`);
+      enqueueResidentCredentialsDispatch(currentSession.condoId, recs);
+      closeImportResidentsModal(); renderSindicoView();
+      showToast(`📂 ${recs.length} moradores importados! Fila de envios pronta.`);
+      openDispatchQueueModal();
     }
+    function buildResidentCredentialMessage(item, condoName) {
+      return `Olá, *${item.nome}*! Seu acesso ao *${condoName || 'Condomínio'}* (${item.quadra} - ${item.numero}) foi liberado:\n• Login: *${item.nome}*\n• Senha: *${item.senha}*`;
+    }
+    function enqueueResidentCredentialsDispatch(condoId, records) {
+      const condo = state.condominios.find(c => c.id === condoId);
+      const existing = loadDispatchQueue();
+      const map = new Map(existing.map(x => [x.id, x]));
+      for (const r of records) {
+        const senha = getLast4Digits(r.telefone);
+        const item = {
+          id: r.id,
+          condominio_id: condoId,
+          condo_nome: condo?.nome || 'Condomínio',
+          quadra: r.quadra,
+          numero: r.numero,
+          nome: r.nome,
+          telefone: normalizePhoneDigits(r.telefone),
+          senha,
+          status: 'pendente',
+          enviado_em: null
+        };
+        if (!map.has(item.id)) map.set(item.id, item);
+      }
+      saveDispatchQueue(Array.from(map.values()));
+    }
+    function openDispatchQueueModal() {
+      renderDispatchQueueModal();
+      document.getElementById('dispatch-queue-modal').classList.remove('hidden');
+    }
+    function closeDispatchQueueModal() {
+      document.getElementById('dispatch-queue-modal').classList.add('hidden');
+    }
+    function renderDispatchQueueModal() {
+      const condoId = currentSession?.condoId;
+      const list = loadDispatchQueue().filter(x => !condoId || x.condominio_id === condoId);
+      const sent = list.filter(x => x.status === 'enviado').length;
+      const pending = list.length - sent;
+      const statsEl = document.getElementById('dispatch-queue-stats');
+      if (statsEl) statsEl.textContent = `${pending} pendente(s) • ${sent} enviado(s)`;
+      const tbody = document.getElementById('dispatch-queue-tbody');
+      if (!tbody) return;
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 px-4 text-center text-slate-500">Nenhum morador na fila de disparo. Importe uma planilha para gerar a fila.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(item => `
+        <tr class="hover:bg-cyan-500/5">
+          <td class="py-2.5 px-3 font-semibold">${item.quadra} • ${item.numero}</td>
+          <td class="py-2.5 px-3"><div class="font-bold text-slate-900">${item.nome}</div><div class="text-[11px] font-mono text-slate-500">${item.telefone}</div></td>
+          <td class="py-2.5 px-3 font-mono font-bold text-emerald-700">${item.senha}</td>
+          <td class="py-2.5 px-3">${item.status === 'enviado' ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 font-bold">✓ Enviado</span>` : `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 font-bold">Pendente</span>`}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1.5">
+            <button type="button" onclick="copyDispatchMessage('${item.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]">Copiar</button>
+            <button type="button" onclick="openDispatchWhatsApp('${item.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 font-bold text-[11px]">WhatsApp</button>
+            <button type="button" onclick="toggleDispatchSent('${item.id}')" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 font-bold text-[11px]">${item.status === 'enviado' ? 'Reabrir' : 'Marcar Enviado'}</button>
+          </td>
+        </tr>`).join('');
+    }
+    function copyDispatchMessage(id) {
+      const q = loadDispatchQueue();
+      const item = q.find(x => x.id === id);
+      if (!item) return;
+      const msg = buildResidentCredentialMessage(item, item.condo_nome);
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(msg).catch(() => {});
+      showToast(`📋 Mensagem de ${item.nome} copiada!`);
+    }
+    function openDispatchWhatsApp(id) {
+      const q = loadDispatchQueue();
+      const item = q.find(x => x.id === id);
+      if (!item) return;
+      const msg = buildResidentCredentialMessage(item, item.condo_nome);
+      window.open(`https://wa.me/${item.telefone}?text=${encodeURIComponent(msg)}`, '_blank');
+      item.status = 'enviado';
+      item.enviado_em = new Date().toISOString();
+      saveDispatchQueue(q);
+      renderDispatchQueueModal();
+    }
+    function toggleDispatchSent(id) {
+      const q = loadDispatchQueue();
+      const item = q.find(x => x.id === id);
+      if (!item) return;
+      item.status = item.status === 'enviado' ? 'pendente' : 'enviado';
+      item.enviado_em = item.status === 'enviado' ? new Date().toISOString() : null;
+      saveDispatchQueue(q);
+      renderDispatchQueueModal();
+    }
+    function openNextDispatchItem() {
+      const condoId = currentSession?.condoId;
+      const next = loadDispatchQueue().find(x => (!condoId || x.condominio_id === condoId) && x.status !== 'enviado');
+      if (!next) return showToast("✅ Todos os moradores desta fila já foram marcados como enviados!");
+      openDispatchWhatsApp(next.id);
+    }
+    function clearSentDispatchItems() {
+      const condoId = currentSession?.condoId;
+      const rem = loadDispatchQueue().filter(x => (condoId && x.condominio_id !== condoId) || x.status !== 'enviado');
+      saveDispatchQueue(rem);
+      renderDispatchQueueModal();
+      showToast("🧹 Enviados removidos da fila.");
+    }
+    function exportDispatchQueueCSV() {
+      const condoId = currentSession?.condoId;
+      const list = loadDispatchQueue().filter(x => !condoId || x.condominio_id === condoId);
+      const rows = [["Unidade", "Nome_Login", "Senha", "WhatsApp", "Status", "Mensagem_Pronta"], ...list.map(item => [
+        `${item.quadra} ${item.numero}`,
+        item.nome,
+        item.senha,
+        item.telefone,
+        item.status,
+        buildResidentCredentialMessage(item, item.condo_nome).replace(/
+/g, " ")
+      ])];
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["﻿" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("
+")], { type: "text/csv;charset=utf-8;" }));
+      a.download = "fila_credenciais_moradores.csv";
+      a.click();
+    }
+
     function exportPackagesCSV() {
       const pkgs = state.encomendas.filter(e => e.condominio_id === currentSession.condoId);
       const rows = [["Unidade", "Codigo", "Transportadora", "PIN", "Status", "Recebido_Por"], ...pkgs.map(p => { const u = getUnitInfoForPackage(p); return [`${u.quadra} ${u.numero}`, p.codigo_rastreio, p.transportadora, p.pin, p.status, p.recebido_por || ""]; })];
