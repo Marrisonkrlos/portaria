@@ -955,6 +955,7 @@
                   <th class="py-3 px-4">Casa / Números Vinculados</th>
                   <th class="py-3 px-4">Rastreio / Origem</th>
                   <th class="py-3 px-4">PIN</th>
+                  <th class="py-3 px-4">Equipe (Entrada / Baixa)</th>
                   <th class="py-3 px-4">Status / Retirada</th>
                 </tr>
               </thead>
@@ -1351,6 +1352,39 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL MASTER: EQUIPE DO CONDOMÍNIO (MÚLTIPLOS PORTEIROS / SÍNDICOS)   -->
+  <!-- ===================================================================== -->
+  <div id="condo-team-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-2xl rounded-3xl bg-slate-900 border border-amber-500/35 p-6 space-y-4 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Controle Individual por Operador</span>
+          <h3 id="ctm-title" class="font-display text-lg font-bold text-white mt-0.5">👥 Equipe do Condomínio</h3>
+        </div>
+        <button type="button" onclick="closeCondoTeamModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white">✕</button>
+      </div>
+
+      <form id="form-add-team-member" onsubmit="handleAddCondoTeamMember(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800">
+        <input type="hidden" id="ctm-condo-id" />
+        <input id="ctm-nome" type="text" required placeholder="Nome (ex: João Silva)" class="px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white" />
+        <input id="ctm-login" type="text" required placeholder="Login (ex: porteiro.joao)" class="px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white" />
+        <input id="ctm-senha" type="text" required placeholder="Senha" class="px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white font-mono" />
+        <div class="flex gap-1.5">
+          <select id="ctm-cargo" class="flex-1 px-2.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white">
+            <option value="porteiro">Porteiro</option>
+            <option value="sindico">Síndico</option>
+            <option value="subsindico">Subsíndico</option>
+            <option value="administradora">Admin.</option>
+          </select>
+          <button type="submit" class="px-3 py-2.5 rounded-xl elite-btn-primary font-extrabold text-xs whitespace-nowrap">+ Add</button>
+        </div>
+      </form>
+
+      <div id="ctm-members-list" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+    </div>
+  </div>
+
   <!-- Toast de Notificação -->
   <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3.5 rounded-2xl bg-slate-900 border border-amber-500/30 text-white text-xs sm:text-sm font-semibold shadow-2xl"></div>
 
@@ -1658,6 +1692,32 @@
     let isDayTheme = false;
     let activeRealtimeChannel = null;
     let masterCloudStats = {};
+    let condoTeamMembers = loadTeamMembersLocal();
+
+    function loadTeamMembersLocal() {
+      try {
+        const raw = localStorage.getItem("mk_system_condo_team_v1");
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
+    }
+
+    function saveTeamMembersLocal() {
+      try {
+        localStorage.setItem("mk_system_condo_team_v1", JSON.stringify(condoTeamMembers));
+      } catch (e) {}
+    }
+
+    function getActiveActorLabel() {
+      if (!currentSession) return "Sistema";
+      if (currentSession.actorName && currentSession.actorRoleLabel) {
+        return `${currentSession.actorName} (${currentSession.actorRoleLabel})`;
+      }
+      if (currentSession.role === "master") return "Master Mk System";
+      if (currentSession.role === "porteiro") return "Portaria Principal";
+      if (currentSession.role === "sindico") return "Síndico";
+      return "Operador";
+    }
 
     function loadLocalState() {
       try {
@@ -2184,6 +2244,29 @@
       const u = uRaw.trim().toLowerCase();
       const p = pRaw.trim();
 
+      for (const tm of condoTeamMembers) {
+        if ((tm.login || "").toLowerCase() === u && tm.senha === p) {
+          const c = state.condominios.find(x => x.id === tm.condominio_id);
+          if (!c || c.id === DEMO_CONDO_ID) continue;
+          if (c.status === 'bloqueado') {
+            errBox.textContent = "Licença temporariamente suspensa. Contate o suporte Mk System.";
+            errBox.classList.remove('hidden');
+            return;
+          }
+          const isSindicoRole = ['sindico', 'subsindico', 'administradora'].includes(tm.cargo);
+          const roleLabelMap = { porteiro: 'Porteiro', sindico: 'Síndico', subsindico: 'Subsíndico', administradora: 'Admin.' };
+          await startSession({
+            role: isSindicoRole ? 'sindico' : 'porteiro',
+            condoId: c.id,
+            moradorId: null,
+            actorName: tm.nome,
+            actorRoleLabel: roleLabelMap[tm.cargo] || tm.cargo,
+            isMirror: false
+          });
+          return;
+        }
+      }
+
       for (const c of state.condominios) {
         if (c.id === DEMO_CONDO_ID) continue; // Demo só abre pelo Painel Master
 
@@ -2193,7 +2276,7 @@
             errBox.classList.remove('hidden');
             return;
           }
-          await startSession({ role: 'porteiro', condoId: c.id, moradorId: null, isMirror: false });
+          await startSession({ role: 'porteiro', condoId: c.id, moradorId: null, actorName: 'Portaria Geral', actorRoleLabel: 'Porteiro', isMirror: false });
           return;
         }
         if ((c.login_sindico || "").toLowerCase() === u && c.senha_equipe === p) {
@@ -2202,7 +2285,7 @@
             errBox.classList.remove('hidden');
             return;
           }
-          await startSession({ role: 'sindico', condoId: c.id, moradorId: null, isMirror: false });
+          await startSession({ role: 'sindico', condoId: c.id, moradorId: null, actorName: 'Síndico Geral', actorRoleLabel: 'Síndico', isMirror: false });
           return;
         }
       }
@@ -2544,6 +2627,9 @@
               </button>
               <button onclick="enterMirrorMode('${c.id}', 'sindico')" class="h-9 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <span>📊</span><span>Síndico</span>
+              </button>
+              <button onclick="openCondoTeamModal('${c.id}')" class="h-9 px-3 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <span>👥</span><span>Equipe</span>
               </button>
               <button onclick="openEditCondoModal('${c.id}')" class="h-9 px-3 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <span>✏️</span><span>Editar</span>
@@ -3070,7 +3156,7 @@
         status: "pendente",
         autorizado_terceiro: "",
         foto_url: currentPhotoDataUrl,
-        porteiro_entrada: "Portaria Principal",
+        porteiro_entrada: getActiveActorLabel(),
         recebido_por: "",
         criado_em: new Date().toISOString(),
         entregue_em: null
@@ -3276,7 +3362,7 @@
       for (const targetPkg of targets) {
         if (targetPkg.foto_url) hadPhoto = true;
         targetPkg.status = "entregue";
-        targetPkg.recebido_por = receiverName;
+        targetPkg.recebido_por = `${receiverName} (por ${getActiveActorLabel()})`;
         targetPkg.entregue_em = deliveredAt;
         targetPkg.assinatura_hash = sigHash;
         targetPkg.foto_url = "";
@@ -3826,9 +3912,13 @@
               <div class="text-xs font-mono text-slate-400">${pkg.codigo_rastreio}</div>
             </td>
             <td class="py-3 px-4 font-mono font-bold text-amber-300">${pkg.pin}</td>
+            <td class="py-3 px-4 text-xs text-slate-300">
+              <div>📥 ${pkg.porteiro_entrada || 'Portaria'}</div>
+              ${pkg.status === 'entregue' ? `<div class="text-emerald-300">📤 Baixa: ${pkg.recebido_por || '-'}</div>` : ''}
+            </td>
             <td class="py-3 px-4">
               ${pkg.status === 'entregue'
-                ? `<span class="text-amber-200 font-bold">Entregue (${pkg.recebido_por})</span>`
+                ? `<span class="text-amber-200 font-bold">Entregue</span>`
                 : `<span class="text-amber-300 font-bold">Na Portaria (${pkg.localizacao})</span>`}
             </td>
           </tr>
@@ -4564,6 +4654,71 @@
 
     // 18. TOAST E INICIALIZAÇÃO GERAL
     // ---------------------------------------------------------------------
+    function openCondoTeamModal(condoId) {
+      if (!requireMasterSession()) return showToast("Acesso negado: exclusivo do Master.");
+      const c = state.condominios.find(x => x.id === condoId);
+      if (!c || c.id === DEMO_CONDO_ID) return;
+      document.getElementById('ctm-condo-id').value = condoId;
+      document.getElementById('ctm-title').textContent = `👥 Equipe • ${c.nome}`;
+      renderCondoTeamMembers(condoId);
+      document.getElementById('condo-team-modal').classList.remove('hidden');
+    }
+
+    function closeCondoTeamModal() {
+      document.getElementById('condo-team-modal').classList.add('hidden');
+    }
+
+    function renderCondoTeamMembers(condoId) {
+      const box = document.getElementById('ctm-members-list');
+      const members = condoTeamMembers.filter(m => m.condominio_id === condoId);
+      if (members.length === 0) {
+        box.innerHTML = `<div class="p-5 rounded-2xl bg-slate-950 border border-slate-800 text-center text-xs text-slate-400">Nenhum membro individual cadastrado ainda. Adicione porteiros, síndico ou subsíndico acima.</div>`;
+        return;
+      }
+      const cargoLabel = { porteiro: 'Porteiro', sindico: 'Síndico', subsindico: 'Subsíndico', administradora: 'Admin.' };
+      box.innerHTML = members.map(m => `
+        <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-white truncate">${m.nome} <span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30">${cargoLabel[m.cargo] || m.cargo}</span></div>
+            <div class="text-xs font-mono text-slate-400">Login: <span class="text-emerald-300">${m.login}</span> • Senha: ${m.senha}</div>
+          </div>
+          <button type="button" onclick="removeCondoTeamMember('${m.id}', '${condoId}')" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 text-xs font-bold">🗑️</button>
+        </div>
+      `).join('');
+    }
+
+    function handleAddCondoTeamMember(e) {
+      e.preventDefault();
+      if (!requireMasterSession()) return showToast("Acesso negado: exclusivo do Master.");
+      const condoId = document.getElementById('ctm-condo-id').value;
+      const nome = document.getElementById('ctm-nome').value.trim();
+      const login = document.getElementById('ctm-login').value.trim();
+      const senha = document.getElementById('ctm-senha').value.trim();
+      const cargo = document.getElementById('ctm-cargo').value;
+      if (!nome || !login || !senha) return;
+
+      condoTeamMembers.push({
+        id: genUUID(),
+        condominio_id: condoId,
+        nome,
+        login,
+        senha,
+        cargo
+      });
+      saveTeamMembersLocal();
+      e.target.reset();
+      document.getElementById('ctm-condo-id').value = condoId;
+      renderCondoTeamMembers(condoId);
+      showToast(`👥 ${nome} adicionado à equipe!`);
+    }
+
+    function removeCondoTeamMember(memberId, condoId) {
+      condoTeamMembers = condoTeamMembers.filter(m => m.id !== memberId);
+      saveTeamMembersLocal();
+      renderCondoTeamMembers(condoId);
+      showToast("Membro removido da equipe.");
+    }
+
     let toastTimer = null;
     function showToast(msg) {
       const box = document.getElementById('toast-box');
