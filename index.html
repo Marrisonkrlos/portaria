@@ -3027,12 +3027,11 @@
         item.senha,
         item.telefone,
         item.status,
-        buildResidentCredentialMessage(item, item.condo_nome).replace(/
-/g, " ")
+        buildResidentCredentialMessage(item, item.condo_nome).replace(/\n/g, " ")
       ])];
+      const csvBody = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob(["﻿" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("
-")], { type: "text/csv;charset=utf-8;" }));
+      a.href = URL.createObjectURL(new Blob([csvBody], { type: "text/csv;charset=utf-8;" }));
       a.download = "fila_credenciais_moradores.csv";
       a.click();
     }
