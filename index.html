@@ -1421,10 +1421,13 @@
     function parseUnitSearchShortcut(rawQuery) {
       const norm = normalizeText(rawQuery);
       if (!norm) return null;
-      // Aceita atalhos como "q a c 2", "qa c02", "quadra a casa 2", "q b 18", "b 12 c 5"
-      const m = norm.match(/^(?:q|quadra)?\s*([a-z])\s*(?:c|casa|apto|ap|n|numero)?\s*0*(\d+)$/);
-      if (!m) return null;
-      return { quadraLetter: m[1], houseNum: String(parseInt(m[2], 10)) };
+      // Prioridade: atalho direto "letra + numero" (ex.: "d3", "d 03", "a12")
+      let m = norm.match(/^([a-z])\s*0*(\d+)$/);
+      if (m) return { quadraLetter: m[1], houseNum: String(parseInt(m[2], 10)) };
+      // Compatibilidade com atalhos antigos ("q a c 2", "qa c02", "quadra a casa 2")
+      m = norm.match(/^(?:q|quadra)?\s*([a-z])\s*(?:c|casa|apto|ap|n|numero)?\s*0*(\d+)$/);
+      if (m) return { quadraLetter: m[1], houseNum: String(parseInt(m[2], 10)) };
+      return null;
     }
 
     function matchesUnitSearchShortcut(quadra, numero, shortcut) {
@@ -1443,11 +1446,11 @@
       const q = normalizeText(rawQuery);
       if (!q) return true;
       const shortcut = parseUnitSearchShortcut(q);
-      if (shortcut && matchesUnitSearchShortcut(quadra, numero, shortcut)) return true;
+      if (shortcut) return matchesUnitSearchShortcut(quadra, numero, shortcut);
       const combined = normalizeText(`${quadra} ${numero} ${extraText || ""}`);
       if (combined.includes(q)) return true;
-      // Tambem suporta busca parcial de atalho ex: "q a" ou "qa"
-      const qOnly = q.match(/^(?:q|quadra)\s*([a-z])$/);
+      // Busca parcial de quadra: "d", "q d", "quadra d"
+      const qOnly = q.match(/^(?:(?:q|quadra)\s*)?([a-z])$/);
       if (qOnly) {
         const qNorm = normalizeText(quadra);
         return qNorm === `quadra ${qOnly[1]}` || qNorm === `q ${qOnly[1]}` || qNorm.endsWith(` ${qOnly[1]}`);
