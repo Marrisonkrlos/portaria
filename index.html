@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>NEXUS PORTARIA — Powered by Mk System</title>
   <link rel="icon" type="image/webp" href="icone-mk.webp" />
+  <!-- PWA Manifest (inline safe fallback for GitHub Pages) -->
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22NEXUS%20PORTARIA%20-%20Mk%20System%22%2C%22short_name%22%3A%22NEXUS%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%2307090d%22%2C%22theme_color%22%3A%22%23d4af37%22%7D" />
+  <meta name="theme-color" content="#d4af37" />
+
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -161,7 +165,7 @@
   <div id="mirror-banner" class="hidden fixed top-0 inset-x-0 z-50 h-11 bg-[#0c1017]/95 backdrop-blur-md border-b border-amber-500/35 px-3 sm:px-5 text-xs shadow-lg">
     <div class="max-w-7xl mx-auto h-full flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
       <div class="flex items-center gap-2.5">
-        <img src="icone-mk.webp" alt="MK" class="h-6 w-auto" />
+        <img src="icone-mk.webp" onerror="this.style.display='none'" alt="MK" class="h-6 w-auto" />
         <span id="mirror-mode-label" class="font-bold text-amber-300 whitespace-nowrap">APRESENTAÇÃO MK SYSTEM:</span>
         <span id="mirror-info" class="text-slate-200 font-medium whitespace-nowrap">Condomínio Modelo</span>
       </div>
@@ -289,7 +293,7 @@
     <!-- ASSINATURA CORPORATIVA MK SYSTEM + ÁREA RESTRITA                    -->
     <!-- =================================================================== -->
     <footer class="relative z-10 w-full max-w-xl mx-auto mt-10 pt-4 pb-2 flex flex-col items-center text-center select-none">
-      <img src="logo-mk.webp" alt="Mk System" class="h-24 sm:h-28 w-auto object-contain mk-logo-glow mb-3" />
+      <img src="logo-mk.webp" onerror="this.style.display='none'" alt="Mk System" class="h-24 sm:h-28 w-auto object-contain mk-logo-glow mb-3" />
 
       <p class="text-xs sm:text-[13px] text-slate-400 font-normal tracking-wide px-2">
         © 2026 Mk System — Tecnologia, Automação &amp; Cloud. Todos os direitos reservados.
@@ -320,7 +324,7 @@
       </button>
 
       <div class="flex flex-col items-center text-center mb-6">
-        <img src="logo-mk.webp" alt="Mk System" class="h-20 w-auto object-contain mk-logo-glow mb-3" />
+        <img src="logo-mk.webp" onerror="this.style.display='none'" alt="Mk System" class="h-20 w-auto object-contain mk-logo-glow mb-3" />
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-red-950/80 text-red-300 border border-red-500/30">
           🔒 Terminal Master • Área Restrita
         </span>
@@ -368,7 +372,7 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <!-- Marca -->
         <div class="flex items-center gap-3 min-w-0">
-          <img src="icone-mk.webp" alt="MK" class="h-9 w-auto flex-shrink-0 mk-logo-glow" />
+          <img src="icone-mk.webp" onerror="this.style.display='none'" alt="MK" class="h-9 w-auto flex-shrink-0 mk-logo-glow" />
           <div class="truncate">
             <div class="flex items-center gap-2">
               <span class="font-display font-bold text-base sm:text-lg tracking-tight" id="header-title">NEXUS PORTARIA</span>
@@ -385,6 +389,9 @@
             <span id="app-cloud-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="app-cloud-label">Sistema Ativo</span>
           </div>
+          <button id="btn-sync-queue" type="button" onclick="flushOfflineSyncQueue(true)" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition" title="Sincronizar pendências locais com o Supabase">
+            <span>⏳</span><span id="sync-queue-count">0 pendentes</span>
+          </button>
 
           <!-- Alternar Modo Claro / Escuro -->
           <button id="btn-theme-toggle" onclick="toggleDayNightTheme()" class="px-3 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 transition flex items-center gap-1.5" title="Alternar Modo Dia / Noite">
@@ -410,7 +417,7 @@
         <!-- Hero Banner Mk System -->
         <div class="rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-[#0e131b] via-[#121822] to-[#17140d] border border-amber-500/25 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            <img src="logo-mk.webp" alt="Mk System" class="h-20 w-auto object-contain mk-logo-glow" />
+            <img src="logo-mk.webp" onerror="this.style.display='none'" alt="Mk System" class="h-20 w-auto object-contain mk-logo-glow" />
             <div>
               <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-cyan-500/15 text-amber-300 border border-amber-500/25 mb-2">
                 👑 Conta Master Blindada • Marrisson Krlos
@@ -941,7 +948,7 @@
     <footer class="border-t border-slate-800/80 py-4 px-4 text-center text-xs text-slate-500">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <img src="icone-mk.webp" alt="MK" class="h-4 w-auto" />
+          <img src="icone-mk.webp" onerror="this.style.display='none'" alt="MK" class="h-4 w-auto" />
           <span>© 2026 <strong>Mk System</strong> — Tecnologia, Automação &amp; Cloud.</span>
         </div>
         <span class="font-mono text-[11px]">NEXUS PORTARIA Multi-Tenant Cloud</span>
@@ -2992,7 +2999,7 @@
       const shelfVal = document.getElementById('pkg-shelf').value;
       saveQuickEntryDefaults(categoryVal, shelfVal);
 
-      const pin = String(Math.floor(1000 + Math.random() * 9000));
+      const pin = generateUniquePinForCondo(currentSession.condoId);
       const novoPkg = {
         id: genUUID(),
         condominio_id: currentSession.condoId,
@@ -3013,9 +3020,7 @@
 
       state.encomendas.unshift(novoPkg);
       saveLocalState();
-      if (isCloudActive && supabaseClient && currentSession.condoId !== DEMO_CONDO_ID) {
-        supabaseClient.from('encomendas').insert([novoPkg]).then(() => {}).catch(() => {});
-      }
+      await persistPackageInsert(novoPkg);
 
       playBeepSound();
       const trackInp = document.getElementById('pkg-tracking');
@@ -3109,7 +3114,11 @@
 
     function verifyPinFromPad() {
       if (pinPadBuffer.length < 4) return showToast("Digite os 4 números do PIN.");
-      const pkg = state.encomendas.find(e => e.condominio_id === currentSession.condoId && e.status === 'pendente' && e.pin === pinPadBuffer);
+      const matches = state.encomendas.filter(e => e.condominio_id === currentSession.condoId && e.status === 'pendente' && e.pin === pinPadBuffer);
+      const pkg = matches[0];
+      if (matches.length > 1) {
+        showToast(`⚠️ PIN duplicado em ${matches.length} pacotes pendentes; exibindo o mais recente.`);
+      }
       if (!pkg) {
         showToast("❌ Nenhum pacote pendente com este PIN.");
         clearPinPad();
@@ -3169,21 +3178,21 @@
         return showToast("❌ PIN incorreto! Confira os 4 dígitos com o morador.");
       }
 
+      const sigCanvas = document.getElementById('signature-canvas');
+      if (!canvasHasSignature(sigCanvas)) {
+        return showToast("⚠️ Colete a assinatura digital na tela antes de confirmar a baixa.");
+      }
+      const sigHash = await computeCanvasSignatureHash(sigCanvas);
+
       const hadPhoto = Boolean(pkg.foto_url);
       pkg.status = "entregue";
       pkg.recebido_por = document.getElementById('checkout-receiver-name').value.trim() || "Morador da Unidade";
       pkg.entregue_em = new Date().toISOString();
+      pkg.assinatura_hash = sigHash;
       pkg.foto_url = ""; // Remove apenas a foto após a baixa, mantendo todo o histórico em texto
 
       saveLocalState();
-      if (isCloudActive && supabaseClient && pkg.condominio_id !== DEMO_CONDO_ID) {
-        await supabaseClient.from('encomendas').update({
-          status: pkg.status,
-          recebido_por: pkg.recebido_por,
-          entregue_em: pkg.entregue_em,
-          foto_url: ""
-        }).eq('id', pkg.id);
-      }
+      await persistPackageCheckout(pkg);
 
       playBeepSound();
       closeCheckoutModal();
@@ -3403,6 +3412,7 @@
     }
 
     async function saveThirdPartyAuth(pkgId) {
+      if (currentSession && currentSession.isMirror && mirrorReadOnly) return showToast('🔒 Modo somente-leitura ativo no espelho.');
       const pkg = state.encomendas.find(e => e.id === pkgId);
       if (!pkg) return;
       pkg.autorizado_terceiro = document.getElementById(`auth-third-${pkgId}`).value.trim();
@@ -3626,6 +3636,7 @@
 
     async function handleAddResident(e) {
       e.preventDefault();
+      if (currentSession && currentSession.isMirror && mirrorReadOnly) return showToast('🔒 Modo somente-leitura ativo no espelho.');
       const condoId = currentSession.condoId;
       let quadra = document.getElementById('new-res-quadra').value.trim();
       let numero = document.getElementById('new-res-numero').value.trim();
@@ -4112,6 +4123,146 @@
     }
 
     // ---------------------------------------------------------------------
+    // ---------------------------------------------------------------------
+    // 17B. FILA OFFLINE, COLISÃO DE PIN, ASSINATURA & SQL DE REFERÊNCIA
+    // ---------------------------------------------------------------------
+    const SYNC_QUEUE_KEY = "mk_system_offline_sync_queue_v1";
+
+    function loadSyncQueue() {
+      try {
+        const raw = localStorage.getItem(SYNC_QUEUE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
+    }
+
+    function saveSyncQueue(queue) {
+      try { localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(queue)); } catch (e) {}
+      updateSyncQueueBadge();
+    }
+
+    function enqueueOfflineOp(op) {
+      const q = loadSyncQueue();
+      q.push({ ...op, queued_at: new Date().toISOString() });
+      saveSyncQueue(q);
+    }
+
+    function updateSyncQueueBadge() {
+      const q = loadSyncQueue();
+      const btn = document.getElementById('btn-sync-queue');
+      const lbl = document.getElementById('sync-queue-count');
+      if (!btn || !lbl) return;
+      if (q.length > 0) {
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
+        lbl.textContent = `${q.length} pendente${q.length > 1 ? 's' : ''}`;
+      } else {
+        btn.classList.add('hidden');
+        btn.classList.remove('inline-flex');
+      }
+    }
+
+    async function flushOfflineSyncQueue(showFeedback = false) {
+      const q = loadSyncQueue();
+      if (!q.length) {
+        if (showFeedback) showToast("✅ Nenhuma pendência offline para sincronizar.");
+        return;
+      }
+      if (!supabaseClient || !isCloudActive) {
+        if (showFeedback) showToast("⚠️ Sem conexão com o Supabase no momento.");
+        return;
+      }
+      const remaining = [];
+      let synced = 0;
+      for (const op of q) {
+        try {
+          if (op.type === 'insert_encomenda') {
+            const { error } = await supabaseClient.from('encomendas').upsert([op.payload], { onConflict: 'id' });
+            if (error) throw error;
+          } else if (op.type === 'checkout_encomenda') {
+            const { error } = await supabaseClient.from('encomendas').update(op.payload).eq('id', op.id);
+            if (error) throw error;
+          }
+          synced++;
+        } catch (e) {
+          remaining.push(op);
+        }
+      }
+      saveSyncQueue(remaining);
+      if (showFeedback || synced > 0) {
+        showToast(remaining.length === 0
+          ? `☁️ ${synced} pendência(s) sincronizadas com sucesso!`
+          : `⚠️ ${synced} sincronizada(s), ${remaining.length} ainda pendente(s).`
+        );
+      }
+    }
+
+    async function persistPackageInsert(pkg) {
+      if (!supabaseClient || !isCloudActive || pkg.condominio_id === DEMO_CONDO_ID) return;
+      try {
+        const { error } = await supabaseClient.from('encomendas').insert([pkg]);
+        if (error) throw error;
+      } catch (err) {
+        enqueueOfflineOp({ type: 'insert_encomenda', payload: { ...pkg, foto_url: "" } });
+        showToast("⚠️ Salvo localmente; falha ao enviar à nuvem. Ficará na fila de sincronização.");
+      }
+    }
+
+    async function persistPackageCheckout(pkg) {
+      const patch = {
+        status: pkg.status,
+        recebido_por: pkg.recebido_por,
+        entregue_em: pkg.entregue_em,
+        foto_url: ""
+      };
+      if (!supabaseClient || !isCloudActive || pkg.condominio_id === DEMO_CONDO_ID) return;
+      try {
+        const { error } = await supabaseClient.from('encomendas').update(patch).eq('id', pkg.id);
+        if (error) throw error;
+      } catch (err) {
+        enqueueOfflineOp({ type: 'checkout_encomenda', id: pkg.id, payload: patch });
+        showToast("⚠️ Baixa salva localmente; será sincronizada quando a nuvem responder.");
+      }
+    }
+
+    function generateUniquePinForCondo(condoId) {
+      const activePins = new Set(
+        state.encomendas
+          .filter(e => e.condominio_id === condoId && e.status === 'pendente')
+          .map(e => String(e.pin))
+      );
+      for (let i = 0; i < 200; i++) {
+        const candidate = String(Math.floor(1000 + Math.random() * 9000));
+        if (!activePins.has(candidate)) return candidate;
+      }
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    function canvasHasSignature(canvas) {
+      if (!canvas) return false;
+      const ctx = canvas.getContext('2d');
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let nonTransparent = 0;
+      for (let i = 3; i < data.length; i += 16) {
+        if (data[i] > 20) {
+          nonTransparent++;
+          if (nonTransparent >= 18) return true;
+        }
+      }
+      return false;
+    }
+
+    async function computeCanvasSignatureHash(canvas) {
+      try {
+        const dataUrl = canvas.toDataURL('image/png');
+        const bytes = new TextEncoder().encode(dataUrl);
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        return Array.from(new Uint8Array(digest)).slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+      } catch (e) {
+        return "sig-ok";
+      }
+    }
+
     // 18. TOAST E INICIALIZAÇÃO GERAL
     // ---------------------------------------------------------------------
     let toastTimer = null;
@@ -4124,9 +4275,14 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      updateSyncQueueBadge();
       populateMoradorCondos();
       initMkBackgroundCanvas();
-      initSupabaseConnection();
+      initSupabaseConnection().then(() => flushOfflineSyncQueue(false));
+    });
+    window.addEventListener('online', () => {
+      updateCloudBadges(true);
+      flushOfflineSyncQueue(true);
     });
     window.addEventListener('pagehide', () => {
       flushBatchWhatsAppQueue();
