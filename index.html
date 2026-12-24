@@ -230,7 +230,6 @@
     #mirror-banner { padding-top: env(safe-area-inset-top); min-height: calc(2.75rem + env(safe-area-inset-top)); }
     #app-header { top: env(safe-area-inset-top); }
     .safe-bottom { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
-    body.is-standalone #pwa-install-card,
     body.is-standalone #pwa-install-header-btn { display: none !important; }
     body.is-standalone #pwa-login-install-footer { display: flex !important; }
     @media (max-width: 640px) {
@@ -1570,6 +1569,18 @@
     function saveTeamMembersLocal() {
       try { localStorage.setItem("mk_system_condo_team_v1", JSON.stringify(condoTeamMembers)); } catch (e) {}
     }
+    async function syncCondoTeamFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const rows = await fetchPaginatedRows(() => supabaseClient.from('equipe_condominios').select('*').order('created_at', { ascending: true }));
+        if (Array.isArray(rows)) {
+          condoTeamMembers = rows;
+          saveTeamMembersLocal();
+        }
+      } catch (e) {
+        // Fallback silencioso para localStorage caso a tabela ainda não exista no Supabase
+      }
+    }
     function getActiveActorLabel() {
       if (!currentSession) return "Sistema";
       if (currentSession.actorName && currentSession.actorRoleLabel) return `${currentSession.actorName} (${currentSession.actorRoleLabel})`;
@@ -1614,6 +1625,7 @@
           saveLocalState();
           populateMoradorCondos();
         }
+        await syncCondoTeamFromSupabase();
       } catch (e) { updateCloudBadges(false); }
     }
     async function loadCondoDataFromSupabase(condoId, options = {}) {
@@ -1890,6 +1902,11 @@
           await startSession({ role: 'morador', condoId: matches[0].condominio_id, moradorId: matches[0].id, moradorObj: matches[0], isMirror: false });
           return;
         }
+        if (matches.length > 1) {
+          errBox.textContent = "Mais de uma unidade encontrada com esse nome e final de telefone. Use o Acesso do Morador e escolha o condomínio.";
+          errBox.classList.remove('hidden');
+          return;
+        }
       }
       errBox.textContent = "Usuário ou senha inválidos.";
       errBox.classList.remove('hidden');
@@ -2084,27 +2101,16 @@
         login_sindico: document.getElementById('nc-login-sind').value.trim().toLowerCase(),
         senha_equipe: document.getElementById('nc-senha').value.trim()
       };
-      if (supabaseClient) {
-        const { data, error } = await supabaseClient
-          .from('condominios')
-          .insert([novo])
-          .select()
-          .single();
-        if (error) {
-          console.error('Erro ao salvar condomínio no Supabase:', error);
-          enqueueOfflineOp({ type: 'insert_condominio', payload: novo });
-          state.condominios.push(novo);
-          saveLocalState();
-          closeNewCondoModal(); renderMasterView(); populateMoradorCondos();
-          showToast(`⚠️ Falha na nuvem (${error.message}). Salvo na fila offline.`);
-          return;
-        }
-        if (data) Object.assign(novo, data);
-        isCloudActive = true;
-        updateCloudBadges(true);
-      } else {
-        enqueueOfflineOp({ type: 'insert_condominio', payload: novo });
+      const synced = await persistCondoInsert(novo);
+      if (!synced) {
+        if (!state.condominios.some(c => c.id === novo.id)) state.condominios.push(novo);
+        saveLocalState();
+        closeNewCondoModal(); renderMasterView(); populateMoradorCondos();
+        showToast(`⚠️ Sem conexão com a nuvem. ${novo.nome} salvo na fila offline.`);
+        return;
       }
+      isCloudActive = true;
+      updateCloudBadges(true);
       if (!state.condominios.some(c => c.id === novo.id)) state.condominios.push(novo);
       saveLocalState();
       closeNewCondoModal(); renderMasterView(); populateMoradorCondos();
@@ -2790,22 +2796,41 @@
     function extractCandidatesFromMatrix(matrix) {
       if (!matrix?.length) return [];
       const h = matrix[0].map(normalizeText);
-      const hasH = h.some(c => ["quadra", "casa", "nome", "whatsapp", "telefone"].some(k => c.includes(k)));
+      const findCol = (keys, fallback) => {
+        const idx = h.findIndex(col => keys.some(k => col.includes(k)));
+        return idx >= 0 ? idx : fallback;
+      };
+      const hasH = h.some(c => ["quadra", "bloco", "torre", "casa", "apto", "unidade", "nome", "morador", "whatsapp", "telefone", "celular", "fone"].some(k => c.includes(k)));
+      const qIdx = hasH ? findCol(["quadra", "bloco", "torre", "setor"], 0) : 0;
+      const nIdx = hasH ? findCol(["casa", "apto", "unidade", "numero", "ap"], 1) : 1;
+      const mIdx = hasH ? findCol(["nome", "morador", "titular"], 2) : 2;
+      const tIdx = hasH ? findCol(["whatsapp", "telefone", "celular", "fone", "zap"], 3) : 3;
       const out = [];
       for (let i = hasH ? 1 : 0; i < matrix.length; i++) {
         const r = matrix[i]; if (!r?.length) continue;
-        out.push({ quadra: String(r[0] || "Bloco Único").trim(), numero: String(r[1] || "").trim(), nome: String(r[2] || "").trim(), telefone: String(r[3] || "").trim() });
+        const quadra = String(r[qIdx] ?? "Bloco Único").trim() || "Bloco Único";
+        const numero = String(r[nIdx] ?? "").trim();
+        const nome = String(r[mIdx] ?? "").trim();
+        const telefone = String(r[tIdx] ?? "").trim();
+        if (!quadra && !numero && !nome && !telefone) continue;
+        out.push({ quadra, numero, nome, telefone });
       }
       return out;
     }
     function buildImportPreview(raw) {
-      const condoId = currentSession.condoId, counts = new Map();
-      state.moradores.filter(m => m.condominio_id === condoId).forEach(m => { const k = getUnitKey(condoId, m.quadra, m.numero); counts.set(k, (counts.get(k) || 0) + 1); });
+      const condoId = currentSession.condoId, counts = new Map(), seenKeys = new Set();
+      state.moradores.filter(m => m.condominio_id === condoId).forEach(m => {
+        const k = getUnitKey(condoId, m.quadra, m.numero);
+        counts.set(k, (counts.get(k) || 0) + 1);
+        seenKeys.add(`${k}::${normalizeText(m.nome)}::${normalizePhoneDigits(m.telefone)}`);
+      });
       const evals = raw.map(item => {
         const tel = normalizePhoneDigits(item.telefone), senha = getLast4Digits(tel), k = getUnitKey(condoId, item.quadra, item.numero), c = counts.get(k) || 0;
-        const valid = Boolean(item.numero && item.nome && senha.length === 4 && c < MAX_NUMBERS_PER_UNIT);
-        if (valid) counts.set(k, c + 1);
-        return { id: genUUID(), condominio_id: condoId, quadra: item.quadra, numero: item.numero, nome: item.nome, telefone: tel, senha, valid, reason: valid ? `Pronto (${c + 1}/2)` : "Inválido/Limite" };
+        const dupKey = `${k}::${normalizeText(item.nome)}::${tel}`;
+        const isDup = seenKeys.has(dupKey);
+        const valid = Boolean(item.numero && item.nome && senha.length === 4 && c < MAX_NUMBERS_PER_UNIT && !isDup);
+        if (valid) { counts.set(k, c + 1); seenKeys.add(dupKey); }
+        return { id: genUUID(), condominio_id: condoId, quadra: item.quadra, numero: item.numero, nome: item.nome, telefone: tel, senha, valid, reason: isDup ? "Duplicado" : valid ? `Pronto (${c + 1}/2)` : "Inválido/Limite" };
       });
       pendingImportBatch = evals.filter(x => x.valid);
       document.getElementById('import-summary-badges').innerHTML = `<span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 font-bold">✓ ${pendingImportBatch.length} prontos</span>`;
@@ -2832,6 +2857,7 @@
         if (error) {
           console.error('Erro ao importar moradores:', error);
           enqueueOfflineOp({ type: 'insert_moradores', payload: recs });
+          closeImportResidentsModal(); renderSindicoView();
           showToast(`⚠️ Erro no Supabase (${error.message}). Moradores na fila offline.`);
           return;
         }
@@ -2851,13 +2877,39 @@
       const ms = condoTeamMembers.filter(m => m.condominio_id === id);
       document.getElementById('ctm-members-list').innerHTML = ms.length ? ms.map(m => `<div class="p-3 rounded-2xl bg-white border border-slate-200 flex items-center justify-between"><div class="text-xs font-bold">${m.nome} (${m.cargo}) • <span class="font-mono text-cyan-700">${m.login}</span></div><button onclick="removeCondoTeamMember('${m.id}','${id}')" class="px-2 py-1 rounded bg-red-500/15 text-red-700 text-xs font-bold">🗑️</button></div>`).join('') : `<div class="p-4 text-xs text-slate-500 text-center">Nenhum membro cadastrado.</div>`;
     }
-    function handleAddCondoTeamMember(e) {
+    async function handleAddCondoTeamMember(e) {
       e.preventDefault();
       const id = document.getElementById('ctm-condo-id').value;
-      condoTeamMembers.push({ id: genUUID(), condominio_id: id, nome: document.getElementById('ctm-nome').value.trim(), login: document.getElementById('ctm-login').value.trim(), senha: document.getElementById('ctm-senha').value.trim(), cargo: document.getElementById('ctm-cargo').value });
-      saveTeamMembersLocal(); e.target.reset(); document.getElementById('ctm-condo-id').value = id; renderCondoTeamMembers(id);
+      const member = {
+        id: genUUID(),
+        condominio_id: id,
+        nome: document.getElementById('ctm-nome').value.trim(),
+        login: document.getElementById('ctm-login').value.trim().toLowerCase(),
+        senha: document.getElementById('ctm-senha').value.trim(),
+        cargo: document.getElementById('ctm-cargo').value
+      };
+      condoTeamMembers.push(member);
+      saveTeamMembersLocal();
+      if (supabaseClient && isCloudActive) {
+        try {
+          const { error } = await supabaseClient.from('equipe_condominios').upsert([member], { onConflict: 'id' });
+          if (error) console.warn('Equipe offline fallback:', error.message);
+        } catch (err) {}
+      }
+      e.target.reset();
+      document.getElementById('ctm-condo-id').value = id;
+      renderCondoTeamMembers(id);
+      showToast("👥 Membro da equipe salvo!");
     }
-    function removeCondoTeamMember(mId, cId) { condoTeamMembers = condoTeamMembers.filter(m => m.id !== mId); saveTeamMembersLocal(); renderCondoTeamMembers(cId); }
+    async function removeCondoTeamMember(mId, cId) {
+      condoTeamMembers = condoTeamMembers.filter(m => m.id !== mId);
+      saveTeamMembersLocal();
+      if (supabaseClient && isCloudActive) {
+        try { await supabaseClient.from('equipe_condominios').delete().eq('id', mId); } catch (err) {}
+      }
+      renderCondoTeamMembers(cId);
+      showToast("🗑️ Membro removido.");
+    }
 
     // Canvas Arquitetônico de Condomínios, Casas & Sistema
     function drawArchitecturalScene(ctx, w, h, time) {
