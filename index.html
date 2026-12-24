@@ -5,9 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>NEXUS PORTARIA — Powered by Mk System</title>
   <link rel="icon" type="image/webp" href="icone-mk.webp" />
-  <!-- PWA Manifest (inline safe fallback for GitHub Pages) -->
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22NEXUS%20PORTARIA%20-%20Mk%20System%22%2C%22short_name%22%3A%22NEXUS%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f4f7fb%22%2C%22theme_color%22%3A%22%2306b6d4%22%7D" />
+  <!-- PWA Meta Tags (Android / iOS / Standalone App Mode) -->
+  <link id="pwa-manifest-link" rel="manifest" href="" />
+  <link id="pwa-apple-touch-icon" rel="apple-touch-icon" href="icone-mk.webp" />
   <meta name="theme-color" content="#06b6d4" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="NEXUS Portaria" />
+  <meta name="format-detection" content="telephone=no" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -223,6 +229,9 @@
     button, a, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     #mirror-banner { padding-top: env(safe-area-inset-top); min-height: calc(2.75rem + env(safe-area-inset-top)); }
     #app-header { top: env(safe-area-inset-top); }
+    .safe-bottom { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+    body.is-standalone #pwa-install-card,
+    body.is-standalone #pwa-install-header-btn { display: none !important; }
     @media (max-width: 640px) {
       input, select, textarea { font-size: 16px !important; }
       #toast-box { left: 1rem; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); max-width: none; }
@@ -304,6 +313,17 @@
               ENTRAR NO SISTEMA →
             </button>
           </form>
+
+          <!-- Atalho discreto de Modo App (Android/Desktop prompt ou guia iPhone) -->
+          <div id="pwa-install-card" class="hidden mt-4 p-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-extrabold text-cyan-800">📲 Instalar como Aplicativo</div>
+              <div id="pwa-install-desc" class="text-[11px] text-slate-600 truncate">Adicione à tela inicial para abrir em tela cheia.</div>
+            </div>
+            <button type="button" id="pwa-install-btn" onclick="triggerPwaInstall()" class="px-3 py-2 rounded-xl neon-btn-primary text-[11px] font-extrabold whitespace-nowrap shrink-0">
+              Instalar
+            </button>
+          </div>
 
           <div class="mt-6 pt-5 border-t border-slate-200/80 text-center">
             <button type="button" onclick="toggleMoradorAccess(true)"
@@ -447,6 +467,10 @@
           </div>
           <button id="btn-sync-queue" type="button" onclick="flushOfflineSyncQueue(true)" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 border border-amber-500/40 transition" title="Sincronizar pendências locais com o Supabase">
             <span>⏳</span><span id="sync-queue-count">0 pendentes</span>
+          </button>
+
+          <button id="pwa-install-header-btn" type="button" onclick="triggerPwaInstall()" class="hidden sm:inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-800 transition" title="Instalar aplicativo no dispositivo">
+            <span>📲</span><span>App</span>
           </button>
 
           <button id="btn-theme-toggle" onclick="toggleDayNightTheme()" class="px-3 py-2 rounded-xl text-xs font-bold border border-cyan-500/30 bg-white/90 hover:bg-cyan-50 text-slate-800 transition flex items-center gap-1.5 shadow-sm" title="Alternar Tema Claro Neon / Escuro Neon">
@@ -1014,37 +1038,37 @@
 
         <!-- Livro Digital de Auditoria -->
         <div class="rounded-3xl neon-card overflow-hidden">
-          <div class="p-5 border-b border-slate-200/80 flex items-center justify-between">
-            <h3 class="font-display text-lg font-bold text-slate-900">Livro Digital de Auditoria de Encomendas</h3>
-            <span class="text-xs text-slate-500">Rastreabilidade Completa por Casa</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs sm:text-sm">
-              <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
-                <tr>
-                  <th class="py-3 px-4">Casa / Números Vinculados</th>
-                  <th class="py-3 px-4">Rastreio / Origem</th>
-                  <th class="py-3 px-4">PIN</th>
-                  <th class="py-3 px-4">Equipe (Entrada / Baixa)</th>
-                  <th class="py-3 px-4">Status / Retirada</th>
-                </tr>
-              </thead>
-              <tbody id="sindico-audit-tbody" class="divide-y divide-slate-200/70"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="relative z-10 border-t border-slate-200/80 bg-white/70 backdrop-blur-md py-4 px-4 text-center text-xs text-slate-500">
+    <footer class="relative z-10 border-t border-slate-200/80 bg-white/70 backdrop-blur-md py-4 px-4 text-center text-xs text-slate-500 safe-bottom">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <img src="icone-mk.webp" onerror="this.style.display='none'" alt="MK" class="h-4 w-auto" />
           <span>© 2026 <strong>Mk System</strong> — Tecnologia, Automação &amp; Cloud.</span>
         </div>
-        <span class="font-mono text-[11px] text-cyan-700">NEXUS PORTARIA Luminous Neon</span>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="updatePwaAppCache()" class="text-[11px] font-bold text-cyan-700 hover:underline">🔄 Atualizar App</button>
+          <span class="font-mono text-[11px] text-cyan-700">NEXUS PORTARIA Luminous Neon</span>
+        </div>
       </div>
     </footer>
+  </div>
+
+  <!-- Guia iOS / Safari (Adicionar à Tela de Início) -->
+  <div id="ios-install-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl glass-card border border-cyan-500/40 p-6 space-y-4 safe-bottom">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-cyan-700">iPhone &amp; iPad (Safari)</span>
+          <h3 class="font-display text-lg font-bold text-slate-900 mt-0.5">📲 Instalar NEXUS Portaria</h3>
+        </div>
+        <button type="button" onclick="closeIosInstallModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700">✕</button>
+      </div>
+      <ol class="text-xs text-slate-700 space-y-2 list-decimal list-inside leading-relaxed">
+        <li>Toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima) na barra do Safari.</li>
+        <li>Role e toque em <strong>Adicionar à Tela de Início</strong>.</li>
+        <li>Confirme em <strong>Adicionar</strong> para abrir em modo aplicativo (tela cheia).</li>
+      </ol>
+      <button type="button" onclick="closeIosInstallModal()" class="w-full py-3 rounded-xl neon-btn-primary font-extrabold text-xs">Entendi</button>
+    </div>
   </div>
 
   <!-- ===================================================================== -->
@@ -2818,7 +2842,186 @@
       toastTimer = setTimeout(() => box.classList.add('hidden'), 3600);
     }
 
+    // ---------------------------------------------------------------------
+    // MODO APP / PWA DINÂMICO (BLOB MANIFEST + SERVICE WORKER + iOS/ANDROID)
+    // ---------------------------------------------------------------------
+    let deferredPwaPrompt = null;
+    let pwaRegistration = null;
+    let pwaManifestUrl = null;
+    let pwaSwUrl = null;
+
+    function isStandaloneMode() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function isIosSafariDevice() {
+      const ua = window.navigator.userAgent || "";
+      const isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isWebkit = /WebKit/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+      return isIos && isWebkit;
+    }
+
+    function buildPwaIconDataUrl(size) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#06b6d4');
+        grad.addColorStop(1, '#10b981');
+        const r = size * 0.22;
+        ctx.beginPath();
+        ctx.roundRect(0, 0, size, size, r);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `800 ${Math.round(size * 0.44)}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('N', size * 0.5, size * 0.53);
+        return c.toDataURL('image/png');
+      } catch (e) {
+        return 'icone-mk.webp';
+      }
+    }
+
+    function setupDynamicManifest() {
+      const link = document.getElementById('pwa-manifest-link');
+      if (!link) return;
+      const icon192 = buildPwaIconDataUrl(192);
+      const icon512 = buildPwaIconDataUrl(512);
+      const appleLink = document.getElementById('pwa-apple-touch-icon');
+      if (appleLink && icon192.startsWith('data:image/png')) appleLink.href = icon192;
+
+      const manifest = {
+        name: 'NEXUS PORTARIA — Mk System',
+        short_name: 'NEXUS Portaria',
+        description: 'Controle inteligente de encomendas, QR Code e retiradas com PIN.',
+        start_url: window.location.href.split('#')[0],
+        scope: './',
+        display: 'standalone',
+        orientation: 'portrait-primary',
+        background_color: '#f4f7fb',
+        theme_color: '#06b6d4',
+        icons: [
+          { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ]
+      };
+      if (pwaManifestUrl) URL.revokeObjectURL(pwaManifestUrl);
+      pwaManifestUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+      link.href = pwaManifestUrl;
+    }
+
+    async function registerDynamicServiceWorker() {
+      const proto = window.location.protocol;
+      const isSecureContextLocal = proto === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      if (!('serviceWorker' in navigator) || !isSecureContextLocal) return;
+
+      const swCode = `
+        const CACHE_NAME = 'nexus-portaria-pwa-v1';
+        self.addEventListener('install', (event) => {
+          self.skipWaiting();
+        });
+        self.addEventListener('activate', (event) => {
+          event.waitUntil(
+            caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+          );
+          self.clients.claim();
+        });
+        self.addEventListener('fetch', (event) => {
+          const req = event.request;
+          if (req.method !== 'GET') return;
+          const url = new URL(req.url);
+          if (url.hostname.includes('supabase.co')) return;
+          event.respondWith(
+            fetch(req).then((res) => {
+              if (res && res.status === 200 && url.origin === self.location.origin) {
+                const copy = res.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+              }
+              return res;
+            }).catch(() => caches.match(req))
+          );
+        });
+      `;
+      try {
+        if (pwaSwUrl) URL.revokeObjectURL(pwaSwUrl);
+        pwaSwUrl = URL.createObjectURL(new Blob([swCode], { type: 'application/javascript' }));
+        pwaRegistration = await navigator.serviceWorker.register(pwaSwUrl, { scope: './' });
+      } catch (e) {}
+    }
+
+    function refreshInstallUi() {
+      const standalone = isStandaloneMode();
+      document.body.classList.toggle('is-standalone', standalone);
+      const card = document.getElementById('pwa-install-card');
+      const hdrBtn = document.getElementById('pwa-install-header-btn');
+      const desc = document.getElementById('pwa-install-desc');
+      if (standalone) {
+        if (card) card.classList.add('hidden');
+        if (hdrBtn) hdrBtn.classList.add('hidden');
+        return;
+      }
+      if (deferredPwaPrompt) {
+        if (card) card.classList.remove('hidden');
+        if (hdrBtn) hdrBtn.classList.remove('hidden');
+        if (desc) desc.textContent = 'Instale no Android/PC para abrir sem barra do navegador.';
+      } else if (isIosSafariDevice()) {
+        if (card) card.classList.remove('hidden');
+        if (hdrBtn) hdrBtn.classList.remove('hidden');
+        if (desc) desc.textContent = 'No iPhone: toque em Compartilhar → Adicionar à Tela de Início.';
+      }
+    }
+
+    async function triggerPwaInstall() {
+      if (deferredPwaPrompt) {
+        deferredPwaPrompt.prompt();
+        const choice = await deferredPwaPrompt.userChoice;
+        deferredPwaPrompt = null;
+        refreshInstallUi();
+        if (choice?.outcome === 'accepted') showToast('📲 NEXUS Portaria instalado na tela inicial!');
+        return;
+      }
+      if (isIosSafariDevice()) {
+        document.getElementById('ios-install-modal')?.classList.remove('hidden');
+      } else {
+        showToast('Use o menu do navegador (⋮) → "Instalar aplicativo" ou "Adicionar à tela inicial".');
+      }
+    }
+
+    function closeIosInstallModal() {
+      document.getElementById('ios-install-modal')?.classList.add('hidden');
+    }
+
+    async function updatePwaAppCache() {
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        if (pwaRegistration) await pwaRegistration.update();
+      } catch (e) {}
+      showToast('🔄 Cache limpo. Recarregando aplicativo...');
+      setTimeout(() => window.location.reload(), 450);
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPwaPrompt = e;
+      refreshInstallUi();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPwaPrompt = null;
+      refreshInstallUi();
+      showToast('✅ Aplicativo instalado com sucesso!');
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
+      setupDynamicManifest();
+      registerDynamicServiceWorker();
+      refreshInstallUi();
       updateSyncQueueBadge();
       populateMoradorCondos();
       initMkBackgroundCanvas();
