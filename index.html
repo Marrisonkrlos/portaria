@@ -232,6 +232,7 @@
     .safe-bottom { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
     body.is-standalone #pwa-install-card,
     body.is-standalone #pwa-install-header-btn { display: none !important; }
+    body.is-standalone #pwa-login-install-footer { display: flex !important; }
     @media (max-width: 640px) {
       input, select, textarea { font-size: 16px !important; }
       #toast-box { left: 1rem; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); max-width: none; }
@@ -314,22 +315,12 @@
             </button>
           </form>
 
-          <!-- Atalho discreto de Modo App (Android/Desktop prompt ou guia iPhone) -->
-          <div id="pwa-install-card" class="hidden mt-4 p-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="text-[11px] font-extrabold text-cyan-800">📲 Instalar como Aplicativo</div>
-              <div id="pwa-install-desc" class="text-[11px] text-slate-600 truncate">Adicione à tela inicial para abrir em tela cheia.</div>
-            </div>
-            <button type="button" id="pwa-install-btn" onclick="triggerPwaInstall()" class="px-3 py-2 rounded-xl neon-btn-primary text-[11px] font-extrabold whitespace-nowrap shrink-0">
-              Instalar
-            </button>
-          </div>
-
-          <div class="mt-6 pt-5 border-t border-slate-200/80 text-center">
-            <button type="button" onclick="toggleMoradorAccess(true)"
-              class="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-cyan-700 font-medium transition">
-              <span>É morador?</span>
-              <span class="underline underline-offset-4 decoration-cyan-500/60 hover:decoration-emerald-500">Entrar selecionando seu condomínio</span>
+          <!-- Ação de Instalação PWA no rodapé do card de login -->
+          <div id="pwa-login-install-footer" class="mt-6 pt-5 border-t border-slate-200/80 text-center flex flex-col items-center justify-center">
+            <button type="button" id="pwa-login-install-btn" onclick="triggerPwaInstall()"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-800 border border-cyan-500/35 text-xs sm:text-sm font-bold transition active:scale-[0.99]">
+              <span id="pwa-login-install-icon">📲</span>
+              <span id="pwa-login-install-text">Instalar como aplicativo</span>
             </button>
           </div>
         </div>
@@ -2958,11 +2949,31 @@
       const card = document.getElementById('pwa-install-card');
       const hdrBtn = document.getElementById('pwa-install-header-btn');
       const desc = document.getElementById('pwa-install-desc');
+      const loginFooter = document.getElementById('pwa-login-install-footer');
+      const loginBtn = document.getElementById('pwa-login-install-btn');
+      const loginIcon = document.getElementById('pwa-login-install-icon');
+      const loginText = document.getElementById('pwa-login-install-text');
+
       if (standalone) {
         if (card) card.classList.add('hidden');
         if (hdrBtn) hdrBtn.classList.add('hidden');
+        if (loginFooter) loginFooter.classList.remove('hidden');
+        if (loginIcon) loginIcon.textContent = '✅';
+        if (loginText) loginText.textContent = 'Aplicativo instalado';
+        if (loginBtn) {
+          loginBtn.disabled = true;
+          loginBtn.className = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-800 border border-emerald-500/35 text-xs sm:text-sm font-bold cursor-default';
+        }
         return;
       }
+
+      if (loginBtn) {
+        loginBtn.disabled = false;
+        loginBtn.className = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-800 border border-cyan-500/35 text-xs sm:text-sm font-bold transition active:scale-[0.99]';
+      }
+      if (loginIcon) loginIcon.textContent = '📲';
+      if (loginText) loginText.textContent = 'Instalar como aplicativo';
+
       if (deferredPwaPrompt) {
         if (card) card.classList.remove('hidden');
         if (hdrBtn) hdrBtn.classList.remove('hidden');
@@ -2971,6 +2982,26 @@
         if (card) card.classList.remove('hidden');
         if (hdrBtn) hdrBtn.classList.remove('hidden');
         if (desc) desc.textContent = 'No iPhone: toque em Compartilhar → Adicionar à Tela de Início.';
+      }
+    }
+
+    async function triggerPwaInstall() {
+      if (isStandaloneMode()) {
+        showToast('✅ Aplicativo instalado');
+        return;
+      }
+      if (deferredPwaPrompt) {
+        deferredPwaPrompt.prompt();
+        const choice = await deferredPwaPrompt.userChoice;
+        deferredPwaPrompt = null;
+        refreshInstallUi();
+        if (choice?.outcome === 'accepted') showToast('📲 NEXUS Portaria instalado na tela inicial!');
+        return;
+      }
+      if (isIosSafariDevice()) {
+        document.getElementById('ios-install-modal')?.classList.remove('hidden');
+      } else {
+        document.getElementById('ios-install-modal')?.classList.remove('hidden');
       }
     }
 
