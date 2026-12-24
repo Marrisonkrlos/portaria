@@ -2088,7 +2088,7 @@
         cidade: document.getElementById('nc-cidade').value.trim(),
         status: "ativo",
         mensalidade: Number(document.getElementById('nc-valor').value || 190),
-        login_porteiro: `portaria.${slugBase}`,
+        login_porteiro: "",
         login_sindico: loginSind,
         senha_equipe: senhaSind
       };
@@ -2871,18 +2871,6 @@
             isInitialSind: true
           });
         }
-        const hasPort = custom.some(m => m.cargo === 'porteiro' || (m.login || '').toLowerCase() === (condo.login_porteiro || '').toLowerCase());
-        if (!hasPort && condo.login_porteiro) {
-          items.push({
-            id: `initial-port-${condoId}`,
-            condominio_id: condoId,
-            nome: `Portaria ${condo.nome}`,
-            login: condo.login_porteiro,
-            senha: condo.senha_equipe || '1234',
-            cargo: 'porteiro',
-            isInitialPort: true
-          });
-        }
       }
       return [...items, ...custom];
     }
@@ -2944,13 +2932,6 @@
         saveLocalState();
         if (supabaseClient && isCloudActive) {
           try { await supabaseClient.from('condominios').update({ login_sindico: login, senha_equipe: senha }).eq('id', condoId); } catch (e) {}
-        }
-      } else if (mId.startsWith('initial-port-') && condo) {
-        condo.login_porteiro = login;
-        condo.senha_equipe = senha;
-        saveLocalState();
-        if (supabaseClient && isCloudActive) {
-          try { await supabaseClient.from('condominios').update({ login_porteiro: login, senha_equipe: senha }).eq('id', condoId); } catch (e) {}
         }
       } else {
         const idx = condoTeamMembers.findIndex(x => x.id === mId);
