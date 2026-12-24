@@ -1029,6 +1029,26 @@
 
         <!-- Livro Digital de Auditoria -->
         <div class="rounded-3xl neon-card overflow-hidden">
+        <div class="rounded-3xl neon-card overflow-hidden">
+          <div class="p-5 border-b border-slate-200/80">
+            <h3 class="font-display text-lg font-bold text-slate-900">Livro Digital de Auditoria</h3>
+            <p class="text-xs text-slate-500">Registro completo de entradas, saídas, PINs e operadores.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-600 uppercase text-[10px]">
+                <tr>
+                  <th class="py-3 px-4">Unidade / Moradores</th>
+                  <th class="py-3 px-4">Transportadora / Código</th>
+                  <th class="py-3 px-4">PIN</th>
+                  <th class="py-3 px-4">Operadores</th>
+                  <th class="py-3 px-4">Status</th>
+                </tr>
+              </thead>
+              <tbody id="sindico-audit-tbody" class="divide-y divide-slate-200/70"></tbody>
+            </table>
+          </div>
+        </div>
     <footer class="relative z-10 border-t border-slate-200/80 bg-white/70 backdrop-blur-md py-4 px-4 text-center text-xs text-slate-500 safe-bottom">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -1704,6 +1724,17 @@
       btn.classList.toggle('inline-flex', q.length > 0);
       lbl.textContent = `${q.length} pendente${q.length > 1 ? 's' : ''}`;
     }
+    async function persistCondoInsert(condo) {
+      if (!supabaseClient || !isCloudActive || condo.id === DEMO_CONDO_ID) return false;
+      try {
+        const { error } = await supabaseClient.from('condominios').upsert([condo], { onConflict: 'id' });
+        if (error) throw error;
+        return true;
+      } catch (e) {
+        enqueueOfflineOp({ type: 'insert_condominio', payload: condo });
+        return false;
+      }
+    }
     async function flushOfflineSyncQueue(showFeedback = false) {
       const q = loadSyncQueue();
       if (!q.length) return showFeedback && showToast("✅ Nenhuma pendência offline.");
@@ -1711,12 +1742,25 @@
       const rem = [];
       for (const op of q) {
         try {
-          if (op.type === 'insert_encomenda') await supabaseClient.from('encomendas').upsert([op.payload], { onConflict: 'id' });
-          else if (op.type === 'checkout_encomenda') await supabaseClient.from('encomendas').update(op.payload).eq('id', op.id);
+          if (op.type === 'insert_condominio') {
+            const { error } = await supabaseClient.from('condominios').upsert([op.payload], { onConflict: 'id' });
+            if (error) throw error;
+          } else if (op.type === 'insert_moradores') {
+            const { error } = await supabaseClient.from('moradores').upsert(op.payload, { onConflict: 'id' });
+            if (error) throw error;
+          } else if (op.type === 'insert_encomenda') {
+            const { error } = await supabaseClient.from('encomendas').upsert([op.payload], { onConflict: 'id' });
+            if (error) throw error;
+          } else if (op.type === 'checkout_encomenda') {
+            const { error } = await supabaseClient.from('encomendas').update(op.payload).eq('id', op.id);
+            if (error) throw error;
+          }
         } catch (e) { rem.push(op); }
       }
       saveSyncQueue(rem);
-      if (showFeedback) showToast("☁️ Pendências sincronizadas!");
+      if (showFeedback) {
+        showToast(rem.length ? `⚠️ ${rem.length} pendência(s) ainda falharam.` : "☁️ Pendências sincronizadas!");
+      }
     }
     async function persistPackageInsert(pkg) {
       if (!supabaseClient || !isCloudActive || pkg.condominio_id === DEMO_CONDO_ID) return;
@@ -1802,6 +1846,20 @@
       if (isMasterCredential(uRaw, pRaw)) {
         await startSession({ role: 'master', condoId: null, moradorId: null, isMirror: false });
         return;
+      }
+      if (supabaseClient) {
+        try {
+          const condos = await fetchPaginatedRows(() =>
+            supabaseClient.from('condominios').select('*').order('created_at', { ascending: true })
+          );
+          if (condos && condos.length) {
+            state.condominios = condos;
+            ensureDemoCondoExists();
+            isCloudActive = true;
+            updateCloudBadges(true);
+            saveLocalState();
+          }
+        } catch (err) {}
       }
       const u = uRaw.trim().toLowerCase(), p = pRaw.trim();
       for (const tm of condoTeamMembers) {
@@ -2009,15 +2067,40 @@
     async function handleCreateCondo(e) {
       e.preventDefault();
       const novo = {
-        id: genUUID(), nome: document.getElementById('nc-nome').value.trim(), cidade: document.getElementById('nc-cidade').value.trim(),
-        status: "ativo", mensalidade: Number(document.getElementById('nc-valor').value || 190),
-        login_porteiro: document.getElementById('nc-login-port').value.trim(), login_sindico: document.getElementById('nc-login-sind').value.trim(),
+        id: genUUID(),
+        nome: document.getElementById('nc-nome').value.trim(),
+        cidade: document.getElementById('nc-cidade').value.trim(),
+        status: "ativo",
+        mensalidade: Number(document.getElementById('nc-valor').value || 190),
+        login_porteiro: document.getElementById('nc-login-port').value.trim().toLowerCase(),
+        login_sindico: document.getElementById('nc-login-sind').value.trim().toLowerCase(),
         senha_equipe: document.getElementById('nc-senha').value.trim()
       };
-      state.condominios.push(novo); saveLocalState();
-      if (isCloudActive && supabaseClient) await supabaseClient.from('condominios').insert([novo]);
+      if (supabaseClient) {
+        const { data, error } = await supabaseClient
+          .from('condominios')
+          .insert([novo])
+          .select()
+          .single();
+        if (error) {
+          console.error('Erro ao salvar condomínio no Supabase:', error);
+          enqueueOfflineOp({ type: 'insert_condominio', payload: novo });
+          state.condominios.push(novo);
+          saveLocalState();
+          closeNewCondoModal(); renderMasterView(); populateMoradorCondos();
+          showToast(`⚠️ Falha na nuvem (${error.message}). Salvo na fila offline.`);
+          return;
+        }
+        if (data) Object.assign(novo, data);
+        isCloudActive = true;
+        updateCloudBadges(true);
+      } else {
+        enqueueOfflineOp({ type: 'insert_condominio', payload: novo });
+      }
+      state.condominios.push(novo);
+      saveLocalState();
       closeNewCondoModal(); renderMasterView(); populateMoradorCondos();
-      showToast(`🏢 ${novo.nome} licenciado!`);
+      showToast(`🏢 ${novo.nome} salvo no Supabase!`);
     }
     function requireMasterSession() { return Boolean(currentSession?.role === 'master' && !currentSession.isMirror); }
     function openMasterCredModal() {
@@ -2736,7 +2819,15 @@
       if (!pendingImportBatch.length) return;
       const recs = pendingImportBatch.map(({ id, condominio_id, nome, quadra, numero, telefone }) => ({ id, condominio_id, nome, quadra, numero, telefone }));
       state.moradores.push(...recs); saveLocalState();
-      if (isCloudActive && supabaseClient && currentSession.condoId !== DEMO_CONDO_ID) await supabaseClient.from('moradores').insert(recs);
+      if (isCloudActive && supabaseClient && currentSession.condoId !== DEMO_CONDO_ID) {
+        const { error } = await supabaseClient.from('moradores').insert(recs);
+        if (error) {
+          console.error('Erro ao importar moradores:', error);
+          enqueueOfflineOp({ type: 'insert_moradores', payload: recs });
+          showToast(`⚠️ Erro no Supabase (${error.message}). Moradores na fila offline.`);
+          return;
+        }
+      }
       closeImportResidentsModal(); renderSindicoView(); showToast(`📂 ${recs.length} moradores importados!`);
     }
     function exportPackagesCSV() {
@@ -3002,22 +3093,6 @@
         document.getElementById('ios-install-modal')?.classList.remove('hidden');
       } else {
         document.getElementById('ios-install-modal')?.classList.remove('hidden');
-      }
-    }
-
-    async function triggerPwaInstall() {
-      if (deferredPwaPrompt) {
-        deferredPwaPrompt.prompt();
-        const choice = await deferredPwaPrompt.userChoice;
-        deferredPwaPrompt = null;
-        refreshInstallUi();
-        if (choice?.outcome === 'accepted') showToast('📲 NEXUS Portaria instalado na tela inicial!');
-        return;
-      }
-      if (isIosSafariDevice()) {
-        document.getElementById('ios-install-modal')?.classList.remove('hidden');
-      } else {
-        showToast('Use o menu do navegador (⋮) → "Instalar aplicativo" ou "Adicionar à tela inicial".');
       }
     }
 
