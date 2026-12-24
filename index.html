@@ -1724,13 +1724,20 @@
       if (!supabaseClient) return showToast("Cliente Supabase não inicializado.");
       try {
         const realCondos = state.condominios.filter(c => c.id !== DEMO_CONDO_ID);
-        if (realCondos.length) await supabaseClient.from('condominios').upsert(realCondos);
+        for (const condo of realCondos) {
+          const res = await persistCondoInsertWithError(condo);
+          if (!res.ok) throw new Error(res.message || "Falha ao sincronizar condomínio.");
+        }
         isCloudActive = true;
         updateCloudBadges(true);
+        await flushOfflineSyncQueue(false);
         await loadMasterMetricsFromSupabase();
         renderMasterView();
-        showToast("☁️ Carteira sincronizada com o Supabase!");
-      } catch (e) { showToast("Verifique as tabelas no SQL Editor do Supabase."); }
+        const pendingCount = loadSyncQueue().length;
+        showToast(pendingCount ? `⚠️ Sincronizado com ${pendingCount} pendência(s) na fila.` : "☁️ Carteira e fila offline sincronizadas com o Supabase!");
+      } catch (e) {
+        showToast(`⚠️ Erro ao sincronizar: ${e?.message || e}`);
+      }
     }
 
     // Fila offline
@@ -1746,8 +1753,10 @@
       btn.classList.toggle('inline-flex', q.length > 0);
       lbl.textContent = `${q.length} pendente${q.length > 1 ? 's' : ''}`;
     }
-    async function persistCondoInsert(condo) {
-      if (!supabaseClient || !isCloudActive || condo.id === DEMO_CONDO_ID) return false;
+    async function persistCondoInsertWithError(condo) {
+      if (!supabaseClient || condo.id === DEMO_CONDO_ID) {
+        return { ok: false, message: "Cliente Supabase não inicializado." };
+      }
       try {
         const { error } = await supabaseClient.from('condominios').upsert([condo], { onConflict: 'id' });
         if (error && String(error.message || '').toLowerCase().includes('cnpj')) {
@@ -1755,14 +1764,19 @@
           delete fallbackPayload.cnpj;
           const retry = await supabaseClient.from('condominios').upsert([fallbackPayload], { onConflict: 'id' });
           if (retry.error) throw retry.error;
-          return true;
+          return { ok: true, message: "" };
         }
         if (error) throw error;
-        return true;
+        return { ok: true, message: "" };
       } catch (e) {
+        const msg = e?.message || String(e || "Erro desconhecido");
         enqueueOfflineOp({ type: 'insert_condominio', payload: condo });
-        return false;
+        return { ok: false, message: msg };
       }
+    }
+    async function persistCondoInsert(condo) {
+      const res = await persistCondoInsertWithError(condo);
+      return res.ok;
     }
     async function flushOfflineSyncQueue(showFeedback = false) {
       const q = loadSyncQueue();
@@ -1772,8 +1786,8 @@
       for (const op of q) {
         try {
           if (op.type === 'insert_condominio') {
-            const { error } = await supabaseClient.from('condominios').upsert([op.payload], { onConflict: 'id' });
-            if (error) throw error;
+            const res = await persistCondoInsertWithError(op.payload);
+            if (!res.ok) throw new Error(res.message);
           } else if (op.type === 'insert_moradores') {
             const { error } = await supabaseClient.from('moradores').upsert(op.payload, { onConflict: 'id' });
             if (error) throw error;
@@ -2141,12 +2155,12 @@
           try { await supabaseClient.from('equipe_condominios').upsert([subMember], { onConflict: 'id' }); } catch (err) {}
         }
       }
-      const synced = await persistCondoInsert(novo);
-      if (!synced) {
+      const syncResult = await persistCondoInsertWithError(novo);
+      if (!syncResult.ok) {
         if (!state.condominios.some(c => c.id === novo.id)) state.condominios.push(novo);
         saveLocalState();
         closeNewCondoModal(); renderMasterView(); populateMoradorCondos();
-        showToast(`⚠️ Sem conexão com a nuvem. ${novo.nome} salvo na fila offline.`);
+        showToast(`⚠️ Erro Supabase: ${syncResult.message}. ${novo.nome} salvo na fila offline.`);
         return;
       }
       isCloudActive = true;
