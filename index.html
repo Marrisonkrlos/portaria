@@ -660,9 +660,6 @@
                   <button type="button" onclick="openCameraScanner()" class="px-4 py-3.5 rounded-xl elite-btn-primary font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 whitespace-nowrap">
                     📷 Escanear Câmera
                   </button>
-                  <button type="button" onclick="simulateUsbBeep()" class="px-4 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs sm:text-sm border border-slate-700 whitespace-nowrap">
-                    🔫 Simular Bipe USB
-                  </button>
                   <button type="button" onclick="generateNoBarcodeTag()" class="px-4 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs sm:text-sm border border-slate-700 whitespace-nowrap">
                     🛍️ Sem Código
                   </button>
@@ -996,10 +993,7 @@
       <div id="camera-fallback" class="relative h-56 rounded-2xl bg-slate-950 border border-amber-500/30 flex flex-col items-center justify-center overflow-hidden p-4 text-center">
         <div class="laser-line"></div>
         <p class="text-xs text-slate-300 font-medium z-10">Aponte a câmera para o código de barras da etiqueta</p>
-        <p id="camera-status-msg" class="text-[11px] text-slate-500 mt-1 z-10">Ou simule a leitura instantânea abaixo:</p>
-        <button type="button" onclick="simulateCameraRead()" class="mt-4 z-10 px-5 py-2.5 rounded-xl elite-btn-primary font-extrabold text-xs shadow-lg">
-          ⚡ Simular Leitura na Câmera
-        </button>
+        <p id="camera-status-msg" class="text-[11px] text-slate-500 mt-1 z-10">Aguardando leitura óptica da etiqueta.</p>
       </div>
     </div>
   </div>
@@ -1231,9 +1225,6 @@
           <button type="button" onclick="downloadResidentsTemplateCSV()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/25 font-bold text-xs transition">
             📥 Baixar Planilha Modelo (.CSV)
           </button>
-          <button type="button" onclick="loadSampleSpreadsheetPreview()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold text-xs transition">
-            ⚡ Testar com Exemplo
-          </button>
         </div>
 
         <label class="px-4 py-2.5 rounded-xl elite-btn-primary font-extrabold text-xs cursor-pointer transition shadow-lg">
@@ -1289,14 +1280,8 @@
       <div id="qr-checkout-reader" class="w-full rounded-2xl overflow-hidden bg-slate-950"></div>
 
       <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5 text-center">
-        <p id="qr-checkout-status" class="text-xs text-slate-300">Aponte a câmera para o QR Code do morador (pacote ou casa).</p>
+        <p id="qr-checkout-status" class="text-xs text-slate-300">Aponte a câmera para o QR Code do morador (pacote ou lote da casa).</p>
         <div class="flex flex-wrap justify-center gap-2">
-          <button type="button" onclick="simulateQrCheckoutRead('pkg')" class="px-3.5 py-2 rounded-xl elite-btn-primary font-extrabold text-xs">
-            ⚡ Simular QR Pacote
-          </button>
-          <button type="button" onclick="simulateQrCheckoutRead('unit')" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-extrabold text-xs">
-            🏠 Simular QR Casa (Vários)
-          </button>
         </div>
       </div>
     </div>
@@ -1551,92 +1536,9 @@
     function buildInitialState() {
       const demo = getFactoryDemoSeed();
       return {
-        condominios: [
-          demo.condo,
-          {
-            id: "11111111-1111-1111-1111-111111111111",
-            nome: "Condomínio Sol Nascente",
-            cidade: "Maceió - AL",
-            status: "ativo",
-            mensalidade: 190,
-            login_porteiro: "porteiro",
-            login_sindico: "sindico",
-            senha_equipe: "1234"
-          },
-          {
-            id: "22222222-2222-2222-2222-222222222222",
-            nome: "Residencial Vila Verde",
-            cidade: "Maceió - AL",
-            status: "ativo",
-            mensalidade: 250,
-            login_porteiro: "porteiro.vila",
-            login_sindico: "sindico.vila",
-            senha_equipe: "1234"
-          }
-        ],
-        moradores: [
-          ...demo.moradores,
-          {
-            id: "aaaa1111-1111-1111-1111-111111111111",
-            condominio_id: "11111111-1111-1111-1111-111111111111",
-            nome: "Ana Paula Ribeiro",
-            quadra: "Quadra A",
-            numero: "Casa 12",
-            telefone: "5582999112233"
-          },
-          {
-            id: "aaaa1112-1111-1111-1111-111111111112",
-            condominio_id: "11111111-1111-1111-1111-111111111111",
-            nome: "Lucas Ribeiro",
-            quadra: "Quadra A",
-            numero: "Casa 12",
-            telefone: "5582999881144"
-          },
-          {
-            id: "aaaa2222-2222-2222-2222-222222222222",
-            condominio_id: "11111111-1111-1111-1111-111111111111",
-            nome: "Roberto Cavalcante",
-            quadra: "Quadra A",
-            numero: "Casa 05",
-            telefone: "5582999445566"
-          },
-          {
-            id: "aaaa3333-3333-3333-3333-333333333333",
-            condominio_id: "11111111-1111-1111-1111-111111111111",
-            nome: "Juliana Mendes",
-            quadra: "Quadra B",
-            numero: "Casa 08",
-            telefone: "5582999778899"
-          },
-          {
-            id: "bbbb1111-1111-1111-1111-111111111111",
-            condominio_id: "22222222-2222-2222-2222-222222222222",
-            nome: "Fernando Costa",
-            quadra: "Bloco Sul",
-            numero: "Apto 302",
-            telefone: "5582998112200"
-          }
-        ],
-        encomendas: [
-          ...demo.encomendas,
-          {
-            id: "eeee1111-1111-1111-1111-111111111111",
-            condominio_id: "11111111-1111-1111-1111-111111111111",
-            morador_id: "aaaa1111-1111-1111-1111-111111111111",
-            codigo_rastreio: "MLB482910392BR",
-            transportadora: "Mercado Livre",
-            categoria: "Caixa Pequena",
-            localizacao: "Prateleira A1",
-            pin: "4829",
-            status: "pendente",
-            autorizado_terceiro: "",
-            foto_url: "",
-            porteiro_entrada: "Porteiro Turno A",
-            recebido_por: "",
-            criado_em: new Date(Date.now() - 3600 * 1000 * 5).toISOString(),
-            entregue_em: null
-          }
-        ]
+        condominios: [demo.condo],
+        moradores: [...demo.moradores],
+        encomendas: [...demo.encomendas]
       };
     }
 
@@ -2943,16 +2845,6 @@
       } catch (e) {}
     }
 
-    function simulateUsbBeep() {
-      const prefixes = ['MLB', 'SHP', 'AMZ', 'AA'];
-      const p = prefixes[Math.floor(Math.random() * prefixes.length)];
-      const code = `${p}${Math.floor(100000000 + Math.random() * 900000000)}BR`;
-      document.getElementById('pkg-tracking').value = code;
-      autoDetectCarrier(code);
-      playBeepSound();
-      showToast(`🔫 Código bipado: ${code}`);
-    }
-
     function generateNoBarcodeTag() {
       const code = `SEM-COD-${Math.floor(1000 + Math.random() * 9000)}`;
       document.getElementById('pkg-tracking').value = code;
@@ -3362,15 +3254,6 @@
         try { await html5QrScanner.stop(); html5QrScanner.clear(); } catch (e) {}
         html5QrScanner = null;
       }
-    }
-
-    function simulateCameraRead() {
-      const code = `AMZ${Math.floor(100000000 + Math.random() * 900000000)}BR`;
-      document.getElementById('pkg-tracking').value = code;
-      autoDetectCarrier(code);
-      playBeepSound();
-      closeCameraScanner();
-      showToast(`📷 Leitura óptica concluída: ${code}`);
     }
 
     // ---------------------------------------------------------------------
@@ -4071,18 +3954,6 @@
       }
     }
 
-    function loadSampleSpreadsheetPreview() {
-      const sampleMatrix = [
-        ["Quadra", "Casa", "Nome", "WhatsApp"],
-        ["Quadra C", "Casa 03", "Marcos Vinícius Lima", "5582996554433"],
-        ["Quadra C", "Casa 03", "Camila Lima", "5582996887711"],
-        ["Quadra C", "Casa 03", "Terceiro Número Excedente", "5582996009900"],
-        ["Quadra C", "Casa 14", "Patrícia Albuquerque", "5582996112299"]
-      ];
-      const entries = extractCandidatesFromMatrix(sampleMatrix);
-      buildImportPreview(entries);
-    }
-
     async function confirmResidentsImport() {
       if (!pendingImportBatch || pendingImportBatch.length === 0) return;
       const condoId = currentSession.condoId;
@@ -4403,7 +4274,7 @@
     async function openQrCheckoutScanner() {
       if (!currentSession || currentSession.role !== 'porteiro') return;
       document.getElementById('qr-checkout-modal').classList.remove('hidden');
-      document.getElementById('qr-checkout-status').textContent = "Aponte a câmera para o QR Code do morador (pacote ou casa).";
+      document.getElementById('qr-checkout-status').textContent = "Aponte a câmera para o QR Code do morador (pacote ou lote da casa).";
       if (!window.Html5Qrcode) return;
       try {
         html5QrCheckoutScanner = new Html5Qrcode("qr-checkout-reader");
@@ -4484,20 +4355,6 @@
         }
       }
       showToast("⚠️ QR Code não reconhecido.");
-    }
-
-    function simulateQrCheckoutRead(mode) {
-      const condoId = currentSession.condoId;
-      const pending = state.encomendas.filter(e => e.condominio_id === condoId && e.status === 'pendente');
-      if (!pending.length) return showToast("Nenhuma encomenda pendente neste condomínio para simular.");
-      if (mode === 'pkg') {
-        const p = pending[0];
-        handleDecodedCheckoutQr(`NEXUS|PKG|${condoId}|${p.id}|${p.pin}`);
-      } else {
-        const p = pending[0];
-        const uInfo = getUnitInfoForPackage(p);
-        handleDecodedCheckoutQr(`NEXUS|UNIT|${condoId}|${encodeURIComponent(uInfo.unitKey)}|${p.pin}`);
-      }
     }
 
     // 18. TOAST E INICIALIZAÇÃO GERAL
