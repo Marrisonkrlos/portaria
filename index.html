@@ -607,6 +607,7 @@
               <button onclick="filterPorteiroCards('pendente')" id="pfilter-pendente" class="px-3.5 py-2.5 rounded-xl text-xs font-bold elite-btn-primary">Aguardando</button>
               <button onclick="filterPorteiroCards('atrasada')" id="pfilter-atrasada" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">Atrasadas +3d</button>
               <button onclick="filterPorteiroCards('entregue')" id="pfilter-entregue" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">Já Entregues</button>
+              <button type="button" onclick="openQrCheckoutScanner()" class="px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40">📷 Baixa QR</button>
               <button onclick="setPorteiroTab('nova')" class="px-4 py-2.5 rounded-xl text-xs font-extrabold elite-btn-primary">+ Nova Entrada</button>
             </div>
           </div>
@@ -735,10 +736,14 @@
         <!-- ABA PORTEIRO 3: RETIRADA RÁPIDA POR TECLADO PIN -->
         <div id="psection-pin" class="hidden">
           <div class="max-w-lg mx-auto rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 porteiro-card text-center space-y-5">
-            <div>
+            <div class="flex flex-col items-center gap-2">
               <span class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-amber-300 border border-amber-500/25">BAIXA SEGURA</span>
-              <h3 class="font-display text-2xl font-bold mt-2">Digite o PIN de 4 Dígitos</h3>
-              <p class="text-xs text-slate-400 mt-1">Peça ao morador o código PIN que ele recebeu no WhatsApp.</p>
+              <h3 class="font-display text-2xl font-bold mt-1">Digite o PIN ou Leia o QR Code</h3>
+              <p class="text-xs text-slate-400">Peça o PIN ao morador ou use o atalho de leitura rápida do QR Code da unidade.</p>
+              <button type="button" onclick="openQrCheckoutScanner()" class="mt-1 px-4 py-2.5 rounded-xl elite-btn-primary font-extrabold text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg">
+                <span>📷</span>
+                <span>Ler QR Code para Baixa</span>
+              </button>
             </div>
 
             <div id="pin-pad-display" class="py-4 px-6 rounded-2xl bg-slate-950 border-2 border-amber-500/30 font-mono text-4xl font-extrabold tracking-[0.6em] text-amber-300 h-20 flex items-center justify-center">
@@ -792,6 +797,25 @@
           <div id="mirror-morador-switcher" class="hidden pt-3 border-t border-slate-800">
             <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">Alternar Unidade na Apresentação:</label>
             <select id="mirror-morador-select" onchange="changeMirrorResident(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></select>
+          </div>
+        </div>
+
+        <!-- Cartão QR Unificado da Casa (quando há pacotes pendentes) -->
+        <div id="morador-unit-qr-card" class="hidden rounded-3xl bg-slate-900 border border-emerald-500/35 p-5 space-y-3 shadow-xl">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">QR Code de Retirada da Casa</span>
+              <h3 id="morador-unit-qr-title" class="font-display text-base font-bold text-white">Retirada Rápida na Portaria</h3>
+            </div>
+            <span id="morador-unit-qr-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0 pacotes</span>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="text-[11px] text-slate-400">Mostre este QR ao porteiro para dar baixa:</div>
+              <div id="morador-unit-qr-summary" class="text-xs font-semibold text-amber-200"></div>
+              <div class="text-[11px] text-slate-500">Cada pacote mantém seu PIN individual para auditoria.</div>
+            </div>
+            <div id="morador-unit-qrcode" class="p-2 bg-white rounded-xl shrink-0"></div>
           </div>
         </div>
 
@@ -1012,6 +1036,11 @@
         </div>
         <canvas id="signature-canvas" width="380" height="110" class="w-full h-28 rounded-xl bg-slate-950 border border-slate-700 touch-none cursor-crosshair"></canvas>
       </div>
+
+      <label id="checkout-lot-all-wrap" class="hidden items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 font-semibold cursor-pointer select-none">
+        <input id="checkout-lot-all-checkbox" type="checkbox" checked class="w-4 h-4 accent-emerald-400" />
+        <span id="checkout-lot-all-label">Liberar todos os pacotes deste lote com o mesmo PIN</span>
+      </label>
 
       <button type="button" onclick="confirmPackageCheckout()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-extrabold text-sm">
         CONFIRMAR BAIXA DEFINITIVA ✓
@@ -1238,6 +1267,35 @@
           </button>
           <button id="btn-confirm-import" type="button" onclick="confirmResidentsImport()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-extrabold text-xs shadow-lg">
             ✅ Confirmar Importação
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: LEITOR QR CODE PARA BAIXA RÁPIDA (PORTEIRO)                    -->
+  <!-- ===================================================================== -->
+  <div id="qr-checkout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-emerald-500/35 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Atalho da Portaria</span>
+          <h3 class="font-display text-lg font-bold text-white">📷 Ler QR Code de Retirada</h3>
+        </div>
+        <button onclick="closeQrCheckoutScanner()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white">✕</button>
+      </div>
+
+      <div id="qr-checkout-reader" class="w-full rounded-2xl overflow-hidden bg-slate-950"></div>
+
+      <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5 text-center">
+        <p id="qr-checkout-status" class="text-xs text-slate-300">Aponte a câmera para o QR Code do morador (pacote ou casa).</p>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button type="button" onclick="simulateQrCheckoutRead('pkg')" class="px-3.5 py-2 rounded-xl elite-btn-primary font-extrabold text-xs">
+            ⚡ Simular QR Pacote
+          </button>
+          <button type="button" onclick="simulateQrCheckoutRead('unit')" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-extrabold text-xs">
+            🏠 Simular QR Casa (Vários)
           </button>
         </div>
       </div>
@@ -2999,7 +3057,11 @@
       const shelfVal = document.getElementById('pkg-shelf').value;
       saveQuickEntryDefaults(categoryVal, shelfVal);
 
-      const pin = generateUniquePinForCondo(currentSession.condoId);
+      const refMorador = state.moradores.find(x => x.id === moradorId);
+      const unitPinResult = getOrCreateUnitLotPin(currentSession.condoId, refMorador);
+      const pin = unitPinResult.pin;
+      const loteCount = unitPinResult.count + 1;
+
       const novoPkg = {
         id: genUUID(),
         condominio_id: currentSession.condoId,
@@ -3029,7 +3091,11 @@
 
       const batchMode = document.getElementById('batch-mode-toggle').checked;
       renderPorteiroAll();
-      showToast(`✅ Encomenda salva! PIN gerado: ${pin}`);
+      showToast(
+        unitPinResult.reused
+          ? `📦 Agrupado no lote da casa (${loteCount} pacotes) • PIN único: ${pin}`
+          : `✅ Encomenda salva! PIN do lote da casa: ${pin}`
+      );
 
       if (batchMode) {
         batchWhatsAppQueue.push(novoPkg.id);
@@ -3160,6 +3226,25 @@
         return `<button type="button" onclick="setCheckoutReceiverName('${safeAttr}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-amber-300 font-semibold transition">👤 ${nomeOpt}</button>`;
       }).join('');
 
+      const lotMatches = state.encomendas.filter(
+        e => e.condominio_id === pkg.condominio_id && e.status === 'pendente' && String(e.pin) === String(pkg.pin)
+      );
+      const lotWrap = document.getElementById('checkout-lot-all-wrap');
+      const lotLbl = document.getElementById('checkout-lot-all-label');
+      const lotChk = document.getElementById('checkout-lot-all-checkbox');
+      if (lotWrap && lotLbl && lotChk) {
+        if (lotMatches.length > 1) {
+          lotWrap.classList.remove('hidden');
+          lotWrap.classList.add('flex');
+          lotChk.checked = true;
+          lotLbl.textContent = `Liberar todos os ${lotMatches.length} pacotes deste lote (PIN ${pkg.pin})`;
+        } else {
+          lotWrap.classList.add('hidden');
+          lotWrap.classList.remove('flex');
+          lotChk.checked = false;
+        }
+      }
+
       document.getElementById('checkout-modal').classList.remove('hidden');
       initSignatureCanvas();
     }
@@ -3184,15 +3269,27 @@
       }
       const sigHash = await computeCanvasSignatureHash(sigCanvas);
 
-      const hadPhoto = Boolean(pkg.foto_url);
-      pkg.status = "entregue";
-      pkg.recebido_por = document.getElementById('checkout-receiver-name').value.trim() || "Morador da Unidade";
-      pkg.entregue_em = new Date().toISOString();
-      pkg.assinatura_hash = sigHash;
-      pkg.foto_url = ""; // Remove apenas a foto após a baixa, mantendo todo o histórico em texto
+      const receiverName = document.getElementById('checkout-receiver-name').value.trim() || "Morador da Unidade";
+      const deliveredAt = new Date().toISOString();
+      const releaseAllLot = Boolean(document.getElementById('checkout-lot-all-checkbox')?.checked);
+      const targets = releaseAllLot
+        ? state.encomendas.filter(e => e.condominio_id === pkg.condominio_id && e.status === 'pendente' && String(e.pin) === String(pkg.pin))
+        : [pkg];
+
+      let hadPhoto = false;
+      for (const targetPkg of targets) {
+        if (targetPkg.foto_url) hadPhoto = true;
+        targetPkg.status = "entregue";
+        targetPkg.recebido_por = receiverName;
+        targetPkg.entregue_em = deliveredAt;
+        targetPkg.assinatura_hash = sigHash;
+        targetPkg.foto_url = "";
+      }
 
       saveLocalState();
-      await persistPackageCheckout(pkg);
+      for (const targetPkg of targets) {
+        await persistPackageCheckout(targetPkg);
+      }
 
       playBeepSound();
       closeCheckoutModal();
@@ -3353,6 +3450,8 @@
 
       const pBox = document.getElementById('morador-pending-list');
       if (pending.length === 0) {
+        const unitQrCard = document.getElementById('morador-unit-qr-card');
+        if (unitQrCard) unitQrCard.classList.add('hidden');
         pBox.innerHTML = `<div class="p-6 rounded-3xl bg-slate-900 border border-slate-800 text-center text-xs text-slate-400">Nenhuma encomenda pendente na portaria no momento.</div>`;
       } else {
         pBox.innerHTML = pending.map(pkg => `
@@ -3387,11 +3486,26 @@
         `).join('');
 
         setTimeout(() => {
+          const unitQrCard = document.getElementById('morador-unit-qr-card');
+          const unitQrEl = document.getElementById('morador-unit-qrcode');
+          if (unitQrCard && unitQrEl && window.QRCode) {
+            unitQrCard.classList.remove('hidden');
+            const lotPin = pending[0].pin;
+            document.getElementById('morador-unit-qr-badge').textContent = `${pending.length} pacote${pending.length > 1 ? 's no lote' : ' pendente'}`;
+            document.getElementById('morador-unit-qr-summary').textContent =
+              `PIN único do lote: ${lotPin}`;
+            const unitKey = getUnitKey(m.condominio_id, m.quadra, m.numero);
+            const payload = `NEXUS|UNIT|${m.condominio_id}|${encodeURIComponent(unitKey)}|${lotPin}`;
+            unitQrEl.innerHTML = "";
+            new QRCode(unitQrEl, { text: payload, width: 92, height: 92 });
+          }
+
           pending.forEach(pkg => {
             const el = document.getElementById(`qrcode-${pkg.id}`);
             if (el && window.QRCode) {
+              const payload = `NEXUS|PKG|${pkg.condominio_id}|${pkg.id}|${pkg.pin}`;
               el.innerHTML = "";
-              new QRCode(el, { text: pkg.pin, width: 74, height: 74 });
+              new QRCode(el, { text: payload, width: 74, height: 74 });
             }
           });
         }, 50);
@@ -4125,6 +4239,24 @@
     // ---------------------------------------------------------------------
     // ---------------------------------------------------------------------
     // 17B. FILA OFFLINE, COLISÃO DE PIN, ASSINATURA & SQL DE REFERÊNCIA
+    function getOrCreateUnitLotPin(condoId, refMorador) {
+      if (!refMorador) {
+        return { pin: generateUniquePinForCondo(condoId), reused: false, count: 0 };
+      }
+      const unitResidents = getResidentsOfUnit(condoId, refMorador.quadra, refMorador.numero);
+      const memberIds = new Set(unitResidents.map(r => r.id));
+      memberIds.add(refMorador.id);
+
+      const pendingInUnit = state.encomendas.filter(
+        e => e.condominio_id === condoId && e.status === 'pendente' && memberIds.has(e.morador_id)
+      );
+      if (pendingInUnit.length > 0 && pendingInUnit[0].pin) {
+        return { pin: String(pendingInUnit[0].pin), reused: true, count: pendingInUnit.length };
+      }
+      return { pin: generateUniquePinForCondo(condoId), reused: false, count: 0 };
+    }
+
+
     // ---------------------------------------------------------------------
     const SYNC_QUEUE_KEY = "mk_system_offline_sync_queue_v1";
 
@@ -4260,6 +4392,111 @@
         return Array.from(new Uint8Array(digest)).slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
       } catch (e) {
         return "sig-ok";
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 17C. ATALHO QR CODE DE BAIXA (PACOTE INDIVIDUAL OU MÚLTIPLOS DA CASA)
+    // ---------------------------------------------------------------------
+    let html5QrCheckoutScanner = null;
+
+    async function openQrCheckoutScanner() {
+      if (!currentSession || currentSession.role !== 'porteiro') return;
+      document.getElementById('qr-checkout-modal').classList.remove('hidden');
+      document.getElementById('qr-checkout-status').textContent = "Aponte a câmera para o QR Code do morador (pacote ou casa).";
+      if (!window.Html5Qrcode) return;
+      try {
+        html5QrCheckoutScanner = new Html5Qrcode("qr-checkout-reader");
+        await html5QrCheckoutScanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => handleDecodedCheckoutQr(decodedText),
+          () => {}
+        );
+      } catch (e) {
+        document.getElementById('qr-checkout-status').textContent = "Câmera indisponível neste dispositivo — use os botões de simulação abaixo.";
+      }
+    }
+
+    async function closeQrCheckoutScanner() {
+      document.getElementById('qr-checkout-modal').classList.add('hidden');
+      if (html5QrCheckoutScanner) {
+        try { await html5QrCheckoutScanner.stop(); html5QrCheckoutScanner.clear(); } catch (e) {}
+        html5QrCheckoutScanner = null;
+      }
+    }
+
+    function handleDecodedCheckoutQr(rawText) {
+      const text = String(rawText || "").trim();
+      const condoId = currentSession.condoId;
+
+      if (text.startsWith("NEXUS|PKG|")) {
+        const [, , qrCondoId, pkgId, pin] = text.split("|");
+        if (qrCondoId && qrCondoId !== condoId) {
+          return showToast("⚠️ QR Code pertence a outro condomínio.");
+        }
+        const pkg = state.encomendas.find(e => e.id === pkgId && e.status === 'pendente')
+          || state.encomendas.find(e => e.condominio_id === condoId && e.status === 'pendente' && e.pin === pin);
+        if (!pkg) return showToast("❌ Encomenda pendente não encontrada para este QR.");
+        closeQrCheckoutScanner();
+        openCheckoutModal(pkg.id, pkg.pin);
+        return;
+      }
+
+      if (text.startsWith("NEXUS|UNIT|")) {
+        const parts = text.split("|");
+        const qrCondoId = parts[2];
+        const unitKeyEncoded = parts[3] || "";
+        const pinsList = (parts[4] || "").split(",").map(s => s.trim()).filter(Boolean);
+        if (qrCondoId && qrCondoId !== condoId) {
+          return showToast("⚠️ QR Code da casa pertence a outro condomínio.");
+        }
+        const targetUnitKey = decodeURIComponent(unitKeyEncoded);
+        const pendingInCondo = state.encomendas.filter(e => e.condominio_id === condoId && e.status === 'pendente');
+        const matched = pendingInCondo.filter(e => {
+          const uInfo = getUnitInfoForPackage(e);
+          return (targetUnitKey && uInfo.unitKey === targetUnitKey) || pinsList.includes(String(e.pin));
+        });
+        if (matched.length === 0) return showToast("❌ Nenhuma encomenda pendente para esta casa.");
+        closeQrCheckoutScanner();
+        if (matched.length === 1) {
+          openCheckoutModal(matched[0].id, matched[0].pin);
+        } else {
+          const uInfo = getUnitInfoForPackage(matched[0]);
+          const lotPin = matched[0].pin;
+          const searchInp = document.getElementById('port-search');
+          if (searchInp) searchInp.value = `${uInfo.quadra} ${uInfo.numero}`;
+          filterPorteiroCards('pendente');
+          openCheckoutModal(matched[0].id, lotPin);
+          showToast(`🏠 Lote com ${matched.length} pacotes em ${uInfo.quadra} • ${uInfo.numero} (PIN ${lotPin}).`);
+        }
+        return;
+      }
+
+      // Fallback: QR contendo apenas PIN de 4 dígitos
+      const cleanPin = text.replace(/\D/g, "").slice(0, 4);
+      if (cleanPin.length === 4) {
+        const pkg = state.encomendas.find(e => e.condominio_id === condoId && e.status === 'pendente' && e.pin === cleanPin);
+        if (pkg) {
+          closeQrCheckoutScanner();
+          openCheckoutModal(pkg.id, pkg.pin);
+          return;
+        }
+      }
+      showToast("⚠️ QR Code não reconhecido.");
+    }
+
+    function simulateQrCheckoutRead(mode) {
+      const condoId = currentSession.condoId;
+      const pending = state.encomendas.filter(e => e.condominio_id === condoId && e.status === 'pendente');
+      if (!pending.length) return showToast("Nenhuma encomenda pendente neste condomínio para simular.");
+      if (mode === 'pkg') {
+        const p = pending[0];
+        handleDecodedCheckoutQr(`NEXUS|PKG|${condoId}|${p.id}|${p.pin}`);
+      } else {
+        const p = pending[0];
+        const uInfo = getUnitInfoForPackage(p);
+        handleDecodedCheckoutQr(`NEXUS|UNIT|${condoId}|${encodeURIComponent(uInfo.unitKey)}|${p.pin}`);
       }
     }
 
