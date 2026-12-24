@@ -1418,6 +1418,43 @@
       return digits.length >= 4 ? digits.slice(-4) : "";
     }
 
+    function parseUnitSearchShortcut(rawQuery) {
+      const norm = normalizeText(rawQuery);
+      if (!norm) return null;
+      // Aceita atalhos como "q a c 2", "qa c02", "quadra a casa 2", "q b 18", "b 12 c 5"
+      const m = norm.match(/^(?:q|quadra)?\s*([a-z])\s*(?:c|casa|apto|ap|n|numero)?\s*0*(\d+)$/);
+      if (!m) return null;
+      return { quadraLetter: m[1], houseNum: String(parseInt(m[2], 10)) };
+    }
+
+    function matchesUnitSearchShortcut(quadra, numero, shortcut) {
+      if (!shortcut) return false;
+      const qNorm = normalizeText(quadra);
+      const nNorm = normalizeText(numero);
+      const qMatch = qNorm.match(/(?:quadra|q|bloco|b|setor|torre)?\s*([a-z])\b/) || qNorm.match(/([a-z])$/);
+      const nMatch = nNorm.match(/(\d+)/);
+      if (!qMatch || !nMatch) return false;
+      const qLetter = qMatch[1];
+      const nNum = String(parseInt(nMatch[1], 10));
+      return qLetter === shortcut.quadraLetter && nNum === shortcut.houseNum;
+    }
+
+    function matchesSearchWithUnitShortcut(rawQuery, quadra, numero, extraText) {
+      const q = normalizeText(rawQuery);
+      if (!q) return true;
+      const shortcut = parseUnitSearchShortcut(q);
+      if (shortcut && matchesUnitSearchShortcut(quadra, numero, shortcut)) return true;
+      const combined = normalizeText(`${quadra} ${numero} ${extraText || ""}`);
+      if (combined.includes(q)) return true;
+      // Tambem suporta busca parcial de atalho ex: "q a" ou "qa"
+      const qOnly = q.match(/^(?:q|quadra)\s*([a-z])$/);
+      if (qOnly) {
+        const qNorm = normalizeText(quadra);
+        return qNorm === `quadra ${qOnly[1]}` || qNorm === `q ${qOnly[1]}` || qNorm.endsWith(` ${qOnly[1]}`);
+      }
+      return false;
+    }
+
     function getUnitKey(condoId, quadra, numero) {
       return `${condoId || ""}::${normalizeText(quadra)}::${normalizeText(numero)}`;
     }
@@ -2757,8 +2794,8 @@
         list = list.filter(e => {
           const uInfo = getUnitInfoForPackage(e);
           const nomesCasa = uInfo.residents.map(r => `${r.nome} ${r.telefone}`).join(' ');
-          const texto = normalizeText(`${e.codigo_rastreio} ${e.pin} ${e.transportadora} ${uInfo.quadra} ${uInfo.numero} ${nomesCasa}`);
-          return texto.includes(q);
+          const extra = `${e.codigo_rastreio} ${e.pin} ${e.transportadora} ${nomesCasa}`;
+          return matchesSearchWithUnitShortcut(q, uInfo.quadra, uInfo.numero, extra);
         });
       }
 
@@ -2831,7 +2868,7 @@
       const units = getGroupedUnits(condoId).filter(u => {
         if (!q) return true;
         const allNames = u.residents.map(r => `${r.nome} ${r.telefone}`).join(' ');
-        return normalizeText(`${u.quadra} ${u.numero} ${allNames}`).includes(q);
+        return matchesSearchWithUnitShortcut(q, u.quadra, u.numero, allNames);
       });
 
       const box = document.getElementById('unit-chips-container');
@@ -3697,7 +3734,7 @@
       const grouped = getGroupedUnits(condoId).filter(u => {
         if (!q) return true;
         const names = u.residents.map(r => `${r.nome} ${r.telefone}`).join(' ');
-        return normalizeText(`${u.quadra} ${u.numero} ${names}`).includes(q);
+        return matchesSearchWithUnitShortcut(q, u.quadra, u.numero, names);
       });
 
       const listEl = document.getElementById('sindico-units-list');
