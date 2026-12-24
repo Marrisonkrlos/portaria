@@ -1356,7 +1356,7 @@
   <!-- MODAL MASTER: EQUIPE DO CONDOMÍNIO (MÚLTIPLOS PORTEIROS / SÍNDICOS)   -->
   <!-- ===================================================================== -->
   <div id="condo-team-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-    <div class="w-full max-w-2xl rounded-3xl bg-slate-900 border border-amber-500/35 p-6 space-y-4 shadow-2xl max-h-[90vh] flex flex-col">
+    <div class="w-full max-w-4xl rounded-3xl bg-slate-900 border border-amber-500/35 p-6 sm:p-7 space-y-5 shadow-2xl max-h-[90vh] flex flex-col">
       <div class="flex items-center justify-between">
         <div>
           <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Controle Individual por Operador</span>
@@ -1365,20 +1365,18 @@
         <button type="button" onclick="closeCondoTeamModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white">✕</button>
       </div>
 
-      <form id="form-add-team-member" onsubmit="handleAddCondoTeamMember(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800">
+      <form id="form-add-team-member" onsubmit="handleAddCondoTeamMember(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 rounded-2xl bg-slate-950/90 border border-slate-800 items-center">
         <input type="hidden" id="ctm-condo-id" />
-        <input id="ctm-nome" type="text" required placeholder="Nome (ex: João Silva)" class="px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white" />
-        <input id="ctm-login" type="text" required placeholder="Login (ex: porteiro.joao)" class="px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white" />
-        <input id="ctm-senha" type="text" required placeholder="Senha" class="px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white font-mono" />
-        <div class="flex gap-1.5">
-          <select id="ctm-cargo" class="flex-1 px-2.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white">
-            <option value="porteiro">Porteiro</option>
-            <option value="sindico">Síndico</option>
-            <option value="subsindico">Subsíndico</option>
-            <option value="administradora">Admin.</option>
-          </select>
-          <button type="submit" class="px-3 py-2.5 rounded-xl elite-btn-primary font-extrabold text-xs whitespace-nowrap">+ Add</button>
-        </div>
+        <input id="ctm-nome" type="text" required placeholder="Nome (ex: João Silva)" class="md:col-span-3 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs sm:text-sm text-white outline-none focus:border-amber-400" />
+        <input id="ctm-login" type="text" required placeholder="Login (ex: porteiro.joao)" class="md:col-span-3 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs sm:text-sm text-white outline-none focus:border-amber-400" />
+        <input id="ctm-senha" type="text" required placeholder="Senha" class="md:col-span-2 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs sm:text-sm text-white font-mono outline-none focus:border-amber-400" />
+        <select id="ctm-cargo" class="md:col-span-2 min-w-0 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs sm:text-sm text-white outline-none focus:border-amber-400">
+          <option value="porteiro">Porteiro</option>
+          <option value="sindico">Síndico</option>
+          <option value="subsindico">Subsíndico</option>
+          <option value="administradora">Admin.</option>
+        </select>
+        <button type="submit" class="md:col-span-2 h-10 px-4 rounded-xl elite-btn-primary font-extrabold text-xs sm:text-sm whitespace-nowrap">+ Add</button>
       </form>
 
       <div id="ctm-members-list" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
@@ -2607,7 +2605,7 @@
         const isBlocked = c.status === 'bloqueado';
 
         return `
-          <div class="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-800/30 transition">
+          <div class="p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4 hover:bg-slate-800/30 transition">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2.5">
                 <span class="font-display text-lg font-bold text-white">${c.nome}</span>
@@ -2621,7 +2619,7 @@
                 Logins: <code class="text-amber-300">${c.login_porteiro}</code> / <code class="text-amber-300">${c.login_sindico}</code> (Senha: <code class="text-slate-300">${c.senha_equipe}</code>)
               </p>
             </div>
-            <div class="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
               <button onclick="enterMirrorMode('${c.id}', 'porteiro')" class="h-9 px-3 rounded-xl text-xs font-bold bg-cyan-500/15 hover:bg-cyan-500/25 text-amber-300 border border-amber-500/25 transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <span>👁️</span><span>Portaria</span>
               </button>
