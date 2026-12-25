@@ -1818,6 +1818,7 @@
     let currentPhotoDataUrl = "";
     let pinPadBuffer = "";
     let activeCheckoutPkgId = null;
+    let activeCheckoutLotPkgIds = [];
     let html5QrScanner = null;
     let html5QrCheckoutScanner = null;
     let isNightTheme = false;
@@ -2932,26 +2933,66 @@
       openCheckoutModal(pkg.id, found);
     }
     function setCheckoutReceiverName(n) { document.getElementById('checkout-receiver-name').value = n; }
-    function openCheckoutModal(pkgId, prefilledPin = "") {
+    function getUnitPendingLot(pkg) {
+      if (!pkg) return [];
+      const u = getUnitInfoForPackage(pkg);
+      const unitIds = new Set(u.residents.map(r => r.id));
+      unitIds.add(pkg.morador_id);
+      return state.encomendas.filter(e =>
+        e.condominio_id === pkg.condominio_id &&
+        e.status === 'pendente' &&
+        (unitIds.has(e.morador_id) || (pkg.pin && String(e.pin) === String(pkg.pin) && getUnitInfoForPackage(e).unitKey === u.unitKey))
+      );
+    }
+
+    function openCheckoutModal(pkgId, prefilledPin = "", lotPkgIds = null) {
       activeCheckoutPkgId = pkgId;
       const pkg = state.encomendas.find(e => e.id === pkgId); if (!pkg) return;
       const u = getUnitInfoForPackage(pkg);
+      const unitLot = getUnitPendingLot(pkg);
+      const selectedIds = Array.isArray(lotPkgIds) && lotPkgIds.length
+        ? lotPkgIds.filter(id => state.encomendas.some(e => e.id === id && e.status === 'pendente'))
+        : unitLot.map(e => e.id);
+      activeCheckoutLotPkgIds = selectedIds.length ? selectedIds : [pkg.id];
+
+      const lotPkgs = activeCheckoutLotPkgIds
+        .map(id => state.encomendas.find(e => e.id === id))
+        .filter(Boolean);
+
+      const itemsHtml = lotPkgs.length > 1
+        ? `<div class="mt-2 pt-2 border-t border-slate-200 space-y-1 max-h-28 overflow-y-auto">
+            <div class="text-[10px] font-extrabold uppercase text-emerald-700">Lote da Casa (${lotPkgs.length} encomendas):</div>
+            ${lotPkgs.map(it => `<div class="flex items-center justify-between text-[11px]"><span class="truncate font-medium">${it.transportadora} • <span class="font-mono">${it.codigo_rastreio}</span></span><span class="font-mono font-bold text-indigo-700 ml-2">PIN ${it.pin}</span></div>`).join('')}
+          </div>`
+        : '';
+
       document.getElementById('checkout-pkg-summary').innerHTML = `
         <div class="font-bold text-slate-900 text-sm">${u.quadra} • ${u.numero}</div>
         <div class="text-cyan-700 font-medium">${u.residents.map(r => r.nome).join(' • ')}</div>
-        <div class="text-slate-500">${pkg.transportadora} • ${pkg.localizacao}</div>`;
-      document.getElementById('checkout-pin-input').value = prefilledPin;
+        <div class="text-slate-500">${pkg.transportadora} • ${pkg.localizacao}</div>
+        ${itemsHtml}`;
+
+      const pinInput = document.getElementById('checkout-pin-input');
+      pinInput.value = prefilledPin;
       document.getElementById('checkout-receiver-name').value = pkg.autorizado_terceiro || u.residents[0]?.nome || '';
       document.getElementById('checkout-receiver-chips').innerHTML = [...u.residents.map(r => r.nome), ...(pkg.autorizado_terceiro ? [pkg.autorizado_terceiro] : [])]
-        .map(n => `<button type="button" onclick="setCheckoutReceiverName('${n.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-800 border border-cyan-500/25 text-[11px] font-semibold">👤 ${n}</button>`).join('');
-      const lot = state.encomendas.filter(e => e.condominio_id === pkg.condominio_id && e.status === 'pendente' && e.pin === pkg.pin);
+        .map(n => `<button type="button" onclick="setCheckoutReceiverName('${n.replace(/'/g, "\'")}')" class="px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-800 border border-cyan-500/25 text-[11px] font-semibold">👤 ${n}</button>`).join('');
+
       const lotWrap = document.getElementById('checkout-lot-all-wrap');
-      if (lot.length > 1) { lotWrap.classList.remove('hidden'); lotWrap.classList.add('flex'); document.getElementById('checkout-lot-all-label').textContent = `Liberar todos os ${lot.length} pacotes deste lote (PIN ${pkg.pin})`; }
-      else { lotWrap.classList.add('hidden'); lotWrap.classList.remove('flex'); }
+      const lotCheckbox = document.getElementById('checkout-lot-all-checkbox');
+      if (lotPkgs.length > 1) {
+        lotWrap.classList.remove('hidden');
+        lotWrap.classList.add('flex');
+        if (lotCheckbox) lotCheckbox.checked = true;
+        document.getElementById('checkout-lot-all-label').textContent = `Dar baixa em TODAS as ${lotPkgs.length} encomendas deste lote da casa`;
+      } else {
+        lotWrap.classList.add('hidden');
+        lotWrap.classList.remove('flex');
+      }
       document.getElementById('checkout-modal').classList.remove('hidden');
       initSignatureCanvas();
     }
-    function closeCheckoutModal() { activeCheckoutPkgId = null; document.getElementById('checkout-modal').classList.add('hidden'); }
+    function closeCheckoutModal() { activeCheckoutPkgId = null; activeCheckoutLotPkgIds = []; document.getElementById('checkout-modal').classList.add('hidden'); }
     function initSignatureCanvas() {
       const c = document.getElementById('signature-canvas'), rect = c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
       c.width = Math.max(280, Math.round((rect.width || 380) * dpr)); c.height = Math.max(96, Math.round((rect.height || 110) * dpr));
@@ -2971,19 +3012,24 @@
     async function confirmPackageCheckout() {
       if (currentSession?.isMirror && mirrorReadOnly) return showToast('🔒 Somente-leitura ativo.');
       const pkg = state.encomendas.find(e => e.id === activeCheckoutPkgId); if (!pkg) return;
-      if (document.getElementById('checkout-pin-input').value.trim() !== pkg.pin) return showToast("❌ PIN incorreto!");
+      const enteredPin = document.getElementById('checkout-pin-input').value.trim();
+      const lotCandidates = (activeCheckoutLotPkgIds.length ? activeCheckoutLotPkgIds : [pkg.id])
+        .map(id => state.encomendas.find(e => e.id === id && e.status === 'pendente'))
+        .filter(Boolean);
+      const validPins = new Set([String(pkg.pin), ...lotCandidates.map(x => String(x.pin))]);
+      if (!validPins.has(enteredPin)) return showToast("❌ PIN incorreto!");
       const sig = document.getElementById('signature-canvas');
       if (!canvasHasSignature(sig)) return showToast("⚠️ Colete a assinatura digital na tela.");
       const receiver = document.getElementById('checkout-receiver-name').value.trim() || "Morador";
-      const allLot = Boolean(document.getElementById('checkout-lot-all-checkbox')?.checked);
-      const targets = allLot ? state.encomendas.filter(e => e.condominio_id === pkg.condominio_id && e.status === 'pendente' && e.pin === pkg.pin) : [pkg];
+      const allLot = lotCandidates.length > 1 && Boolean(document.getElementById('checkout-lot-all-checkbox')?.checked);
+      const targets = allLot ? lotCandidates : [pkg];
       const nowIso = new Date().toISOString();
       for (const t of targets) {
         t.status = "entregue"; t.recebido_por = `${receiver} (por ${getActiveActorLabel()})`; t.entregue_em = nowIso;
         await persistPackageCheckout(t);
       }
       saveLocalState(); playBeepSound(); closeCheckoutModal(); renderPorteiroAll();
-      showToast("✅ Entrega confirmada!");
+      showToast(targets.length > 1 ? `✅ Baixa confirmada em ${targets.length} encomendas do lote!` : "✅ Entrega confirmada!");
     }
     function renderPorteiroResidents() {
       const units = getGroupedUnits(currentSession.condoId);
@@ -3061,17 +3107,25 @@
         }
       } else if (text.startsWith("NEXUS|UNIT|")) {
         const parts = text.split("|");
+        const condoFromQr = parts[2] || currentSession?.condoId;
         const targetKey = decodeURIComponent(parts[3] || "");
         const pin = parts[4] || "";
-        const matched = state.encomendas.filter(e =>
-          e.condominio_id === currentSession?.condoId &&
+        let matched = state.encomendas.filter(e =>
+          e.condominio_id === condoFromQr &&
           e.status === 'pendente' &&
-          (getUnitInfoForPackage(e).unitKey === targetKey || (pin && String(e.pin) === String(pin)))
+          getUnitInfoForPackage(e).unitKey === targetKey
         );
+        if (!matched.length && pin) {
+          matched = state.encomendas.filter(e =>
+            e.condominio_id === condoFromQr &&
+            e.status === 'pendente' &&
+            String(e.pin) === String(pin)
+          );
+        }
         if (matched.length) {
           playBeepSound();
           closeQrCheckoutScanner();
-          openCheckoutModal(matched[0].id, matched[0].pin);
+          openCheckoutModal(matched[0].id, matched[0].pin, matched.map(x => x.id));
           return;
         }
       } else if (/^\d{4}$/.test(text)) {
@@ -3155,8 +3209,9 @@
           const card = document.getElementById('morador-unit-qr-card'), qrEl = document.getElementById('morador-unit-qrcode');
           if (card && qrEl) {
             card.classList.remove('hidden');
-            document.getElementById('morador-unit-qr-badge').textContent = `${pending.length} pendente(s)`;
-            document.getElementById('morador-unit-qr-summary').textContent = `PIN do lote: ${pending[0].pin}`;
+            document.getElementById('morador-unit-qr-badge').textContent = `${pending.length} no lote`;
+            const pinsList = [...new Set(pending.map(p => p.pin).filter(Boolean))].join(', ');
+            document.getElementById('morador-unit-qr-summary').textContent = `Lote da casa (${pending.length} item(ns)) • PIN(s): ${pinsList}`;
             const unitPayload = `NEXUS|UNIT|${m.condominio_id}|${encodeURIComponent(getUnitKey(m.condominio_id, m.quadra, m.numero))}|${pending[0].pin}`;
             renderQrCodeSafe(qrEl, unitPayload, 132);
           }
