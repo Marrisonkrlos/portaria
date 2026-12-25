@@ -810,7 +810,7 @@
               </div>
               <label class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white border border-cyan-500/30 cursor-pointer select-none">
                 <input id="batch-mode-toggle" type="checkbox" onchange="if(!this.checked) flushBatchWhatsAppQueue();" class="w-4 h-4 accent-cyan-600" />
-                <span class="text-xs font-bold text-cyan-700">🚚 Modo Caminhão (Vários pacotes seguidos)</span>
+                <span class="text-xs font-bold text-cyan-700">⚡ Registro Rápido (Avisar WhatsApp depois na fila)</span>
               </label>
             </div>
 
@@ -1831,6 +1831,31 @@
     let mirrorReadOnly = false;
     let allowDuplicateOnce = false;
     let batchWhatsAppQueue = [];
+    const WA_SENT_KEY = "mk_system_wa_sent_v1";
+    function loadWhatsAppSentMap() {
+      try { return JSON.parse(localStorage.getItem(WA_SENT_KEY) || "{}"); } catch (e) { return {}; }
+    }
+    function saveWhatsAppSentMap(map) {
+      try { localStorage.setItem(WA_SENT_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+    function isWhatsAppSent(pkgId) {
+      if (!pkgId) return false;
+      return Boolean(loadWhatsAppSentMap()[pkgId]);
+    }
+    function markWhatsAppSent(pkgId, toggleIfAlready = false) {
+      if (!pkgId) return;
+      const map = loadWhatsAppSentMap();
+      if (toggleIfAlready && map[pkgId]) {
+        delete map[pkgId];
+        saveWhatsAppSentMap(map);
+        renderPorteiroPackages();
+        showToast("↩️ Marcação de WhatsApp removida.");
+        return;
+      }
+      map[pkgId] = new Date().toISOString();
+      saveWhatsAppSentMap(map);
+      renderPorteiroPackages();
+    }
     let pendingImportBatch = [];
     const DISPATCH_QUEUE_KEY = "mk_system_dispatch_queue_v1";
     function loadDispatchQueue() {
@@ -2679,11 +2704,21 @@
                 ${pkg.status === 'entregue' ? `<div class="text-emerald-700 font-semibold">✓ Retirado por: ${pkg.recebido_por || '-'}</div>` : ''}
               </div>
             </div>
-            ${pkg.status === 'pendente' ? `
-              <div class="grid grid-cols-2 gap-2.5">
-                <button onclick="sendWhatsAppNotice('${pkg.id}')" class="py-3 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 border border-emerald-500/35 font-bold text-xs">📲 WhatsApp</button>
-                <button onclick="openCheckoutModal('${pkg.id}')" class="py-3 px-3 rounded-xl neon-btn-primary font-extrabold text-xs">🔑 Dar Baixa</button>
-              </div>` : ''}
+            ${pkg.status === 'pendente' ? (() => {
+              const waSent = isWhatsAppSent(pkg.id);
+              const waBtnClass = waSent
+                ? "py-3 px-3 rounded-xl bg-emerald-600 text-white border border-emerald-700 font-extrabold text-xs"
+                : "py-3 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 border border-emerald-500/35 font-bold text-xs";
+              const waBtnLabel = waSent ? "✓ Zap Enviado" : "📲 WhatsApp";
+              return `
+              <div class="space-y-2">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button onclick="sendWhatsAppNotice('${pkg.id}')" class="${waBtnClass}">${waBtnLabel}</button>
+                  <button onclick="openCheckoutModal('${pkg.id}')" class="py-3 px-3 rounded-xl neon-btn-primary font-extrabold text-xs">🔑 Dar Baixa</button>
+                </div>
+                ${waSent ? `<button type="button" onclick="markWhatsAppSent('${pkg.id}', true)" class="w-full py-1.5 rounded-xl bg-emerald-500/10 text-emerald-800 border border-emerald-500/25 text-[11px] font-bold">✓ Confirmado no WhatsApp (toque p/ desfazer)</button>` : `<button type="button" onclick="markWhatsAppSent('${pkg.id}', false)" class="w-full py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold">Marcar aviso como enviado</button>`}
+              </div>`;
+            })() : ''}
           </div>`;
       }).join('');
     }
@@ -2820,8 +2855,10 @@
     }
     function flushBatchWhatsAppQueue() {
       if (!batchWhatsAppQueue.length) return;
-      const q = [...batchWhatsAppQueue]; batchWhatsAppQueue = [];
-      q.forEach((id, i) => setTimeout(() => sendWhatsAppNotice(id), i * 450));
+      const count = batchWhatsAppQueue.length;
+      batchWhatsAppQueue = [];
+      renderPorteiroPackages();
+      showToast(`📋 ${count} encomenda(s) na Fila da Portaria para avisar no WhatsApp de um por um.`);
     }
     function generateUniquePinForCondo(condoId) {
       const used = new Set(state.encomendas.filter(e => e.condominio_id === condoId && e.status === 'pendente').map(e => String(e.pin)));
@@ -2868,7 +2905,6 @@
         batchWhatsAppQueue.push(novoPkg.id);
         document.getElementById('pkg-tracking')?.focus();
       } else {
-        flushBatchWhatsAppQueue();
         resetNovaEncomendaFormAfterSave();
         setPorteiroTab('nova');
         sendWhatsAppNotice(novoPkg.id);
@@ -2917,12 +2953,20 @@
     }
     function triggerSingleResidentWhatsApp(pkgId, resId, btn) {
       const pkg = state.encomendas.find(x => x.id === pkgId), r = state.moradores.find(x => x.id === resId);
-      if (pkg && r) { openWhatsAppExternalSafe(buildWhatsAppPackageUrl(pkg, r)); if (btn) btn.textContent = "✓ Aberto"; }
+      if (pkg && r) {
+        openWhatsAppExternalSafe(buildWhatsAppPackageUrl(pkg, r));
+        markWhatsAppSent(pkg.id);
+        if (btn) btn.textContent = "✓ Enviado";
+      }
     }
     function sendWhatsAppNotice(pkgId) {
       const pkg = state.encomendas.find(x => x.id === pkgId); if (!pkg) return;
       const u = getUnitInfoForPackage(pkg); if (!u.residents.length) return;
-      if (u.residents.length === 1) return openWhatsAppExternalSafe(buildWhatsAppPackageUrl(pkg, u.residents[0]));
+      if (u.residents.length === 1) {
+        openWhatsAppExternalSafe(buildWhatsAppPackageUrl(pkg, u.residents[0]));
+        markWhatsAppSent(pkg.id);
+        return;
+      }
       document.getElementById('wa-modal-title').textContent = `📲 ${u.quadra} • ${u.numero} (PIN: ${pkg.pin})`;
       document.getElementById('wa-modal-contacts').innerHTML = u.residents.map((r, i) => `
         <div class="p-3.5 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-3">
