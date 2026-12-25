@@ -2003,6 +2003,22 @@
       const m = msg.match(/Could not find the '([^']+)' column/i);
       return m ? m[1] : "";
     }
+    function normalizeEncomendaPayload(pkg) {
+      const condoId = pkg?.condominio_id || "";
+      const pinValue = String(
+        pkg?.pin_retirada ||
+        pkg?.pin ||
+        (typeof generateUniquePinForCondo === "function" ? generateUniquePinForCondo(condoId) : "") ||
+        String(Math.floor(1000 + Math.random() * 9000))
+      ).trim();
+      return {
+        ...pkg,
+        pin: pinValue,
+        pin_retirada: pinValue,
+        status: pkg?.status || "pendente",
+        criado_em: pkg?.criado_em || new Date().toISOString()
+      };
+    }
     async function upsertEncomendasSchemaSafe(rows) {
       if (!supabaseClient || !Array.isArray(rows) || !rows.length) return;
       let payload = rows.map(r => {
@@ -2028,7 +2044,7 @@
     }
     async function insertEncomendaSchemaSafe(pkg) {
       if (!supabaseClient || !pkg) return;
-      let payload = { ...pkg };
+      let payload = normalizeEncomendaPayload(pkg);
       for (const col of MISSING_COLUMN_CACHE) delete payload[col];
       for (let attempt = 0; attempt < 8; attempt++) {
         const { error } = await supabaseClient.from('encomendas').insert([payload]);
@@ -2152,7 +2168,7 @@
             if (error) throw error;
           } else if (op.type === 'insert_encomenda') {
             if (op.payload?.condominio_id === DEMO_CONDO_ID) continue;
-            await upsertEncomendasSchemaSafe([op.payload]);
+            await upsertEncomendasSchemaSafe([normalizeEncomendaPayload(op.payload)]);
           } else if (op.type === 'checkout_encomenda') {
             await updateEncomendaSchemaSafe(op.id, op.payload);
           }
@@ -2167,9 +2183,17 @@
       }
     }
     async function persistPackageInsert(pkg) {
-      if (!supabaseClient || !isCloudActive || pkg.condominio_id === DEMO_CONDO_ID) return;
-      try { await insertEncomendaSchemaSafe(pkg); }
-      catch (e) { if (pkg.condominio_id !== DEMO_CONDO_ID) enqueueOfflineOp({ type: 'insert_encomenda', payload: { ...pkg, foto_url: "" } }); }
+      const normalized = normalizeEncomendaPayload(pkg);
+      if (!supabaseClient || normalized.condominio_id === DEMO_CONDO_ID) return { ok: false, offline: true };
+      try {
+        await insertEncomendaSchemaSafe(normalized);
+        isCloudActive = true;
+        updateCloudBadges(true);
+        return { ok: true };
+      } catch (e) {
+        enqueueOfflineOp({ type: 'insert_encomenda', payload: { ...normalized, foto_url: "" } });
+        return { ok: false, error: e };
+      }
     }
     async function persistPackageCheckout(pkg) {
       const patch = { status: pkg.status, recebido_por: pkg.recebido_por, entregue_em: pkg.entregue_em, foto_url: pkg.foto_url || "" };
@@ -2811,14 +2835,15 @@
       const novoPkg = {
         id: genUUID(), condominio_id: currentSession.condoId, morador_id: moradorId, codigo_rastreio: tracking,
         transportadora: document.getElementById('pkg-carrier').value, categoria: category, localizacao: shelf,
-        pin: lot.pin, status: "pendente", autorizado_terceiro: "", foto_url: currentPhotoDataUrl,
+        pin: lot.pin, pin_retirada: lot.pin, status: "pendente", autorizado_terceiro: "", foto_url: currentPhotoDataUrl,
         porteiro_entrada: getActiveActorLabel(), recebido_por: "", criado_em: new Date().toISOString(), entregue_em: null
       };
-      pushRecentUnitId(currentSession.condoId, moradorId); state.encomendas.unshift(novoPkg); saveLocalState(); await persistPackageInsert(novoPkg);
+      pushRecentUnitId(currentSession.condoId, moradorId); state.encomendas.unshift(novoPkg); saveLocalState();
+      const cloudRes = await persistPackageInsert(novoPkg);
       playBeepSound(); document.getElementById('pkg-tracking').value = ""; clearPhotoPreview();
       renderPorteiroAll();
       const isBatch = document.getElementById('batch-mode-toggle').checked;
-      showToast(`✅ Encomenda salva! PIN: ${novoPkg.pin}`);
+      showToast(cloudRes?.ok ? `✅ Encomenda enviada direto ao Supabase! PIN: ${novoPkg.pin}` : `⚠️ Salva local e na fila (PIN: ${novoPkg.pin})`);
       if (isBatch) {
         batchWhatsAppQueue.push(novoPkg.id);
         document.getElementById('pkg-tracking')?.focus();
