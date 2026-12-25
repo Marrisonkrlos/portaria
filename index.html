@@ -837,7 +837,10 @@
                     <div id="selected-unit-title" class="text-sm font-extrabold text-cyan-900 truncate">Casa</div>
                     <div id="selected-unit-sub" class="text-[11px] text-cyan-800 truncate">Morador</div>
                   </div>
-                  <button type="button" onclick="unlockUnitSelection()" class="px-3 py-1.5 rounded-xl bg-white text-cyan-800 border border-cyan-500/30 text-xs font-bold shrink-0">Trocar</button>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="unlockUnitSelection()" class="px-3 py-1.5 rounded-xl bg-white text-cyan-800 border border-cyan-500/30 text-xs font-bold shrink-0">Trocar</button>
+                    <button type="button" onclick="clearUnitSelection()" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-700 border border-red-500/30 text-xs font-bold shrink-0">Desabilitar</button>
+                  </div>
                 </div>
 
                 <div id="unit-picker-panel" class="space-y-2.5">
@@ -2734,6 +2737,15 @@
       document.getElementById('btn-unlock-unit')?.classList.add('hidden');
       document.getElementById('unit-picker-panel')?.classList.remove('hidden');
       document.getElementById('unit-quick-filter')?.focus();
+    }
+    function clearUnitSelection() {
+      document.getElementById('selected-morador-id').value = "";
+      document.getElementById('selected-unit-banner')?.classList.add('hidden');
+      document.getElementById('btn-unlock-unit')?.classList.add('hidden');
+      document.getElementById('unit-picker-panel')?.classList.remove('hidden');
+      renderRecentUnitsRail();
+      renderUnitChips();
+      showToast("Seleção de casa desabilitada.");
     }
     function selectUnitChip(id) {
       document.getElementById('selected-morador-id').value = id;
