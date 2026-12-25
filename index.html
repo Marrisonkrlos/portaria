@@ -51,6 +51,13 @@
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <!-- QRCode Generator -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    if (!window.QRCode) {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js";
+      document.head.appendChild(s);
+    }
+  </script>
   <!-- SheetJS (Importação real de planilhas Excel .xlsx / .xls e .csv) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
@@ -3010,11 +3017,28 @@
     }
     async function openQrCheckoutScanner() {
       document.getElementById('qr-checkout-modal').classList.remove('hidden');
-      if (!window.Html5Qrcode) return;
+      const statusEl = document.getElementById('qr-checkout-status');
+      if (statusEl) statusEl.textContent = "Iniciando câmera para leitura do QR Code...";
+      if (!window.Html5Qrcode) {
+        if (statusEl) statusEl.textContent = "Leitor de câmera indisponível neste navegador.";
+        return;
+      }
+      if (html5QrCheckoutScanner) {
+        try { await html5QrCheckoutScanner.stop(); html5QrCheckoutScanner.clear(); } catch (e) {}
+        html5QrCheckoutScanner = null;
+      }
       try {
         html5QrCheckoutScanner = new Html5Qrcode("qr-checkout-reader");
-        await html5QrCheckoutScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } }, handleDecodedCheckoutQr, () => {});
-      } catch (e) {}
+        await html5QrCheckoutScanner.start(
+          { facingMode: "environment" },
+          { fps: 15, qrbox: { width: 240, height: 240 }, aspectRatio: 1.0 },
+          handleDecodedCheckoutQr,
+          () => {}
+        );
+        if (statusEl) statusEl.textContent = "Aponte a câmera para o QR Code do morador (pacote ou lote da casa).";
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "Não foi possível acessar a câmera. Verifique a permissão no navegador.";
+      }
     }
     async function closeQrCheckoutScanner() {
       document.getElementById('qr-checkout-modal').classList.add('hidden');
@@ -3022,18 +3046,74 @@
     }
     function handleDecodedCheckoutQr(raw) {
       const text = String(raw || "").trim();
+      const statusEl = document.getElementById('qr-checkout-status');
       if (text.startsWith("NEXUS|PKG|")) {
-        const [, , , pkgId, pin] = text.split("|");
-        const pkg = state.encomendas.find(e => e.id === pkgId && e.status === 'pendente') || state.encomendas.find(e => e.condominio_id === currentSession.condoId && e.status === 'pendente' && e.pin === pin);
-        if (pkg) { closeQrCheckoutScanner(); openCheckoutModal(pkg.id, pkg.pin); }
+        const parts = text.split("|");
+        const pkgId = parts[3] || "";
+        const pin = parts[4] || "";
+        const pkg = state.encomendas.find(e => e.id === pkgId && e.status === 'pendente') ||
+          state.encomendas.find(e => e.condominio_id === currentSession?.condoId && e.status === 'pendente' && String(e.pin) === String(pin));
+        if (pkg) {
+          playBeepSound();
+          closeQrCheckoutScanner();
+          openCheckoutModal(pkg.id, pkg.pin);
+          return;
+        }
       } else if (text.startsWith("NEXUS|UNIT|")) {
-        const parts = text.split("|"), targetKey = decodeURIComponent(parts[3] || "");
-        const matched = state.encomendas.filter(e => e.condominio_id === currentSession.condoId && e.status === 'pendente' && getUnitInfoForPackage(e).unitKey === targetKey);
-        if (matched.length) { closeQrCheckoutScanner(); openCheckoutModal(matched[0].id, matched[0].pin); }
+        const parts = text.split("|");
+        const targetKey = decodeURIComponent(parts[3] || "");
+        const pin = parts[4] || "";
+        const matched = state.encomendas.filter(e =>
+          e.condominio_id === currentSession?.condoId &&
+          e.status === 'pendente' &&
+          (getUnitInfoForPackage(e).unitKey === targetKey || (pin && String(e.pin) === String(pin)))
+        );
+        if (matched.length) {
+          playBeepSound();
+          closeQrCheckoutScanner();
+          openCheckoutModal(matched[0].id, matched[0].pin);
+          return;
+        }
+      } else if (/^\d{4}$/.test(text)) {
+        const pkg = state.encomendas.find(e => e.condominio_id === currentSession?.condoId && e.status === 'pendente' && String(e.pin) === text);
+        if (pkg) {
+          playBeepSound();
+          closeQrCheckoutScanner();
+          openCheckoutModal(pkg.id, pkg.pin);
+          return;
+        }
       }
+      if (statusEl) statusEl.textContent = `QR lido, mas sem encomenda pendente correspondente (${text.slice(0, 32)}).`;
     }
 
     // Morador View
+    function renderQrCodeSafe(container, text, size) {
+      if (!container) return;
+      container.innerHTML = "";
+      const cleanText = String(text || "").trim();
+      if (!cleanText) return;
+      try {
+        if (window.QRCode) {
+          const level = window.QRCode.CorrectLevel ? window.QRCode.CorrectLevel.M : undefined;
+          new window.QRCode(container, {
+            text: cleanText,
+            width: size,
+            height: size,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: level
+          });
+          return;
+        }
+      } catch (e) {}
+      const img = document.createElement("img");
+      img.width = size;
+      img.height = size;
+      img.alt = "QR Code";
+      img.className = "rounded-lg block";
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=4&data=${encodeURIComponent(cleanText)}`;
+      container.appendChild(img);
+    }
     function renderMoradorView() {
       const condoRes = state.moradores.filter(x => x.condominio_id === currentSession.condoId);
       const m = state.moradores.find(x => x.id === currentSession.moradorId) || condoRes[0];
@@ -3073,18 +3153,21 @@
           </div>`).join('');
         setTimeout(() => {
           const card = document.getElementById('morador-unit-qr-card'), qrEl = document.getElementById('morador-unit-qrcode');
-          if (card && qrEl && window.QRCode) {
+          if (card && qrEl) {
             card.classList.remove('hidden');
             document.getElementById('morador-unit-qr-badge').textContent = `${pending.length} pendente(s)`;
             document.getElementById('morador-unit-qr-summary').textContent = `PIN do lote: ${pending[0].pin}`;
-            qrEl.innerHTML = "";
-            new QRCode(qrEl, { text: `NEXUS|UNIT|${m.condominio_id}|${encodeURIComponent(getUnitKey(m.condominio_id, m.quadra, m.numero))}|${pending[0].pin}`, width: 92, height: 92 });
+            const unitPayload = `NEXUS|UNIT|${m.condominio_id}|${encodeURIComponent(getUnitKey(m.condominio_id, m.quadra, m.numero))}|${pending[0].pin}`;
+            renderQrCodeSafe(qrEl, unitPayload, 132);
           }
           pending.forEach(pkg => {
             const el = document.getElementById(`qrcode-${pkg.id}`);
-            if (el && window.QRCode) { el.innerHTML = ""; new QRCode(el, { text: `NEXUS|PKG|${pkg.condominio_id}|${pkg.id}|${pkg.pin}`, width: 74, height: 74 }); }
+            if (el) {
+              const pkgPayload = `NEXUS|PKG|${pkg.condominio_id}|${pkg.id}|${pkg.pin}`;
+              renderQrCodeSafe(el, pkgPayload, 112);
+            }
           });
-        }, 50);
+        }, 60);
       }
       document.getElementById('morador-history-list').innerHTML = delivered.length ? delivered.map(pkg => `
         <div class="p-4 rounded-2xl neon-card flex items-center justify-between text-xs">
