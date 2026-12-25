@@ -848,6 +848,10 @@
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">⚡ Últimas casas usadas</span>
                     <div id="recent-units-rail" class="chip-rail"></div>
                   </div>
+                  <div class="space-y-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">🗂️ Filtrar por Quadra / Lote</span>
+                    <div id="quadra-filter-rail" class="chip-rail"></div>
+                  </div>
                   <input id="unit-quick-filter" type="text" oninput="renderUnitChips()" placeholder="Ex: a12, casa 5 ou nome do morador..."
                     class="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-cyan-500 outline-none text-sm text-slate-900 porteiro-input" />
                   <div id="unit-chips-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 max-h-48 overflow-y-auto p-0.5"></div>
@@ -1818,6 +1822,7 @@
     ensureDemoCondoExists();
     let currentSession = null;
     let porteiroFilter = "pendente";
+    let selectedQuadraFilter = "__ALL__";
     let currentPhotoDataUrl = "";
     let pinPadBuffer = "";
     let activeCheckoutPkgId = null;
@@ -2722,17 +2727,50 @@
           </div>`;
       }).join('');
     }
+    function selectQuadraFilter(qVal) {
+      selectedQuadraFilter = qVal || "__ALL__";
+      renderUnitChips();
+    }
+    function renderQuadraFilterRail(allUnits) {
+      const rail = document.getElementById('quadra-filter-rail');
+      if (!rail) return;
+      const quadras = [...new Set(allUnits.map(u => String(u.quadra || "Bloco Único").trim()).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+      if (!quadras.length) {
+        rail.innerHTML = "";
+        return;
+      }
+      if (selectedQuadraFilter !== "__ALL__" && !quadras.includes(selectedQuadraFilter)) {
+        selectedQuadraFilter = "__ALL__";
+      }
+      const pills = [
+        `<button type="button" onclick="selectQuadraFilter('__ALL__')" class="chip-pill ${selectedQuadraFilter === '__ALL__' ? 'active' : ''}">Todas (${allUnits.length})</button>`,
+        ...quadras.map(qName => {
+          const count = allUnits.filter(u => u.quadra === qName).length;
+          const escaped = qName.replace(/'/g, "\'");
+          return `<button type="button" onclick="selectQuadraFilter('${escaped}')" class="chip-pill ${selectedQuadraFilter === qName ? 'active' : ''}">${qName} (${count})</button>`;
+        })
+      ];
+      rail.innerHTML = pills.join('');
+    }
     function renderUnitChips() {
       renderRecentUnitsRail();
+      const allUnits = getGroupedUnits(currentSession.condoId);
+      renderQuadraFilterRail(allUnits);
       const q = normalizeText(document.getElementById('unit-quick-filter').value || "");
       const selId = document.getElementById('selected-morador-id').value;
-      const units = getGroupedUnits(currentSession.condoId).filter(u => matchesSearchWithUnitShortcut(q, u.quadra, u.numero, u.residents.map(r => r.nome).join(' ')));
+      let units = allUnits;
+      if (!q && selectedQuadraFilter !== "__ALL__") {
+        units = units.filter(u => u.quadra === selectedQuadraFilter);
+      } else if (q) {
+        units = units.filter(u => matchesSearchWithUnitShortcut(q, u.quadra, u.numero, u.residents.map(r => r.nome).join(' ')));
+      }
       const box = document.getElementById('unit-chips-container');
       box.innerHTML = units.length ? units.map(u => {
         const active = u.residents.some(r => r.id === selId);
         return `<button type="button" onclick="selectUnitChip('${u.primaryMoradorId}')" class="p-2.5 rounded-2xl border text-left transition ${active ? 'neon-btn-primary border-cyan-400' : 'bg-white hover:bg-cyan-50 border-slate-200 text-slate-800'}">
           <div class="flex items-center justify-between gap-1"><span class="text-sm font-extrabold truncate">${u.numero}</span><span class="text-[10px] font-mono opacity-75">${u.residents.length}/2</span></div>
-          <div class="text-[10px] opacity-75 truncate">${u.quadra} • ${u.residents.map(r => r.nome.split(' ')[0]).join(' & ')}</div>
+          <div class="text-[10px] opacity-75 truncate">${u.quadra} • ${u.residents.map(r => r.nome).join(' & ')}</div>
         </button>`;
       }).join('') : `<div class="col-span-full p-4 text-center text-xs text-slate-500">Nenhuma casa encontrada.</div>`;
     }
@@ -3630,13 +3668,16 @@
       const recs = pendingImportBatch.map(({ id, condominio_id, nome, quadra, numero, telefone }) => ({ id, condominio_id, nome, quadra, numero, telefone }));
       state.moradores.push(...recs); saveLocalState();
       if (isCloudActive && supabaseClient && currentSession.condoId !== DEMO_CONDO_ID) {
-        const { error } = await supabaseClient.from('moradores').insert(recs);
-        if (error) {
-          console.error('Erro ao importar moradores:', error);
-          enqueueOfflineOp({ type: 'insert_moradores', payload: recs });
-          closeImportResidentsModal(); renderSindicoView();
-          showToast(`⚠️ Erro no Supabase (${error.message}). Moradores na fila offline.`);
-          return;
+        for (let i = 0; i < recs.length; i += 200) {
+          const chunk = recs.slice(i, i + 200);
+          const { error } = await supabaseClient.from('moradores').insert(chunk);
+          if (error) {
+            console.error('Erro ao importar moradores:', error);
+            enqueueOfflineOp({ type: 'insert_moradores', payload: recs.slice(i) });
+            closeImportResidentsModal(); renderSindicoView();
+            showToast(`⚠️ Erro no Supabase (${error.message}). Restante na fila offline.`);
+            return;
+          }
         }
       }
       enqueueResidentCredentialsDispatch(currentSession.condoId, recs);
