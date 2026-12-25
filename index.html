@@ -255,7 +255,8 @@
       box-shadow: 0 8px 18px -8px rgba(6, 182, 212, 0.6);
     }
     @media (max-width: 767px) {
-      #view-porteiro { padding-bottom: 5.5rem; }
+      #view-porteiro { padding-bottom: 7.5rem; }
+      #app-shell footer { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important; }
       #porteiro-kpi-grid {
         display: flex !important;
         overflow-x: auto;
@@ -576,7 +577,7 @@
             <span id="app-cloud-dot" class="w-2 h-2 rounded-full bg-emerald-500 neon-pulse"></span>
             <span id="app-cloud-label">Sistema Ativo</span>
           </div>
-          <button id="btn-sync-queue" type="button" onclick="flushOfflineSyncQueue(true)" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 border border-amber-500/40 transition" title="Sincronizar pendências locais com o Supabase">
+          <button id="btn-sync-queue" type="button" onclick="openSyncQueueModal()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 border border-amber-500/40 transition" title="Ver, tentar sincronizar ou limpar pendências locais">
             <span>⏳</span><span id="sync-queue-count">0 pendentes</span>
           </button>
 
@@ -1575,6 +1576,25 @@
     </div>
   </div>
 
+  <!-- Modal de Pendências Offline (Diagnóstico, Reenvio e Limpeza) -->
+  <div id="sync-queue-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-3xl glass-card p-6 space-y-4 max-h-[88vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-700">Fila Local de Sincronização</span>
+          <h3 class="font-display text-lg font-bold text-slate-900 mt-0.5">⏳ Pendências com o Supabase</h3>
+          <p class="text-xs text-slate-600 mt-1">Itens que não conseguiram gravar na nuvem (ex.: RLS, rede ou modo espelho).</p>
+        </div>
+        <button type="button" onclick="closeSyncQueueModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700">✕</button>
+      </div>
+      <div id="sync-queue-list" class="flex-1 overflow-y-auto space-y-2 text-xs"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+        <button type="button" onclick="clearSyncQueueModal()" class="px-3.5 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-700 border border-red-500/30 font-bold text-xs">🗑️ Descartar Fila</button>
+        <button type="button" onclick="flushOfflineSyncQueue(true).then(() => renderSyncQueueModal())" class="px-4 py-2.5 rounded-xl neon-btn-primary font-extrabold text-xs">☁️ Tentar Sincronizar Agora</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3.5 rounded-2xl bg-slate-900 border border-cyan-400/50 text-white text-xs sm:text-sm font-semibold shadow-2xl"></div>
 
@@ -2015,43 +2035,87 @@
       const res = await persistCondoInsertWithError(condo);
       return res.ok;
     }
+    function openSyncQueueModal() {
+      renderSyncQueueModal();
+      document.getElementById('sync-queue-modal')?.classList.remove('hidden');
+    }
+    function closeSyncQueueModal() {
+      document.getElementById('sync-queue-modal')?.classList.add('hidden');
+    }
+    function clearSyncQueueModal() {
+      saveSyncQueue([]);
+      renderSyncQueueModal();
+      showToast("🧹 Fila local de pendências limpa.");
+    }
+    function renderSyncQueueModal() {
+      const box = document.getElementById('sync-queue-list');
+      if (!box) return;
+      const q = loadSyncQueue();
+      if (!q.length) {
+        box.innerHTML = `<div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center text-slate-500">Nenhuma pendência na fila.</div>`;
+        return;
+      }
+      box.innerHTML = q.map((op, i) => {
+        const label = op.type === 'insert_condominio' ? `Condomínio: ${op.payload?.nome || ''}`
+          : op.type === 'insert_moradores' ? `Moradores (${Array.isArray(op.payload) ? op.payload.length : 1})`
+          : op.type === 'insert_encomenda' ? `Encomenda: ${op.payload?.codigo_rastreio || ''}`
+          : op.type === 'checkout_encomenda' ? `Baixa de encomenda`
+          : op.type;
+        const dt = op.queued_at ? new Date(op.queued_at).toLocaleString('pt-BR') : '';
+        return `<div class="p-3 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900 truncate">${i + 1}. ${label}</div>
+            <div class="text-[11px] text-slate-500">${dt}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 font-bold text-[10px] shrink-0">Pendente</span>
+        </div>`;
+      }).join('');
+    }
     async function flushOfflineSyncQueue(showFeedback = false) {
       const q = loadSyncQueue();
       if (!q.length) return showFeedback && showToast("✅ Nenhuma pendência offline.");
-      if (!supabaseClient || !isCloudActive) return;
+      if (!supabaseClient) return showFeedback && showToast("⚠️ Cliente Supabase indisponível.");
       const rem = [];
+      let lastErr = "";
       for (const op of q) {
         try {
           if (op.type === 'insert_condominio') {
-            const res = await persistCondoInsertWithError(op.payload);
-            if (!res.ok) throw new Error(res.message);
+            if (op.payload?.id === DEMO_CONDO_ID) continue;
+            const { error } = await supabaseClient.from('condominios').upsert([op.payload], { onConflict: 'id' });
+            if (error) throw error;
           } else if (op.type === 'insert_moradores') {
-            const { error } = await supabaseClient.from('moradores').upsert(op.payload, { onConflict: 'id' });
+            const rows = (Array.isArray(op.payload) ? op.payload : []).filter(r => r.condominio_id !== DEMO_CONDO_ID);
+            if (!rows.length) continue;
+            const { error } = await supabaseClient.from('moradores').upsert(rows, { onConflict: 'id' });
             if (error) throw error;
           } else if (op.type === 'insert_encomenda') {
+            if (op.payload?.condominio_id === DEMO_CONDO_ID) continue;
             const { error } = await supabaseClient.from('encomendas').upsert([op.payload], { onConflict: 'id' });
             if (error) throw error;
           } else if (op.type === 'checkout_encomenda') {
             const { error } = await supabaseClient.from('encomendas').update(op.payload).eq('id', op.id);
             if (error) throw error;
           }
-        } catch (e) { rem.push(op); }
+        } catch (e) {
+          lastErr = e?.message || String(e || "");
+          rem.push(op);
+        }
       }
       saveSyncQueue(rem);
       if (showFeedback) {
-        showToast(rem.length ? `⚠️ ${rem.length} pendência(s) ainda falharam.` : "☁️ Pendências sincronizadas!");
+        showToast(rem.length ? `⚠️ ${rem.length} pendência(s) ainda falharam${lastErr ? `: ${lastErr}` : ''}.` : "☁️ Pendências sincronizadas!");
       }
     }
     async function persistPackageInsert(pkg) {
       if (!supabaseClient || !isCloudActive || pkg.condominio_id === DEMO_CONDO_ID) return;
       try { const { error } = await supabaseClient.from('encomendas').insert([pkg]); if (error) throw error; }
-      catch (e) { enqueueOfflineOp({ type: 'insert_encomenda', payload: { ...pkg, foto_url: "" } }); }
+      catch (e) { if (pkg.condominio_id !== DEMO_CONDO_ID) enqueueOfflineOp({ type: 'insert_encomenda', payload: { ...pkg, foto_url: "" } }); }
     }
     async function persistPackageCheckout(pkg) {
       const patch = { status: pkg.status, recebido_por: pkg.recebido_por, entregue_em: pkg.entregue_em, foto_url: pkg.foto_url || "" };
       if (!supabaseClient || !isCloudActive || pkg.condominio_id === DEMO_CONDO_ID) return;
       try { const { error } = await supabaseClient.from('encomendas').update(patch).eq('id', pkg.id); if (error) throw error; }
-      catch (e) { enqueueOfflineOp({ type: 'checkout_encomenda', id: pkg.id, payload: patch }); }
+      catch (e) { if (pkg.condominio_id !== DEMO_CONDO_ID) enqueueOfflineOp({ type: 'checkout_encomenda', id: pkg.id, payload: patch }); }
     }
 
     // Demo & Auth
