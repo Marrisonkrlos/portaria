@@ -1626,9 +1626,73 @@
         saveLocalState();
       }
     }
+    const PHOTO_RETENTION_MS = 7 * 24 * 3600 * 1000;
+    function isPhotoExpiredAfterDelivery(pkg) {
+      if (!pkg || pkg.status !== 'entregue' || !pkg.foto_url) return false;
+      const refTime = pkg.entregue_em || pkg.criado_em;
+      if (!refTime) return false;
+      const ts = new Date(refTime).getTime();
+      return Number.isFinite(ts) && (Date.now() - ts) >= PHOTO_RETENTION_MS;
+    }
+    async function purgeExpiredDeliveryPhotos(condoIdFilter = null) {
+      if (!Array.isArray(state.encomendas)) return 0;
+      const expiredIds = [];
+      let changed = false;
+      for (const pkg of state.encomendas) {
+        if (condoIdFilter && pkg.condominio_id !== condoIdFilter) continue;
+        if (isPhotoExpiredAfterDelivery(pkg)) {
+          pkg.foto_url = "";
+          changed = true;
+          if (pkg.condominio_id && pkg.condominio_id !== DEMO_CONDO_ID) {
+            expiredIds.push(pkg.id);
+          }
+        }
+      }
+      if (changed) saveLocalState();
+      if (expiredIds.length && supabaseClient && isCloudActive) {
+        try {
+          for (let i = 0; i < expiredIds.length; i += 100) {
+            const chunk = expiredIds.slice(i, i + 100);
+            await supabaseClient.from('encomendas').update({ foto_url: "" }).in('id', chunk);
+          }
+        } catch (e) {}
+      }
+      return expiredIds.length;
+    }
+    function captureScannerFrameDataUrl() {
+      try {
+        const reader = document.getElementById('qr-reader');
+        const video = reader ? reader.querySelector('video') : null;
+        if (!video || !video.videoWidth || !video.videoHeight) return "";
+        const c = document.createElement('canvas');
+        const maxW = 560;
+        const scale = Math.min(1, maxW / video.videoWidth);
+        c.width = Math.max(1, Math.round(video.videoWidth * scale));
+        c.height = Math.max(1, Math.round(video.videoHeight * scale));
+        const ctx = c.getContext('2d');
+        ctx.drawImage(video, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.72);
+      } catch (e) {
+        return "";
+      }
+    }
+    function applyCapturedPhotoDataUrl(dataUrl) {
+      if (!dataUrl) return false;
+      currentPhotoDataUrl = dataUrl;
+      const prev = document.getElementById('pkg-photo-preview');
+      const wrap = document.getElementById('pkg-photo-preview-wrap');
+      const lbl = document.getElementById('pkg-photo-btn-label');
+      if (prev) prev.src = currentPhotoDataUrl;
+      if (wrap) wrap.classList.remove('hidden');
+      if (lbl) lbl.textContent = "📸 1 foto";
+      return true;
+    }
+
     function saveLocalState() {
       if (Array.isArray(state.encomendas)) {
-        for (const pkg of state.encomendas) { if (pkg.status === 'entregue' && pkg.foto_url) pkg.foto_url = ""; }
+        for (const pkg of state.encomendas) {
+          if (isPhotoExpiredAfterDelivery(pkg)) pkg.foto_url = "";
+        }
       }
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     }
@@ -1904,7 +1968,7 @@
       catch (e) { enqueueOfflineOp({ type: 'insert_encomenda', payload: { ...pkg, foto_url: "" } }); }
     }
     async function persistPackageCheckout(pkg) {
-      const patch = { status: pkg.status, recebido_por: pkg.recebido_por, entregue_em: pkg.entregue_em, foto_url: "" };
+      const patch = { status: pkg.status, recebido_por: pkg.recebido_por, entregue_em: pkg.entregue_em, foto_url: pkg.foto_url || "" };
       if (!supabaseClient || !isCloudActive || pkg.condominio_id === DEMO_CONDO_ID) return;
       try { const { error } = await supabaseClient.from('encomendas').update(patch).eq('id', pkg.id); if (error) throw error; }
       catch (e) { enqueueOfflineOp({ type: 'checkout_encomenda', id: pkg.id, payload: patch }); }
@@ -2110,6 +2174,7 @@
         }
       }
       subscribeSessionRealtime();
+      await purgeExpiredDeliveryPhotos(sessionObj.condoId || null);
       refreshActiveView();
     }
 
@@ -2302,6 +2367,7 @@
     // Porteiro View
     function isOverdue(pkg) { return pkg.status === 'pendente' && (Date.now() - new Date(pkg.criado_em).getTime()) / 3600000 >= 72; }
     function renderPorteiroAll() {
+      purgeExpiredDeliveryPhotos(currentSession.condoId);
       const pkgs = state.encomendas.filter(e => e.condominio_id === currentSession.condoId);
       const pending = pkgs.filter(e => e.status === 'pendente');
       document.getElementById('port-kpi-pending').textContent = pending.length;
@@ -2633,7 +2699,7 @@
       const targets = allLot ? state.encomendas.filter(e => e.condominio_id === pkg.condominio_id && e.status === 'pendente' && e.pin === pkg.pin) : [pkg];
       const nowIso = new Date().toISOString();
       for (const t of targets) {
-        t.status = "entregue"; t.recebido_por = `${receiver} (por ${getActiveActorLabel()})`; t.entregue_em = nowIso; t.foto_url = "";
+        t.status = "entregue"; t.recebido_por = `${receiver} (por ${getActiveActorLabel()})`; t.entregue_em = nowIso;
         await persistPackageCheckout(t);
       }
       saveLocalState(); playBeepSound(); closeCheckoutModal(); renderPorteiroAll();
@@ -2655,7 +2721,13 @@
       try {
         html5QrScanner = new Html5Qrcode("qr-reader");
         await html5QrScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 140 } }, text => {
-          document.getElementById('pkg-tracking').value = text; autoDetectCarrier(text); playBeepSound(); closeCameraScanner();
+          const shot = captureScannerFrameDataUrl();
+          document.getElementById('pkg-tracking').value = text;
+          autoDetectCarrier(text);
+          const gotPhoto = applyCapturedPhotoDataUrl(shot);
+          playBeepSound();
+          closeCameraScanner();
+          if (gotPhoto) showToast("📷 Código lido e foto salva (apagada 7 dias após entrega).");
         }, () => {});
       } catch (e) {}
     }
@@ -2838,6 +2910,7 @@
 
     function renderSindicoView() {
       const condoId = currentSession.condoId;
+      purgeExpiredDeliveryPhotos(condoId);
       const condo = state.condominios.find(c => c.id === condoId);
       if (condo) document.getElementById('sindico-condo-title').textContent = `Administração • ${condo.nome}`;
       const pkgs = state.encomendas.filter(e => e.condominio_id === condoId);
