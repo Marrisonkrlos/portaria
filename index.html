@@ -872,15 +872,16 @@
       </section>
 
       <!-- ================================================================= -->
-      <!-- 4. VISÃO DO SÍNDICO (KPIs DIÁRIOS + GRÁFICOS CHART.JS + AUDITORIA) -->
+      <!-- 4. VISÃO DO SÍNDICO (REESTRUTURADA CONFORME REFERÊNCIA VISUAL)    -->
       <!-- ================================================================= -->
-      <section id="view-sindico" class="hidden space-y-6">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-card p-5 sm:p-6 rounded-3xl border border-cyan-500/25">
+      <section id="view-sindico" class="hidden space-y-5">
+        <!-- Cabeçalho Principal -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-card p-5 sm:p-6 rounded-3xl border border-cyan-500/25">
           <div>
-            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/10 text-indigo-700 border border-indigo-500/25 mb-1.5">
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-cyan-500/10 text-cyan-700 border border-cyan-500/25 mb-1.5">
               📊 Inteligência Condominial em Tempo Real
             </div>
-            <h2 class="font-display text-2xl font-bold text-slate-900" id="sindico-condo-title">Painel Gerencial do Síndico</h2>
+            <h2 class="font-display text-2xl font-bold text-slate-900" id="sindico-condo-title">Administração • Jardim Dos Lírios</h2>
             <p class="text-xs sm:text-sm text-slate-600">Fluxo diário de encomendas, auditoria da portaria, importação de planilha e até 2 números por casa.</p>
           </div>
           <div class="flex flex-wrap gap-2.5">
@@ -893,79 +894,9 @@
           </div>
         </div>
 
-        <!-- KPIs do Síndico (incluindo Registradas Hoje e Entregues Hoje) -->
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
-          <div class="p-4 rounded-2xl neon-card border-l-4 border-l-cyan-500">
-            <span class="text-[11px] text-slate-500 font-bold uppercase">Registradas Hoje</span>
-            <p id="sind-kpi-today-reg" class="font-display text-3xl font-extrabold text-cyan-600 mt-1">0</p>
-            <span class="text-[10px] text-slate-500">Entradas do dia</span>
-          </div>
-          <div class="p-4 rounded-2xl neon-card border-l-4 border-l-emerald-500">
-            <span class="text-[11px] text-slate-500 font-bold uppercase">Entregues Hoje</span>
-            <p id="sind-kpi-today-del" class="font-display text-3xl font-extrabold text-emerald-600 mt-1">0</p>
-            <span class="text-[10px] text-slate-500">Baixas do dia</span>
-          </div>
-          <div class="p-4 rounded-2xl neon-card">
-            <span class="text-[11px] text-slate-500 font-bold uppercase">Total Processado</span>
-            <p id="sind-kpi-total" class="font-display text-3xl font-bold text-slate-900 mt-1">0</p>
-            <span class="text-[10px] text-slate-500">Histórico geral</span>
-          </div>
-          <div class="p-4 rounded-2xl neon-card">
-            <span class="text-[11px] text-slate-500 font-bold uppercase">Pendentes</span>
-            <p id="sind-kpi-pending" class="font-display text-3xl font-bold text-amber-600 mt-1">0</p>
-            <span class="text-[10px] text-slate-500">Na portaria</span>
-          </div>
-          <div class="p-4 rounded-2xl neon-card">
-            <span class="text-[11px] text-slate-500 font-bold uppercase">Paradas +3 Dias</span>
-            <p id="sind-kpi-overdue" class="font-display text-3xl font-bold text-rose-600 mt-1">0</p>
-            <span class="text-[10px] text-slate-500">Atraso crítico</span>
-          </div>
-          <div class="p-4 rounded-2xl neon-card">
-            <span class="text-[11px] text-slate-500 font-bold uppercase">Casas Ativas</span>
-            <p id="sind-kpi-units" class="font-display text-3xl font-bold text-indigo-600 mt-1">0</p>
-            <p id="sind-kpi-logins-sub" class="text-[10px] text-slate-500 mt-0.5 truncate">0 acessos (máx. 2/casa)</p>
-          </div>
-        </div>
-
-        <!-- Bloco de Gráficos Analíticos (Chart.js) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="lg:col-span-6 rounded-3xl neon-card p-5 space-y-3">
-            <div class="flex items-center justify-between">
-              <div>
-                <h3 class="font-display text-base font-bold text-slate-900">Registradas vs. Entregues (7 Dias)</h3>
-                <p class="text-xs text-slate-500">Comparativo diário com destaque para o dia de hoje</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-700 border border-cyan-500/30">AO VIVO</span>
-            </div>
-            <div class="h-64 relative">
-              <canvas id="chart-daily-flow"></canvas>
-            </div>
-          </div>
-
-          <div class="lg:col-span-3 rounded-3xl neon-card p-5 space-y-3">
-            <div>
-              <h3 class="font-display text-base font-bold text-slate-900">Status das Encomendas</h3>
-              <p class="text-xs text-slate-500">Pendentes, +3 dias e entregues</p>
-            </div>
-            <div class="h-64 relative">
-              <canvas id="chart-status-donut"></canvas>
-            </div>
-          </div>
-
-          <div class="lg:col-span-3 rounded-3xl neon-card p-5 space-y-3">
-            <div>
-              <h3 class="font-display text-base font-bold text-slate-900">Por Transportadora</h3>
-              <p class="text-xs text-slate-500">Volume por origem</p>
-            </div>
-            <div class="h-64 relative">
-              <canvas id="chart-carrier-bars"></canvas>
-            </div>
-          </div>
-        </div>
-
-        <!-- Cadastro Rápido + Diretório de Casas -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <form id="form-add-resident" onsubmit="handleAddResident(event)" class="rounded-3xl neon-card p-5 sm:p-6 space-y-4 h-fit">
+        <!-- Linha 1: Cadastro Rápido (Esq) + Casas & Acessos Vinculados (Dir) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <form id="form-add-resident" onsubmit="handleAddResident(event)" class="lg:col-span-4 rounded-3xl neon-card p-5 sm:p-6 space-y-4">
             <div>
               <h3 class="font-display text-lg font-bold text-slate-900">Cadastrar Morador na Casa</h3>
               <p class="text-[11px] text-slate-500 mt-0.5">Login = <strong class="text-cyan-700">Nome</strong> • Senha = <strong class="text-emerald-700">4 últ. nºs do Zap</strong> (máx. 2/casa)</p>
@@ -1013,20 +944,90 @@
             </button>
           </form>
 
-          <div class="lg:col-span-2 rounded-3xl neon-card overflow-hidden flex flex-col">
+          <div class="lg:col-span-8 rounded-3xl neon-card overflow-hidden flex flex-col">
             <div class="p-5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 class="font-display text-lg font-bold text-slate-900">Casas &amp; Acessos Vinculados</h3>
                 <p class="text-xs text-slate-500">Até 2 números por casa • Encomendas registradas na casa notificam ambos os números</p>
               </div>
               <input id="sindico-unit-search" type="text" oninput="renderSindicoUnitsList()" placeholder="🔍 Buscar casa ou morador..."
-                class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 outline-none focus:border-cyan-500 w-full sm:w-56" />
+                class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 outline-none focus:border-cyan-500 w-full sm:w-60" />
             </div>
-            <div id="sindico-units-list" class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto"></div>
+            <div id="sindico-units-list" class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[520px] overflow-y-auto"></div>
           </div>
         </div>
 
-        <!-- Livro Digital de Auditoria -->
+        <!-- Linha 2: Faixa de KPIs (6 cards horizontais) -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+          <div class="p-4 rounded-2xl neon-card border-l-4 border-l-cyan-500">
+            <span class="text-[11px] text-slate-500 font-bold uppercase">Registradas Hoje</span>
+            <p id="sind-kpi-today-reg" class="font-display text-3xl font-extrabold text-cyan-600 mt-1">0</p>
+            <span class="text-[10px] text-slate-500">Entradas do dia</span>
+          </div>
+          <div class="p-4 rounded-2xl neon-card border-l-4 border-l-emerald-500">
+            <span class="text-[11px] text-slate-500 font-bold uppercase">Entregues Hoje</span>
+            <p id="sind-kpi-today-del" class="font-display text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+            <span class="text-[10px] text-slate-500">Baixas do dia</span>
+          </div>
+          <div class="p-4 rounded-2xl neon-card">
+            <span class="text-[11px] text-slate-500 font-bold uppercase">Total Processado</span>
+            <p id="sind-kpi-total" class="font-display text-3xl font-bold text-slate-900 mt-1">0</p>
+            <span class="text-[10px] text-slate-500">Histórico geral</span>
+          </div>
+          <div class="p-4 rounded-2xl neon-card">
+            <span class="text-[11px] text-slate-500 font-bold uppercase">Pendentes</span>
+            <p id="sind-kpi-pending" class="font-display text-3xl font-bold text-amber-600 mt-1">0</p>
+            <span class="text-[10px] text-slate-500">Na portaria</span>
+          </div>
+          <div class="p-4 rounded-2xl neon-card">
+            <span class="text-[11px] text-slate-500 font-bold uppercase">Paradas +3 Dias</span>
+            <p id="sind-kpi-overdue" class="font-display text-3xl font-bold text-rose-600 mt-1">0</p>
+            <span class="text-[10px] text-slate-500">Atraso crítico</span>
+          </div>
+          <div class="p-4 rounded-2xl neon-card">
+            <span class="text-[11px] text-slate-500 font-bold uppercase">Casas Ativas</span>
+            <p id="sind-kpi-units" class="font-display text-3xl font-bold text-indigo-600 mt-1">0</p>
+            <p id="sind-kpi-logins-sub" class="text-[10px] text-slate-500 mt-0.5 truncate">0 acessos (máx. 2/casa)</p>
+          </div>
+        </div>
+
+        <!-- Linha 3: Bloco de Gráficos Analíticos (Chart.js) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 rounded-3xl neon-card p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-display text-base font-bold text-slate-900">Registradas vs. Entregues (7 Dias)</h3>
+                <p class="text-xs text-slate-500">Comparativo diário com destaque para o dia de hoje</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-700 border border-cyan-500/30">AO VIVO</span>
+            </div>
+            <div class="h-64 relative">
+              <canvas id="chart-daily-flow"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3 rounded-3xl neon-card p-5 space-y-3">
+            <div>
+              <h3 class="font-display text-base font-bold text-slate-900">Status das Encomendas</h3>
+              <p class="text-xs text-slate-500">Pendentes, +3 dias e entregues</p>
+            </div>
+            <div class="h-64 relative">
+              <canvas id="chart-status-donut"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3 rounded-3xl neon-card p-5 space-y-3">
+            <div>
+              <h3 class="font-display text-base font-bold text-slate-900">Por Transportadora</h3>
+              <p class="text-xs text-slate-500">Volume por origem</p>
+            </div>
+            <div class="h-64 relative">
+              <canvas id="chart-carrier-bars"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Linha 4: Livro Digital de Auditoria -->
         <div class="rounded-3xl neon-card overflow-hidden">
           <div class="p-5 border-b border-slate-200/80">
             <h3 class="font-display text-lg font-bold text-slate-900">Livro Digital de Auditoria</h3>
@@ -1047,7 +1048,7 @@
             </table>
           </div>
         </div>
-      </section>
+            </section>
     <footer class="relative z-10 border-t border-slate-200/80 bg-white/70 backdrop-blur-md py-4 px-4 text-center text-xs text-slate-500 safe-bottom">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -2772,7 +2773,7 @@
           ${u.residents.map((r, i) => {
             const sentOk = isResidentDispatchSent(r.id);
             return `
-            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="p-2.5 rounded-xl bg-slate-50/90 border border-slate-200/90 flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="text-xs font-bold text-slate-900 truncate flex items-center gap-1.5">
                   <span>${i + 1}. ${r.nome}</span>
@@ -2780,10 +2781,10 @@
                 </div>
                 <div class="text-[11px] font-mono text-slate-500">Senha: <strong class="text-emerald-700">${getLast4Digits(r.telefone)}</strong></div>
               </div>
-              <div class="flex gap-1">
-                <button type="button" onclick="openEditResidentModal('${r.id}')" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-800 text-[11px] font-bold">✏️</button>
-                <button type="button" onclick="sendResidentCredentialsWhatsApp('${r.id}')" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-800 text-[11px] font-bold">📲</button>
-                <button type="button" onclick="removeResidentFromUnit('${r.id}')" class="px-2 py-1 rounded-lg bg-red-500/15 text-red-700 text-[11px] font-bold">🗑️</button>
+              <div class="flex gap-1 shrink-0">
+                <button type="button" onclick="openEditResidentModal('${r.id}')" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-800 text-[11px] font-bold" title="Editar">✏️</button>
+                <button type="button" onclick="sendResidentCredentialsWhatsApp('${r.id}')" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-800 text-[11px] font-bold" title="Enviar WhatsApp">📲</button>
+                <button type="button" onclick="removeResidentFromUnit('${r.id}')" class="px-2 py-1 rounded-lg bg-red-500/15 text-red-700 text-[11px] font-bold" title="Remover">🗑️</button>
               </div>
             </div>`;
           }).join('')}
