@@ -225,6 +225,56 @@
     ::-webkit-scrollbar-thumb { background: rgba(6, 182, 212, 0.45); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(16, 185, 129, 0.7); }
 
+
+    /* Operacao intensa na portaria (mobile thumb-zone & chips horizontais) */
+    .chip-rail {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .chip-rail::-webkit-scrollbar { display: none; }
+    .chip-pill {
+      flex: 0 0 auto;
+      padding: 0.6rem 0.85rem;
+      border-radius: 0.9rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      background: #ffffff;
+      color: #0f172a;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .chip-pill.active {
+      background: linear-gradient(135deg, #06b6d4 0%, #10b981 100%);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 8px 18px -8px rgba(6, 182, 212, 0.6);
+    }
+    @media (max-width: 767px) {
+      #view-porteiro { padding-bottom: 5.5rem; }
+      #porteiro-kpi-grid {
+        display: flex !important;
+        overflow-x: auto;
+        gap: 0.6rem;
+        padding-bottom: 0.25rem;
+        scrollbar-width: none;
+      }
+      #porteiro-kpi-grid::-webkit-scrollbar { display: none; }
+      #porteiro-kpi-grid > button {
+        flex: 0 0 8.5rem;
+        padding: 0.75rem 0.85rem !important;
+      }
+      #porteiro-kpi-grid .port-kpi-val {
+        font-size: 1.5rem !important;
+        margin-top: 0.2rem !important;
+      }
+      #porteiro-tabs-bar { display: none !important; }
+    }
+
     /* Ergonomia mobile (iOS / Android) */
     button, a, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     #mirror-banner { padding-top: env(safe-area-inset-top); min-height: calc(2.75rem + env(safe-area-inset-top)); }
@@ -599,46 +649,46 @@
       <!-- ================================================================= -->
       <!-- 2. VISÃO DO PORTEIRO                                              -->
       <!-- ================================================================= -->
-      <section id="view-porteiro" class="hidden space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <section id="view-porteiro" class="hidden space-y-4 sm:space-y-6">
+        <div id="porteiro-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <button onclick="filterPorteiroCards('pendente')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Na Portaria</span>
-              <span class="text-xl">📦</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Na Portaria</span>
+              <span class="text-lg sm:text-xl">📦</span>
             </div>
-            <div id="port-kpi-pending" class="font-display text-3xl sm:text-4xl font-extrabold text-cyan-600 mt-2">0</div>
-            <div class="text-[11px] text-slate-500 mt-1">Aguardando morador</div>
+            <div id="port-kpi-pending" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-cyan-600 mt-2">0</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Aguardando</div>
           </button>
 
           <button onclick="filterPorteiroCards('urgente')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Perecível / Frágil</span>
-              <span class="text-xl">⚡</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Urgente</span>
+              <span class="text-lg sm:text-xl">⚡</span>
             </div>
-            <div id="port-kpi-urgent" class="font-display text-3xl sm:text-4xl font-extrabold text-amber-600 mt-2">0</div>
-            <div class="text-[11px] text-slate-500 mt-1">Prioridade alta</div>
+            <div id="port-kpi-urgent" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-amber-600 mt-2">0</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Perecível/Frágil</div>
           </button>
 
           <button onclick="filterPorteiroCards('atrasada')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Paradas +3 Dias</span>
-              <span class="text-xl">⏰</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">+3 Dias</span>
+              <span class="text-lg sm:text-xl">⏰</span>
             </div>
-            <div id="port-kpi-overdue" class="font-display text-3xl sm:text-4xl font-extrabold text-rose-600 mt-2">0</div>
-            <div class="text-[11px] text-slate-500 mt-1">Cobrar retirada</div>
+            <div id="port-kpi-overdue" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-rose-600 mt-2">0</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Cobrar baixa</div>
           </button>
 
           <button onclick="filterPorteiroCards('entregue')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Entregues</span>
-              <span class="text-xl">✅</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Entregues</span>
+              <span class="text-lg sm:text-xl">✅</span>
             </div>
-            <div id="port-kpi-delivered" class="font-display text-3xl sm:text-4xl font-extrabold text-emerald-600 mt-2">0</div>
-            <div class="text-[11px] text-slate-500 mt-1">Baixas concluídas</div>
+            <div id="port-kpi-delivered" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-emerald-600 mt-2">0</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Concluídas</div>
           </button>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-2 rounded-2xl glass-card porteiro-card">
+        <div id="porteiro-tabs-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-2 rounded-2xl glass-card porteiro-card">
           <button id="ptab-fila" onclick="setPorteiroTab('fila')" class="py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 neon-btn-primary">
             <span>📦</span> <span>Fila da Portaria</span>
           </button>
@@ -694,80 +744,123 @@
                 </div>
               </div>
 
-              <div class="space-y-3">
-                <label class="block text-xs font-extrabold uppercase tracking-wider text-cyan-700">
-                  1º Passo — Para qual Casa / Unidade é o pacote?
-                </label>
-                <input id="unit-quick-filter" type="text" oninput="renderUnitChips()" placeholder="Digite o número da casa (ex: d3) ou nome do morador..."
-                  class="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-cyan-500 outline-none text-sm text-slate-900 porteiro-input" />
-                <div id="unit-chips-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-56 overflow-y-auto p-1"></div>
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-cyan-700">
+                    1º Passo — Casa / Unidade
+                  </label>
+                  <button type="button" id="btn-unlock-unit" onclick="unlockUnitSelection()" class="hidden text-xs font-bold text-cyan-700 underline">Trocar casa</button>
+                </div>
+
+                <!-- Pill travado quando a casa ja foi escolhida (economiza rolagem no celular) -->
+                <div id="selected-unit-banner" class="hidden p-3 rounded-2xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div id="selected-unit-title" class="text-sm font-extrabold text-cyan-900 truncate">Casa</div>
+                    <div id="selected-unit-sub" class="text-[11px] text-cyan-800 truncate">Morador</div>
+                  </div>
+                  <button type="button" onclick="unlockUnitSelection()" class="px-3 py-1.5 rounded-xl bg-white text-cyan-800 border border-cyan-500/30 text-xs font-bold shrink-0">Trocar</button>
+                </div>
+
+                <div id="unit-picker-panel" class="space-y-2.5">
+                  <div id="recent-units-wrap" class="hidden space-y-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">⚡ Últimas casas usadas</span>
+                    <div id="recent-units-rail" class="chip-rail"></div>
+                  </div>
+                  <input id="unit-quick-filter" type="text" oninput="renderUnitChips()" placeholder="Ex: a12, casa 5 ou nome do morador..."
+                    class="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-cyan-500 outline-none text-sm text-slate-900 porteiro-input" />
+                  <div id="unit-chips-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 max-h-48 overflow-y-auto p-0.5"></div>
+                </div>
                 <input type="hidden" id="selected-morador-id" required />
-                <div id="selected-unit-banner" class="hidden p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs sm:text-sm font-semibold text-cyan-800"></div>
               </div>
 
               <div class="space-y-3">
                 <label class="block text-xs font-extrabold uppercase tracking-wider text-cyan-700">
-                  2º Passo — Código da Etiqueta (Leitor USB, Câmera ou Sem Código)
+                  2º Passo — Código da Etiqueta
                 </label>
-                <div class="flex flex-col sm:flex-row gap-2.5">
-                  <input id="pkg-tracking" type="text" required oninput="autoDetectCarrier(this.value)" onkeydown="if(event.key==='Enter'){autoDetectCarrier(this.value);}" placeholder="Clique aqui e bipe com o leitor USB ou use os botões..."
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input id="pkg-tracking" type="text" required oninput="autoDetectCarrier(this.value)" onkeydown="if(event.key==='Enter'){autoDetectCarrier(this.value);}" placeholder="Bipe USB, câmera ou sem código..."
                     class="flex-1 px-4 py-3.5 rounded-xl bg-white border border-slate-200 focus:border-cyan-500 outline-none text-sm font-mono text-slate-900 porteiro-input" />
-                  <button type="button" onclick="openCameraScanner()" class="px-4 py-3.5 rounded-xl neon-btn-primary font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 whitespace-nowrap">
-                    📷 Escanear Câmera
-                  </button>
-                  <button type="button" onclick="generateNoBarcodeTag()" class="px-4 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-cyan-700 font-bold text-xs sm:text-sm border border-slate-200 whitespace-nowrap">
-                    🛍️ Sem Código
-                  </button>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Transportadora / Origem</label>
-                    <select id="pkg-carrier" class="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 porteiro-input">
-                      <option value="Mercado Livre">🟡 Mercado Livre</option>
-                      <option value="Shopee">🟠 Shopee</option>
-                      <option value="Amazon">🔵 Amazon</option>
-                      <option value="Correios">🟢 Correios (SEDEX / PAC)</option>
-                      <option value="Shein / AliExpress">🟣 Shein / Internacional</option>
-                      <option value="iFood / Delivery">🔴 Delivery / Perecível</option>
-                      <option value="Outros">⚪ Outra Transportadora</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Foto da Embalagem (Opcional • apagada na entrega)</label>
-                    <label class="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-white border border-dashed border-cyan-500/40 hover:border-cyan-500 cursor-pointer text-xs font-bold text-slate-700">
-                      <span>📸 Anexar / Tirar Foto</span>
+                  <div class="grid grid-cols-3 gap-2 sm:flex">
+                    <button type="button" onclick="openCameraScanner()" class="px-3.5 py-3.5 rounded-xl neon-btn-primary font-extrabold text-xs flex items-center justify-center gap-1.5 whitespace-nowrap">
+                      📷 Câmera
+                    </button>
+                    <button type="button" onclick="generateNoBarcodeTag()" class="px-3.5 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-cyan-700 font-bold text-xs border border-slate-200 whitespace-nowrap">
+                      🛍️ Sem Cód.
+                    </button>
+                    <label class="px-3.5 py-3.5 rounded-xl bg-white border border-dashed border-cyan-500/40 hover:border-cyan-500 cursor-pointer text-xs font-bold text-slate-700 flex items-center justify-center gap-1 whitespace-nowrap">
+                      <span id="pkg-photo-btn-label">📸 Foto</span>
                       <input id="pkg-photo-input" type="file" accept="image/*" capture="environment" onchange="handlePhotoPreview(event)" class="hidden" />
                     </label>
                   </div>
                 </div>
-                <div id="pkg-photo-preview-wrap" class="hidden flex items-center gap-3 p-2.5 rounded-xl bg-white border border-slate-200">
-                  <img id="pkg-photo-preview" src="" alt="Preview" class="h-14 w-14 rounded-lg object-cover" />
-                  <span class="text-xs text-emerald-700 font-semibold flex-1">Foto anexada com sucesso!</span>
+
+                <div id="pkg-photo-preview-wrap" class="hidden flex items-center gap-3 p-2 rounded-xl bg-white border border-slate-200">
+                  <img id="pkg-photo-preview" src="" alt="Preview" class="h-11 w-11 rounded-lg object-cover" />
+                  <span class="text-xs text-emerald-700 font-semibold flex-1">Foto anexada</span>
                   <button type="button" onclick="clearPhotoPreview()" class="text-xs text-red-600 font-bold px-2">Remover</button>
+                </div>
+
+                <!-- Transportadora em chips horizontais (sem roleta nativa no celular) -->
+                <div class="space-y-1.5">
+                  <span class="text-[11px] font-bold uppercase text-slate-500">Transportadora</span>
+                  <div id="carrier-chips-rail" class="chip-rail">
+                    <button type="button" data-val="Mercado Livre" onclick="selectCarrierChip(this)" class="chip-pill active">🟡 Mercado Livre</button>
+                    <button type="button" data-val="Shopee" onclick="selectCarrierChip(this)" class="chip-pill">🟠 Shopee</button>
+                    <button type="button" data-val="Amazon" onclick="selectCarrierChip(this)" class="chip-pill">🔵 Amazon</button>
+                    <button type="button" data-val="Correios" onclick="selectCarrierChip(this)" class="chip-pill">🟢 Correios</button>
+                    <button type="button" data-val="Shein / AliExpress" onclick="selectCarrierChip(this)" class="chip-pill">🟣 Shein/Ali</button>
+                    <button type="button" data-val="iFood / Delivery" onclick="selectCarrierChip(this)" class="chip-pill">🔴 Delivery</button>
+                    <button type="button" data-val="Outros" onclick="selectCarrierChip(this)" class="chip-pill">⚪ Outros</button>
+                  </div>
+                  <select id="pkg-carrier" class="hidden">
+                    <option value="Mercado Livre" selected>Mercado Livre</option>
+                    <option value="Shopee">Shopee</option>
+                    <option value="Amazon">Amazon</option>
+                    <option value="Correios">Correios</option>
+                    <option value="Shein / AliExpress">Shein / AliExpress</option>
+                    <option value="iFood / Delivery">iFood / Delivery</option>
+                    <option value="Outros">Outros</option>
+                  </select>
                 </div>
               </div>
 
+              <!-- 3º Passo: Tipo de Volume + Prateleira em chips horizontais -->
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-xs font-extrabold uppercase tracking-wider text-cyan-700 mb-2">3º Passo — Tipo de Volume</label>
-                  <select id="pkg-category" class="w-full px-4 py-3.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 porteiro-input">
-                    <option value="Caixa Pequena">📦 Caixa Pequena / Pacote</option>
-                    <option value="Caixa Grande">🏗️ Caixa Grande / Pesada</option>
-                    <option value="Envelope">✉️ Envelope / Documento</option>
-                    <option value="Perecível">❄️ Perecível / Geladeira (Urgente)</option>
-                    <option value="Frágil">🍷 Frágil / Vidro</option>
+                <div class="space-y-1.5">
+                  <label class="block text-[11px] font-extrabold uppercase tracking-wider text-cyan-700">3º Passo — Volume</label>
+                  <div id="category-chips-rail" class="chip-rail">
+                    <button type="button" data-val="Caixa Pequena" onclick="selectCategoryChip(this)" class="chip-pill active">📦 Pequena</button>
+                    <button type="button" data-val="Caixa Grande" onclick="selectCategoryChip(this)" class="chip-pill">🏗️ Grande</button>
+                    <button type="button" data-val="Envelope" onclick="selectCategoryChip(this)" class="chip-pill">✉️ Envelope</button>
+                    <button type="button" data-val="Perecível" onclick="selectCategoryChip(this)" class="chip-pill">❄️ Perecível</button>
+                    <button type="button" data-val="Frágil" onclick="selectCategoryChip(this)" class="chip-pill">🍷 Frágil</button>
+                  </div>
+                  <select id="pkg-category" class="hidden">
+                    <option value="Caixa Pequena" selected>Caixa Pequena</option>
+                    <option value="Caixa Grande">Caixa Grande</option>
+                    <option value="Envelope">Envelope</option>
+                    <option value="Perecível">Perecível</option>
+                    <option value="Frágil">Frágil</option>
                   </select>
                 </div>
-                <div>
-                  <label class="block text-xs font-extrabold uppercase tracking-wider text-cyan-700 mb-2">Onde foi guardado na portaria?</label>
-                  <select id="pkg-shelf" class="w-full px-4 py-3.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 porteiro-input">
-                    <option value="Prateleira A1">📍 Prateleira A1</option>
-                    <option value="Prateleira A2">📍 Prateleira A2</option>
-                    <option value="Prateleira B1">📍 Prateleira B1</option>
-                    <option value="Prateleira B2">📍 Prateleira B2</option>
-                    <option value="Chão / Volumes Grandes">🧱 Área de Volumes Grandes</option>
-                    <option value="Geladeira Portaria">❄️ Geladeira da Portaria</option>
+
+                <div class="space-y-1.5">
+                  <label class="block text-[11px] font-extrabold uppercase tracking-wider text-cyan-700">Onde foi guardado?</label>
+                  <div id="shelf-chips-rail" class="chip-rail">
+                    <button type="button" data-val="Prateleira A1" onclick="selectShelfChip(this)" class="chip-pill active">📍 A1</button>
+                    <button type="button" data-val="Prateleira A2" onclick="selectShelfChip(this)" class="chip-pill">📍 A2</button>
+                    <button type="button" data-val="Prateleira B1" onclick="selectShelfChip(this)" class="chip-pill">📍 B1</button>
+                    <button type="button" data-val="Prateleira B2" onclick="selectShelfChip(this)" class="chip-pill">📍 B2</button>
+                    <button type="button" data-val="Chão / Volumes Grandes" onclick="selectShelfChip(this)" class="chip-pill">🧱 Grandes</button>
+                    <button type="button" data-val="Geladeira Portaria" onclick="selectShelfChip(this)" class="chip-pill">❄️ Geladeira</button>
+                  </div>
+                  <select id="pkg-shelf" class="hidden">
+                    <option value="Prateleira A1" selected>Prateleira A1</option>
+                    <option value="Prateleira A2">Prateleira A2</option>
+                    <option value="Prateleira B1">Prateleira B1</option>
+                    <option value="Prateleira B2">Prateleira B2</option>
+                    <option value="Chão / Volumes Grandes">Chão / Volumes Grandes</option>
+                    <option value="Geladeira Portaria">Geladeira Portaria</option>
                   </select>
                 </div>
               </div>
@@ -813,6 +906,25 @@
           </div>
         </div>
 
+
+        <!-- Barra Inferior Fixa (Polegar / Mobile) -->
+        <nav id="porteiro-bottom-dock" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-cyan-500/30 px-2 py-2 safe-bottom shadow-2xl">
+          <div class="grid grid-cols-4 gap-1.5 max-w-lg mx-auto">
+            <button type="button" id="dtab-fila" onclick="setPorteiroTab('fila')" class="py-2 rounded-xl text-[11px] font-extrabold neon-btn-primary flex flex-col items-center justify-center gap-0.5">
+              <span>📦</span><span>Fila</span>
+            </button>
+            <button type="button" id="dtab-nova" onclick="setPorteiroTab('nova')" class="py-2 rounded-xl text-[11px] font-bold text-slate-700 bg-slate-100 flex flex-col items-center justify-center gap-0.5">
+              <span>➕</span><span>Chegou</span>
+            </button>
+            <button type="button" id="dtab-pin" onclick="setPorteiroTab('pin')" class="py-2 rounded-xl text-[11px] font-bold text-slate-700 bg-slate-100 flex flex-col items-center justify-center gap-0.5">
+              <span>🔢</span><span>PIN</span>
+            </button>
+            <button type="button" onclick="openQrCheckoutScanner()" class="py-2 rounded-xl text-[11px] font-extrabold text-emerald-800 bg-emerald-500/15 border border-emerald-500/35 flex flex-col items-center justify-center gap-0.5">
+              <span>📷</span><span>QR</span>
+            </button>
+          </div>
+        </nav>
+
         <!-- ABA PORTEIRO 4: CASAS & MORADORES -->
         <div id="psection-moradores" class="hidden">
           <div class="rounded-3xl glass-card p-5 sm:p-6 porteiro-card space-y-4">
@@ -820,6 +932,24 @@
             <div id="port-residents-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
           </div>
         </div>
+
+        <!-- Barra Inferior Fixa (Polegar / Mobile) -->
+        <nav id="porteiro-bottom-dock" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-cyan-500/30 px-2 py-2 safe-bottom shadow-2xl">
+          <div class="grid grid-cols-4 gap-1.5 max-w-lg mx-auto">
+            <button type="button" id="dtab-fila" onclick="setPorteiroTab('fila')" class="py-2 rounded-xl text-[11px] font-extrabold neon-btn-primary flex flex-col items-center justify-center gap-0.5">
+              <span>📦</span><span>Fila</span>
+            </button>
+            <button type="button" id="dtab-nova" onclick="setPorteiroTab('nova')" class="py-2 rounded-xl text-[11px] font-bold text-slate-700 bg-slate-100 flex flex-col items-center justify-center gap-0.5">
+              <span>➕</span><span>Chegou</span>
+            </button>
+            <button type="button" id="dtab-pin" onclick="setPorteiroTab('pin')" class="py-2 rounded-xl text-[11px] font-bold text-slate-700 bg-slate-100 flex flex-col items-center justify-center gap-0.5">
+              <span>🔢</span><span>PIN</span>
+            </button>
+            <button type="button" onclick="openQrCheckoutScanner()" class="py-2 rounded-xl text-[11px] font-extrabold text-emerald-800 bg-emerald-500/15 border border-emerald-500/35 flex flex-col items-center justify-center gap-0.5">
+              <span>📷</span><span>QR</span>
+            </button>
+          </div>
+        </nav>
       </section>
 
       <!-- ================================================================= -->
@@ -2188,6 +2318,12 @@
         document.getElementById(`ptab-${t}`).className = t === tab
           ? "py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 neon-btn-primary"
           : "py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-700 hover:bg-cyan-500/10";
+        const dockBtn = document.getElementById(`dtab-${t}`);
+        if (dockBtn) {
+          dockBtn.className = t === tab
+            ? "py-2 rounded-xl text-[11px] font-extrabold neon-btn-primary flex flex-col items-center justify-center gap-0.5"
+            : "py-2 rounded-xl text-[11px] font-bold text-slate-700 bg-slate-100 flex flex-col items-center justify-center gap-0.5";
+        }
       });
     }
     function filterPorteiroCards(f) {
@@ -2247,35 +2383,89 @@
       }).join('');
     }
     function renderUnitChips() {
+      renderRecentUnitsRail();
       const q = normalizeText(document.getElementById('unit-quick-filter').value || "");
       const selId = document.getElementById('selected-morador-id').value;
       const units = getGroupedUnits(currentSession.condoId).filter(u => matchesSearchWithUnitShortcut(q, u.quadra, u.numero, u.residents.map(r => r.nome).join(' ')));
       const box = document.getElementById('unit-chips-container');
       box.innerHTML = units.length ? units.map(u => {
         const active = u.residents.some(r => r.id === selId);
-        return `<button type="button" onclick="selectUnitChip('${u.primaryMoradorId}')" class="p-3 rounded-2xl border text-left transition ${active ? 'neon-btn-primary border-cyan-400' : 'bg-white hover:bg-cyan-50 border-slate-200 text-slate-800'}">
-          <div class="flex items-center justify-between gap-1"><span class="text-xs font-bold truncate">${u.quadra} • ${u.numero}</span><span class="text-[10px] font-mono">${u.residents.length}/2</span></div>
-          <div class="text-[11px] opacity-80 truncate mt-1">${u.residents.map(r => r.nome).join(' & ')}</div>
+        return `<button type="button" onclick="selectUnitChip('${u.primaryMoradorId}')" class="p-2.5 rounded-2xl border text-left transition ${active ? 'neon-btn-primary border-cyan-400' : 'bg-white hover:bg-cyan-50 border-slate-200 text-slate-800'}">
+          <div class="flex items-center justify-between gap-1"><span class="text-sm font-extrabold truncate">${u.numero}</span><span class="text-[10px] font-mono opacity-75">${u.residents.length}/2</span></div>
+          <div class="text-[10px] opacity-75 truncate">${u.quadra} • ${u.residents.map(r => r.nome.split(' ')[0]).join(' & ')}</div>
         </button>`;
       }).join('') : `<div class="col-span-full p-4 text-center text-xs text-slate-500">Nenhuma casa encontrada.</div>`;
+    }
+    const RECENT_UNITS_KEY = "mk_recent_units_v1";
+    function getRecentUnitIds(condoId) {
+      try {
+        const map = JSON.parse(localStorage.getItem(RECENT_UNITS_KEY) || "{}");
+        return Array.isArray(map[condoId]) ? map[condoId] : [];
+      } catch (e) { return []; }
+    }
+    function pushRecentUnitId(condoId, moradorId) {
+      if (!condoId || !moradorId) return;
+      try {
+        const map = JSON.parse(localStorage.getItem(RECENT_UNITS_KEY) || "{}");
+        const arr = (map[condoId] || []).filter(id => id !== moradorId);
+        arr.unshift(moradorId);
+        map[condoId] = arr.slice(0, 5);
+        localStorage.setItem(RECENT_UNITS_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+    function renderRecentUnitsRail() {
+      const wrap = document.getElementById('recent-units-wrap');
+      const rail = document.getElementById('recent-units-rail');
+      if (!wrap || !rail || !currentSession?.condoId) return;
+      const ids = getRecentUnitIds(currentSession.condoId);
+      const selId = document.getElementById('selected-morador-id').value;
+      const items = ids.map(id => state.moradores.find(m => m.id === id && m.condominio_id === currentSession.condoId)).filter(Boolean);
+      if (!items.length) { wrap.classList.add('hidden'); return; }
+      wrap.classList.remove('hidden');
+      rail.innerHTML = items.map(m => `
+        <button type="button" onclick="selectUnitChip('${m.id}')" class="chip-pill ${m.id === selId ? 'active' : ''}">
+          ${m.numero} • <span class="opacity-80">${m.quadra.replace(/^Quadra\s*/i, 'Q')}</span>
+        </button>`).join('');
+    }
+    function unlockUnitSelection() {
+      document.getElementById('selected-unit-banner')?.classList.add('hidden');
+      document.getElementById('btn-unlock-unit')?.classList.add('hidden');
+      document.getElementById('unit-picker-panel')?.classList.remove('hidden');
+      document.getElementById('unit-quick-filter')?.focus();
     }
     function selectUnitChip(id) {
       document.getElementById('selected-morador-id').value = id;
       const m = state.moradores.find(x => x.id === id);
       if (m) {
-        const b = document.getElementById('selected-unit-banner');
-        b.textContent = `✓ Casa vinculada: ${m.quadra} • ${m.numero} — ${m.nome}`;
-        b.classList.remove('hidden');
+        const banner = document.getElementById('selected-unit-banner');
+        document.getElementById('selected-unit-title').textContent = `✓ ${m.numero} • ${m.quadra}`;
+        document.getElementById('selected-unit-sub').textContent = m.nome;
+        banner.classList.remove('hidden');
+        document.getElementById('btn-unlock-unit')?.classList.remove('hidden');
+        document.getElementById('unit-picker-panel')?.classList.add('hidden');
       }
+      renderRecentUnitsRail();
       renderUnitChips();
     }
+    function syncChipRail(railId, selectId, val) {
+      const sel = document.getElementById(selectId);
+      if (sel) sel.value = val;
+      const rail = document.getElementById(railId);
+      if (!rail) return;
+      rail.querySelectorAll('.chip-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.val === val);
+      });
+    }
+    function selectCarrierChip(btn) { syncChipRail('carrier-chips-rail', 'pkg-carrier', btn.dataset.val); }
+    function selectCategoryChip(btn) { syncChipRail('category-chips-rail', 'pkg-category', btn.dataset.val); }
+    function selectShelfChip(btn) { syncChipRail('shelf-chips-rail', 'pkg-shelf', btn.dataset.val); }
     function autoDetectCarrier(code) {
       const u = (code || "").toUpperCase(), sel = document.getElementById('pkg-carrier');
-      if (u.startsWith('MLB') || u.startsWith('ML')) sel.value = "Mercado Livre";
-      else if (u.startsWith('SHP')) sel.value = "Shopee";
-      else if (u.startsWith('AMZ')) sel.value = "Amazon";
-      else if (u.endsWith('BR') && u.length === 13) sel.value = "Correios";
-      else if (u.startsWith('IFOOD')) sel.value = "iFood / Delivery";
+      if (u.startsWith('MLB') || u.startsWith('ML')) syncChipRail('carrier-chips-rail', 'pkg-carrier', "Mercado Livre");
+      else if (u.startsWith('SHP')) syncChipRail('carrier-chips-rail', 'pkg-carrier', "Shopee");
+      else if (u.startsWith('AMZ')) syncChipRail('carrier-chips-rail', 'pkg-carrier', "Amazon");
+      else if (u.endsWith('BR') && u.length === 13) syncChipRail('carrier-chips-rail', 'pkg-carrier', "Correios");
+      else if (u.startsWith('IFOOD')) syncChipRail('carrier-chips-rail', 'pkg-carrier', "iFood / Delivery");
     }
     function playBeepSound() {
       try {
@@ -2297,21 +2487,21 @@
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
           currentPhotoDataUrl = c.toDataURL('image/jpeg', 0.72);
           document.getElementById('pkg-photo-preview').src = currentPhotoDataUrl;
-          document.getElementById('pkg-photo-preview-wrap').classList.remove('hidden');
+          document.getElementById('pkg-photo-preview-wrap').classList.remove('hidden'); const lbl = document.getElementById('pkg-photo-btn-label'); if (lbl) lbl.textContent = "📸 1 foto";
         };
         img.src = e.target.result;
       };
       rd.readAsDataURL(f);
     }
-    function clearPhotoPreview() { currentPhotoDataUrl = ""; document.getElementById('pkg-photo-input').value = ""; document.getElementById('pkg-photo-preview-wrap').classList.add('hidden'); }
+    function clearPhotoPreview() { currentPhotoDataUrl = ""; document.getElementById('pkg-photo-input').value = ""; document.getElementById('pkg-photo-preview-wrap').classList.add('hidden'); const lbl = document.getElementById('pkg-photo-btn-label'); if (lbl) lbl.textContent = "📸 Foto"; }
     function clearDuplicateBanner() { allowDuplicateOnce = false; document.getElementById('dup-pkg-banner').classList.add('hidden'); }
     function bypassDuplicateOnce() { allowDuplicateOnce = true; clearDuplicateBanner(); document.getElementById('form-new-pkg').requestSubmit(); }
     function saveQuickEntryDefaults(category, shelf) { try { localStorage.setItem('mk_last_pkg_defaults', JSON.stringify({ category, shelf })); } catch (e) {} }
     function applyQuickEntryDefaults() {
       try {
         const d = JSON.parse(localStorage.getItem('mk_last_pkg_defaults') || '{}');
-        if (d.category) document.getElementById('pkg-category').value = d.category;
-        if (d.shelf) document.getElementById('pkg-shelf').value = d.shelf;
+        if (d.category) syncChipRail('category-chips-rail', 'pkg-category', d.category);
+        if (d.shelf) syncChipRail('shelf-chips-rail', 'pkg-shelf', d.shelf);
       } catch (e) {}
     }
     function flushBatchWhatsAppQueue() {
@@ -2354,7 +2544,7 @@
         pin: lot.pin, status: "pendente", autorizado_terceiro: "", foto_url: currentPhotoDataUrl,
         porteiro_entrada: getActiveActorLabel(), recebido_por: "", criado_em: new Date().toISOString(), entregue_em: null
       };
-      state.encomendas.unshift(novoPkg); saveLocalState(); await persistPackageInsert(novoPkg);
+      pushRecentUnitId(currentSession.condoId, moradorId); state.encomendas.unshift(novoPkg); saveLocalState(); await persistPackageInsert(novoPkg);
       playBeepSound(); document.getElementById('pkg-tracking').value = ""; clearPhotoPreview();
       renderPorteiroAll();
       showToast(`✅ Encomenda salva! PIN: ${novoPkg.pin}`);
