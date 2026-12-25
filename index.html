@@ -1997,6 +1997,68 @@
       }
     }
 
+    const MISSING_COLUMN_CACHE = new Set();
+    function extractMissingColumnName(err) {
+      const msg = String(err?.message || err || "");
+      const m = msg.match(/Could not find the '([^']+)' column/i);
+      return m ? m[1] : "";
+    }
+    async function upsertEncomendasSchemaSafe(rows) {
+      if (!supabaseClient || !Array.isArray(rows) || !rows.length) return;
+      let payload = rows.map(r => {
+        const copy = { ...r };
+        for (const col of MISSING_COLUMN_CACHE) delete copy[col];
+        return copy;
+      });
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const { error } = await supabaseClient.from('encomendas').upsert(payload, { onConflict: 'id' });
+        if (!error) return;
+        const missingCol = extractMissingColumnName(error);
+        if (missingCol && Object.prototype.hasOwnProperty.call(payload[0], missingCol)) {
+          MISSING_COLUMN_CACHE.add(missingCol);
+          payload = payload.map(r => {
+            const copy = { ...r };
+            delete copy[missingCol];
+            return copy;
+          });
+          continue;
+        }
+        throw error;
+      }
+    }
+    async function insertEncomendaSchemaSafe(pkg) {
+      if (!supabaseClient || !pkg) return;
+      let payload = { ...pkg };
+      for (const col of MISSING_COLUMN_CACHE) delete payload[col];
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const { error } = await supabaseClient.from('encomendas').insert([payload]);
+        if (!error) return;
+        const missingCol = extractMissingColumnName(error);
+        if (missingCol && Object.prototype.hasOwnProperty.call(payload, missingCol)) {
+          MISSING_COLUMN_CACHE.add(missingCol);
+          delete payload[missingCol];
+          continue;
+        }
+        throw error;
+      }
+    }
+    async function updateEncomendaSchemaSafe(id, patch) {
+      if (!supabaseClient || !id) return;
+      let payload = { ...patch };
+      for (const col of MISSING_COLUMN_CACHE) delete payload[col];
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const { error } = await supabaseClient.from('encomendas').update(payload).eq('id', id);
+        if (!error) return;
+        const missingCol = extractMissingColumnName(error);
+        if (missingCol && Object.prototype.hasOwnProperty.call(payload, missingCol)) {
+          MISSING_COLUMN_CACHE.add(missingCol);
+          delete payload[missingCol];
+          continue;
+        }
+        throw error;
+      }
+    }
+
     // Fila offline
     function loadSyncQueue() { try { return JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || "[]"); } catch (e) { return []; } }
     function saveSyncQueue(q) { try { localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(q)); } catch (e) {} updateSyncQueueBadge(); }
@@ -2090,11 +2152,9 @@
             if (error) throw error;
           } else if (op.type === 'insert_encomenda') {
             if (op.payload?.condominio_id === DEMO_CONDO_ID) continue;
-            const { error } = await supabaseClient.from('encomendas').upsert([op.payload], { onConflict: 'id' });
-            if (error) throw error;
+            await upsertEncomendasSchemaSafe([op.payload]);
           } else if (op.type === 'checkout_encomenda') {
-            const { error } = await supabaseClient.from('encomendas').update(op.payload).eq('id', op.id);
-            if (error) throw error;
+            await updateEncomendaSchemaSafe(op.id, op.payload);
           }
         } catch (e) {
           lastErr = e?.message || String(e || "");
@@ -2108,13 +2168,13 @@
     }
     async function persistPackageInsert(pkg) {
       if (!supabaseClient || !isCloudActive || pkg.condominio_id === DEMO_CONDO_ID) return;
-      try { const { error } = await supabaseClient.from('encomendas').insert([pkg]); if (error) throw error; }
+      try { await insertEncomendaSchemaSafe(pkg); }
       catch (e) { if (pkg.condominio_id !== DEMO_CONDO_ID) enqueueOfflineOp({ type: 'insert_encomenda', payload: { ...pkg, foto_url: "" } }); }
     }
     async function persistPackageCheckout(pkg) {
       const patch = { status: pkg.status, recebido_por: pkg.recebido_por, entregue_em: pkg.entregue_em, foto_url: pkg.foto_url || "" };
       if (!supabaseClient || !isCloudActive || pkg.condominio_id === DEMO_CONDO_ID) return;
-      try { const { error } = await supabaseClient.from('encomendas').update(patch).eq('id', pkg.id); if (error) throw error; }
+      try { await updateEncomendaSchemaSafe(pkg.id, patch); }
       catch (e) { if (pkg.condominio_id !== DEMO_CONDO_ID) enqueueOfflineOp({ type: 'checkout_encomenda', id: pkg.id, payload: patch }); }
     }
 
