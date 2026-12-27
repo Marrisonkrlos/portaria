@@ -547,6 +547,54 @@
       input, select, textarea { font-size: 16px !important; }
       #toast-box { left: 1rem; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); max-width: none; }
     }
+
+    /* Compactação de Desktop na Portaria */
+    @media (min-width: 768px) {
+      #view-porteiro {
+        font-size: 0.92rem;
+      }
+      #porteiro-kpi-grid > button {
+        padding: 0.75rem 0.9rem !important;
+        border-radius: 1rem !important;
+      }
+      #porteiro-kpi-grid .port-kpi-val {
+        font-size: 1.65rem !important;
+        margin-top: 0.25rem !important;
+      }
+      #porteiro-tabs-bar {
+        padding: 0.35rem !important;
+        gap: 0.4rem !important;
+      }
+      #porteiro-tabs-bar > button {
+        padding: 0.6rem 0.75rem !important;
+        font-size: 0.78rem !important;
+      }
+      #psection-fila > div:first-child {
+        padding: 0.7rem 0.85rem !important;
+      }
+      #port-search {
+        padding-top: 0.55rem !important;
+        padding-bottom: 0.55rem !important;
+        font-size: 0.82rem !important;
+      }
+      #port-packages-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 0.75rem !important;
+      }
+      #port-packages-grid > div {
+        padding: 0.9rem !important;
+        gap: 0.65rem !important;
+        border-radius: 1.15rem !important;
+      }
+      #port-packages-grid > div img {
+        height: 5.5rem !important;
+      }
+      #port-packages-grid > div > div:first-child > div:last-child {
+        padding: 0.55rem 0.65rem !important;
+        font-size: 0.72rem !important;
+      }
+    }
+
   </style>
 </head>
 <body class="nexus-arch-bg antialiased selection:bg-cyan-500/20 selection:text-cyan-900">
@@ -908,7 +956,7 @@
       <!-- 2. VISÃO DO PORTEIRO                                              -->
       <!-- ================================================================= -->
       <section id="view-porteiro" class="hidden space-y-4 sm:space-y-6">
-        <div id="porteiro-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div id="porteiro-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
           <button onclick="filterPorteiroCards('pendente')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Na Portaria</span>
@@ -968,12 +1016,12 @@
               <input id="port-search" type="text" oninput="renderPorteiroPackages()" placeholder="🔍 Buscar por Casa, Quadra, Nome do Morador, PIN ou Código..."
                 class="w-full pl-4 pr-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-cyan-500 outline-none text-sm text-slate-900 porteiro-input" />
             </div>
-            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full md:w-auto">
-              <button onclick="filterPorteiroCards('pendente')" id="pfilter-pendente" class="h-10 px-3 rounded-xl text-xs font-bold neon-btn-primary flex items-center justify-center gap-1.5 whitespace-nowrap">Aguardando</button>
-              <button onclick="filterPorteiroCards('atrasada')" id="pfilter-atrasada" class="h-10 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center gap-1.5 whitespace-nowrap">Atrasadas +3d</button>
-              <button onclick="filterPorteiroCards('entregue')" id="pfilter-entregue" class="h-10 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center gap-1.5 whitespace-nowrap">Já Entregues</button>
-              <button type="button" onclick="openQrCheckoutScanner()" class="h-10 px-3 rounded-xl text-xs font-extrabold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 border border-emerald-500/35 flex items-center justify-center gap-1.5 whitespace-nowrap">📷 Baixa QR</button>
-              <button onclick="setPorteiroTab('nova')" class="col-span-2 sm:col-span-1 h-10 px-4 rounded-xl text-xs font-extrabold neon-btn-primary flex items-center justify-center gap-1.5 whitespace-nowrap">+ Nova Entrada</button>
+            <div class="hidden md:flex md:items-center gap-1.5 shrink-0">
+              <button onclick="filterPorteiroCards('pendente')" id="pfilter-pendente" class="h-8 px-2.5 rounded-lg text-[11px] font-bold neon-btn-primary whitespace-nowrap">Aguardando</button>
+              <button onclick="filterPorteiroCards('atrasada')" id="pfilter-atrasada" class="h-8 px-2.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">+3d</button>
+              <button onclick="filterPorteiroCards('entregue')" id="pfilter-entregue" class="h-8 px-2.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">Entregues</button>
+              <button type="button" onclick="openQrCheckoutScanner()" class="h-8 px-2.5 rounded-lg text-[11px] font-extrabold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 border border-emerald-500/35 whitespace-nowrap">📷 QR</button>
+              <button onclick="setPorteiroTab('nova')" class="h-8 px-3 rounded-lg text-[11px] font-extrabold neon-btn-primary whitespace-nowrap">+ Entrada</button>
             </div>
           </div>
           <div id="port-packages-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
