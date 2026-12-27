@@ -421,6 +421,7 @@
     }
     @media (max-width: 767px) {
       #view-porteiro { padding-bottom: 7.5rem; }
+      #app-shell main { padding-bottom: 6.5rem; }
       #app-shell footer { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important; }
       #porteiro-kpi-grid {
         display: grid !important;
@@ -956,13 +957,7 @@
       <!-- 2. VISÃO DO PORTEIRO                                              -->
       <!-- ================================================================= -->
       <section id="view-porteiro" class="hidden space-y-4 sm:space-y-6">
-        <div id="porteiro-kpi-grid" class="grid grid-cols-3 gap-2.5 sm:gap-3">
-          <button type="button" onclick="setPorteiroTab('nova')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card border border-cyan-500/30">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-700">Nova entrada</span>
-              <span class="text-lg sm:text-xl">➕</span>
-            </div>
-            <div id="port-kpi-nova" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-cyan-600 mt-2">+</div>
+        <div id="port-kpi-nova" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-cyan-600 mt-2">+</div>
             <div class="text-[11px] text-slate-500 mt-0.5">Registrar pacote</div>
           </button>
 
@@ -988,43 +983,20 @@
 
 
         <!-- ABA PORTEIRO 1: FILA -->
-        <div id="psection-fila" class="space-y-5">
-          <!-- Caixa Fila (Superior) -->
-          <div class="rounded-3xl glass-card p-4 sm:p-5 porteiro-card space-y-4 border border-cyan-500/25">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-lg">📦</span>
-                <div>
-                  <h3 class="font-display text-base sm:text-lg font-bold text-slate-900">Fila</h3>
-                  <p class="text-[11px] text-slate-500">Encomendas registradas aguardando retirada</p>
-                </div>
-              </div>
-              <span id="port-fila-count" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-cyan-500/15 text-cyan-800 border border-cyan-500/30">0</span>
-            </div>
-
-            <div class="relative w-full">
+        <div id="psection-fila" class="space-y-4">
+          <div class="glass-card p-3.5 sm:p-4 rounded-2xl porteiro-card flex flex-col sm:flex-row gap-2.5 sm:items-center justify-between">
+            <div class="relative flex-1">
               <input id="port-search" type="text" oninput="renderPorteiroPackages()" placeholder="🔍 Buscar por Casa, Quadra, Nome do Morador, PIN ou Código..."
                 class="w-full pl-4 pr-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-cyan-500 outline-none text-sm text-slate-900 porteiro-input" />
             </div>
-
-            <div id="port-packages-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
-          </div>
-
-          <!-- Caixa Entregue (Inferior) -->
-          <div class="rounded-3xl glass-card p-4 sm:p-5 porteiro-card space-y-4 border border-emerald-500/25">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-lg">✅</span>
-                <div>
-                  <h3 class="font-display text-base sm:text-lg font-bold text-slate-900">Entregue</h3>
-                  <p class="text-[11px] text-slate-500">Encomendas cuja entrega já foi concluída</p>
-                </div>
-              </div>
-              <span id="port-entregue-count" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-800 border border-emerald-500/30">0</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="pfilter-pendente" onclick="filterPorteiroCards('pendente')" class="chip-pill active">Fila <span id="port-fila-count">0</span></button>
+              <button type="button" id="pfilter-atrasada" onclick="filterPorteiroCards('atrasada')" class="chip-pill">+3 dias</button>
+              <button type="button" id="pfilter-entregue" onclick="filterPorteiroCards('entregue')" class="chip-pill">Entregues <span id="port-entregue-count">0</span></button>
             </div>
-
-            <div id="port-delivered-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
           </div>
+
+          <div id="port-packages-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
         </div>
 
         <!-- ABA PORTEIRO 2: NOVA ENCOMENDA -->
@@ -2821,13 +2793,6 @@
     function isOverdue(pkg) { return pkg.status === 'pendente' && (Date.now() - new Date(pkg.criado_em).getTime()) / 3600000 >= 72; }
     function renderPorteiroAll() {
       purgeExpiredDeliveryPhotos(currentSession.condoId);
-      const pkgs = state.encomendas.filter(e => e.condominio_id === currentSession.condoId);
-      const pending = pkgs.filter(e => e.status === 'pendente');
-      const delivered = pkgs.filter(e => e.status === 'entregue');
-      const novaKpi = document.getElementById('port-kpi-nova');
-      if (novaKpi) novaKpi.textContent = "+";
-      document.getElementById('port-kpi-overdue').textContent = pending.filter(isOverdue).length;
-      document.getElementById('port-kpi-delivered').textContent = delivered.length;
       renderPorteiroPackages(); renderUnitChips(); renderPorteiroResidents();
     }
     function setPorteiroTab(tab) {
@@ -2849,12 +2814,13 @@
       });
     }
     function filterPorteiroCards(f) {
-      porteiroFilter = f;
+      porteiroFilter = f || 'pendente';
       setPorteiroTab('fila');
+      ['pendente', 'atrasada', 'entregue'].forEach(k => {
+        const btn = document.getElementById(`pfilter-${k}`);
+        if (btn) btn.classList.toggle('active', k === porteiroFilter);
+      });
       renderPorteiroPackages();
-      if (f === 'entregue') {
-        document.getElementById('port-delivered-grid')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
     }
     function renderPackageCardHtml(pkg) {
       const u = getUnitInfoForPackage(pkg);
@@ -2900,37 +2866,37 @@
     }
     function renderPorteiroPackages() {
       const q = normalizeText(document.getElementById('port-search')?.value || "");
-      const allCondoPkgs = state.encomendas.filter(e => e.condominio_id === currentSession.condoId);
+      const allCondoPkgs = state.encomendas.filter(e => e.condominio_id === currentSession?.condoId);
       const matchQuery = (e) => {
         if (!q) return true;
         const u = getUnitInfoForPackage(e);
         return matchesSearchWithUnitShortcut(q, u.quadra, u.numero, `${e.codigo_rastreio} ${e.pin} ${e.transportadora} ${u.residents.map(r => r.nome).join(' ')}`);
       };
 
-      let filaList = allCondoPkgs.filter(e => e.status === 'pendente' && matchQuery(e));
-      if (porteiroFilter === 'atrasada') filaList = filaList.filter(isOverdue);
-
-      const entregueList = allCondoPkgs.filter(e => e.status === 'entregue' && matchQuery(e));
-
+      const filaTotal = allCondoPkgs.filter(e => e.status === 'pendente').length;
+      const entregueTotal = allCondoPkgs.filter(e => e.status === 'entregue').length;
       const filaBadge = document.getElementById('port-fila-count');
-      if (filaBadge) filaBadge.textContent = filaList.length;
+      if (filaBadge) filaBadge.textContent = filaTotal;
       const entBadge = document.getElementById('port-entregue-count');
-      if (entBadge) entBadge.textContent = entregueList.length;
+      if (entBadge) entBadge.textContent = entregueTotal;
+
+      let list = allCondoPkgs.filter(e => {
+        if (porteiroFilter === 'entregue') return e.status === 'entregue';
+        if (porteiroFilter === 'atrasada') return isOverdue(e);
+        return e.status === 'pendente';
+      }).filter(matchQuery);
 
       const grid = document.getElementById('port-packages-grid');
       if (grid) {
-        grid.innerHTML = filaList.length
-          ? filaList.map(renderPackageCardHtml).join('')
-          : `<div class="col-span-full p-8 rounded-3xl neon-card text-center text-slate-500 text-sm">Nenhuma encomenda na fila aguardando retirada.</div>`;
+        const emptyMsg = porteiroFilter === 'entregue'
+          ? 'Nenhuma encomenda entregue encontrada.'
+          : porteiroFilter === 'atrasada'
+            ? 'Nenhuma encomenda com +3 dias na portaria.'
+            : 'Nenhuma encomenda na fila aguardando retirada.';
+        grid.innerHTML = list.length
+          ? list.map(renderPackageCardHtml).join('')
+          : `<div class="col-span-full p-8 rounded-3xl neon-card text-center text-slate-500 text-sm">${emptyMsg}</div>`;
       }
-
-      const delGrid = document.getElementById('port-delivered-grid');
-      if (delGrid) {
-        delGrid.innerHTML = entregueList.length
-          ? entregueList.map(renderPackageCardHtml).join('')
-          : `<div class="col-span-full p-8 rounded-3xl neon-card text-center text-slate-500 text-sm">Nenhuma encomenda entregue encontrada.</div>`;
-      }
-      return;
     }
     function selectQuadraFilter(qVal) {
       selectedQuadraFilter = qVal || "__ALL__";
