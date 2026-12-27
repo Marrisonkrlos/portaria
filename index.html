@@ -957,31 +957,6 @@
       <!-- 2. VISÃO DO PORTEIRO                                              -->
       <!-- ================================================================= -->
       <section id="view-porteiro" class="hidden space-y-4 sm:space-y-6">
-        <div id="port-kpi-nova" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-cyan-600 mt-2">+</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Registrar pacote</div>
-          </button>
-
-          <button type="button" onclick="filterPorteiroCards('atrasada')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Três dias</span>
-              <span class="text-lg sm:text-xl">⏰</span>
-            </div>
-            <div id="port-kpi-overdue" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-rose-600 mt-2">0</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">+3 dias na portaria</div>
-          </button>
-
-          <button type="button" onclick="filterPorteiroCards('entregue')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Entregue</span>
-              <span class="text-lg sm:text-xl">✅</span>
-            </div>
-            <div id="port-kpi-delivered" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-emerald-600 mt-2">0</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Concluídas</div>
-          </button>
-        </div>
-
-
-
         <!-- ABA PORTEIRO 1: FILA -->
         <div id="psection-fila" class="space-y-4">
           <div class="glass-card p-3.5 sm:p-4 rounded-2xl porteiro-card flex flex-col sm:flex-row gap-2.5 sm:items-center justify-between">
@@ -1193,7 +1168,7 @@
 
 
         <!-- Barra Inferior Flutuante (Estilo Glass Pill • Polegar / Mobile) -->
-        <nav id="porteiro-bottom-dock" class="nexus-floating-dock-wrap" aria-label="Navegação rápida da portaria">
+        <nav id="porteiro-bottom-dock" class="hidden nexus-floating-dock-wrap" aria-label="Navegação rápida da portaria">
           <div class="nexus-floating-dock">
             <button type="button" id="dtab-pin" onclick="setPorteiroTab('pin')" class="nexus-dock-btn is-qr">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -2607,6 +2582,8 @@
     function logoutSystem() {
       unsubscribeSessionRealtime();
       currentSession = null;
+      const dockEl = document.getElementById('porteiro-bottom-dock');
+      if (dockEl) dockEl.classList.add('hidden');
       if (isNightTheme) toggleDayNightTheme();
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('mirror-banner').classList.add('hidden');
@@ -2629,7 +2606,7 @@
       const badge = document.getElementById('header-role-badge');
       const sub = document.getElementById('header-subtitle');
       const dockEl = document.getElementById('porteiro-bottom-dock');
-      if (dockEl) dockEl.classList.toggle('hidden', currentSession.role !== 'porteiro');
+      if (dockEl) dockEl.classList.toggle('hidden', !currentSession || currentSession.role !== 'porteiro');
       if (currentSession.role === 'master') {
         badge.textContent = "MK SYSTEM MASTER"; sub.textContent = "Central Cloud Multi-Condomínios";
         document.getElementById('view-master').classList.remove('hidden'); renderMasterView();
@@ -2866,7 +2843,8 @@
     }
     function renderPorteiroPackages() {
       const q = normalizeText(document.getElementById('port-search')?.value || "");
-      const allCondoPkgs = state.encomendas.filter(e => e.condominio_id === currentSession?.condoId);
+      if (!currentSession?.condoId) return;
+      const allCondoPkgs = state.encomendas.filter(e => e.condominio_id === currentSession.condoId);
       const matchQuery = (e) => {
         if (!q) return true;
         const u = getUnitInfoForPackage(e);
@@ -4259,7 +4237,7 @@
       if (!('serviceWorker' in navigator) || !isSecureContextLocal) return;
 
       const swCode = `
-        const CACHE_NAME = 'nexus-portaria-pwa-v1';
+        const CACHE_NAME = 'nexus-portaria-pwa-v5';
         self.addEventListener('install', (event) => {
           self.skipWaiting();
         });
