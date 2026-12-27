@@ -423,20 +423,44 @@
       #view-porteiro { padding-bottom: 7.5rem; }
       #app-shell footer { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important; }
       #porteiro-kpi-grid {
-        display: flex !important;
-        overflow-x: auto;
-        gap: 0.6rem;
-        padding-bottom: 0.25rem;
-        scrollbar-width: none;
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 0.35rem !important;
+        overflow-x: visible !important;
+        padding-bottom: 0 !important;
       }
-      #porteiro-kpi-grid::-webkit-scrollbar { display: none; }
       #porteiro-kpi-grid > button {
-        flex: 0 0 8.5rem;
-        padding: 0.75rem 0.85rem !important;
+        min-width: 0;
+        padding: 0.5rem 0.35rem !important;
+        border-radius: 0.85rem !important;
+        text-align: center !important;
+      }
+      #porteiro-kpi-grid > button > div:first-child {
+        flex-direction: column;
+        gap: 0.1rem;
+        align-items: center;
+      }
+      #porteiro-kpi-grid > button span:first-child {
+        font-size: 0.58rem !important;
+        letter-spacing: 0 !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+      }
+      #porteiro-kpi-grid > button span:last-child {
+        font-size: 0.78rem !important;
       }
       #porteiro-kpi-grid .port-kpi-val {
-        font-size: 1.5rem !important;
-        margin-top: 0.2rem !important;
+        font-size: 1.15rem !important;
+        margin-top: 0.1rem !important;
+        line-height: 1.1 !important;
+      }
+      #porteiro-kpi-grid > button > div:last-child {
+        font-size: 0.55rem !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       #porteiro-tabs-bar { display: none !important; }
     }
@@ -454,10 +478,10 @@
     }
     .nexus-floating-dock {
       pointer-events: auto;
-      max-width: 28rem;
+      max-width: 22rem;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 0.25rem;
       padding: 0.35rem;
       border-radius: 9999px;
@@ -728,12 +752,12 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
           <img src="icone-mk.webp" onerror="this.style.display='none'" alt="MK" class="h-9 w-auto flex-shrink-0" />
-          <div class="truncate">
-            <div class="flex items-center gap-2">
-              <span class="font-display font-bold text-base sm:text-lg tracking-tight" id="header-title">NEXUS PORTARIA</span>
-              <span id="header-role-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-700 border border-cyan-500/30">PORTARIA</span>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <span class="font-display font-bold text-sm sm:text-lg tracking-tight truncate" id="header-title">NEXUS PORTARIA</span>
+              <span id="header-role-badge" class="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-700 border border-cyan-500/30 shrink-0 whitespace-nowrap">PORTARIA</span>
             </div>
-            <p id="header-subtitle" class="text-[11px] text-slate-600 truncate">Mk System • Gestão Logística</p>
+            <p id="header-subtitle" class="text-[10px] sm:text-[11px] text-slate-600 truncate">Mk System • Gestão Logística</p>
           </div>
         </div>
 
@@ -747,12 +771,12 @@
             <span>📲</span><span>App</span>
           </button>
 
-          <button id="btn-theme-toggle" onclick="toggleDayNightTheme()" class="px-3 py-2 rounded-xl text-xs font-bold border border-cyan-500/30 bg-white/90 hover:bg-cyan-50 text-slate-800 transition flex items-center gap-1.5 shadow-sm" title="Alternar Tema Claro Neon / Escuro Neon">
+          <button id="btn-theme-toggle" onclick="toggleDayNightTheme()" class="w-9 h-9 sm:w-auto sm:px-3 sm:py-2 rounded-xl text-xs font-bold border border-cyan-500/30 bg-white/90 hover:bg-cyan-50 text-slate-800 transition flex items-center justify-center gap-1.5 shadow-sm shrink-0" title="Alternar Tema Claro Neon / Escuro Neon">
             <span id="theme-icon">🌙</span>
             <span id="theme-label" class="hidden sm:inline">Modo Noite</span>
           </button>
 
-          <button onclick="logoutSystem()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-red-500/10 hover:bg-red-500/20 text-red-700 border border-red-500/30 transition">
+          <button onclick="logoutSystem()" class="h-9 px-3 sm:px-3.5 rounded-xl text-xs font-bold bg-red-500/10 hover:bg-red-500/20 text-red-700 border border-red-500/30 transition shrink-0 whitespace-nowrap">
             Sair
           </button>
         </div>
@@ -1173,20 +1197,7 @@
                 <path d="M7 10h2v4"></path>
                 <path d="M13 10h2l-2 4h2"></path>
               </svg>
-              <span>PIN</span>
-            </button>
-            <button type="button" onclick="openQrCheckoutScanner()" class="nexus-dock-btn is-qr">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
-                <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
-                <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
-                <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
-                <rect x="7" y="7" width="3" height="3"></rect>
-                <rect x="14" y="7" width="3" height="3"></rect>
-                <rect x="7" y="14" width="3" height="3"></rect>
-                <path d="M14 14h3v3h-3z"></path>
-              </svg>
-              <span>QR</span>
+              <span>PIN / QR</span>
             </button>
           </div>
         </nav>
