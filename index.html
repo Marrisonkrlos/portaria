@@ -957,13 +957,13 @@
       <!-- ================================================================= -->
       <section id="view-porteiro" class="hidden space-y-4 sm:space-y-6">
         <div id="porteiro-kpi-grid" class="grid grid-cols-3 gap-2.5 sm:gap-3">
-          <button type="button" onclick="filterPorteiroCards('urgente')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
+          <button type="button" onclick="setPorteiroTab('nova')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card border border-cyan-500/30">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Portaria urgente</span>
-              <span class="text-lg sm:text-xl">⚡</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-700">Nova entrada</span>
+              <span class="text-lg sm:text-xl">➕</span>
             </div>
-            <div id="port-kpi-urgent" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-amber-600 mt-2">0</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Perecível / Frágil</div>
+            <div id="port-kpi-nova" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-cyan-600 mt-2">+</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Registrar pacote</div>
           </button>
 
           <button type="button" onclick="filterPorteiroCards('atrasada')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
@@ -985,30 +985,46 @@
           </button>
         </div>
 
-        <div id="porteiro-tabs-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-2 rounded-2xl glass-card porteiro-card">
-          <button id="ptab-fila" onclick="setPorteiroTab('fila')" class="py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 neon-btn-primary">
-            <span>📦</span> <span>Fila da Portaria</span>
-          </button>
-          <button id="ptab-nova" onclick="setPorteiroTab('nova')" class="py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-700 hover:bg-cyan-500/10">
-            <span>➕</span> <span>Chegou Encomenda</span>
-          </button>
-          <button id="ptab-pin" onclick="setPorteiroTab('pin')" class="py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-700 hover:bg-cyan-500/10">
-            <span>🔢</span> <span>Entregar com PIN</span>
-          </button>
-          <button id="ptab-moradores" onclick="setPorteiroTab('moradores')" class="py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-700 hover:bg-cyan-500/10">
-            <span>🏠</span> <span>Casas &amp; Moradores</span>
-          </button>
-        </div>
+
 
         <!-- ABA PORTEIRO 1: FILA -->
-        <div id="psection-fila" class="space-y-4">
-          <div class="glass-card p-3.5 sm:p-4 rounded-2xl porteiro-card">
+        <div id="psection-fila" class="space-y-5">
+          <!-- Caixa Fila (Superior) -->
+          <div class="rounded-3xl glass-card p-4 sm:p-5 porteiro-card space-y-4 border border-cyan-500/25">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">📦</span>
+                <div>
+                  <h3 class="font-display text-base sm:text-lg font-bold text-slate-900">Fila</h3>
+                  <p class="text-[11px] text-slate-500">Encomendas registradas aguardando retirada</p>
+                </div>
+              </div>
+              <span id="port-fila-count" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-cyan-500/15 text-cyan-800 border border-cyan-500/30">0</span>
+            </div>
+
             <div class="relative w-full">
               <input id="port-search" type="text" oninput="renderPorteiroPackages()" placeholder="🔍 Buscar por Casa, Quadra, Nome do Morador, PIN ou Código..."
                 class="w-full pl-4 pr-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-cyan-500 outline-none text-sm text-slate-900 porteiro-input" />
             </div>
+
+            <div id="port-packages-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
           </div>
-          <div id="port-packages-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+          <!-- Caixa Entregue (Inferior) -->
+          <div class="rounded-3xl glass-card p-4 sm:p-5 porteiro-card space-y-4 border border-emerald-500/25">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">✅</span>
+                <div>
+                  <h3 class="font-display text-base sm:text-lg font-bold text-slate-900">Entregue</h3>
+                  <p class="text-[11px] text-slate-500">Encomendas cuja entrega já foi concluída</p>
+                </div>
+              </div>
+              <span id="port-entregue-count" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-800 border border-emerald-500/30">0</span>
+            </div>
+
+            <div id="port-delivered-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+          </div>
         </div>
 
         <!-- ABA PORTEIRO 2: NOVA ENCOMENDA -->
@@ -2807,19 +2823,25 @@
       purgeExpiredDeliveryPhotos(currentSession.condoId);
       const pkgs = state.encomendas.filter(e => e.condominio_id === currentSession.condoId);
       const pending = pkgs.filter(e => e.status === 'pendente');
-      document.getElementById('port-kpi-urgent').textContent = pending.filter(e => e.categoria === 'Perecível' || e.categoria === 'Frágil').length;
+      const delivered = pkgs.filter(e => e.status === 'entregue');
+      const novaKpi = document.getElementById('port-kpi-nova');
+      if (novaKpi) novaKpi.textContent = "+";
       document.getElementById('port-kpi-overdue').textContent = pending.filter(isOverdue).length;
-      document.getElementById('port-kpi-delivered').textContent = pkgs.filter(e => e.status === 'entregue').length;
+      document.getElementById('port-kpi-delivered').textContent = delivered.length;
       renderPorteiroPackages(); renderUnitChips(); renderPorteiroResidents();
     }
     function setPorteiroTab(tab) {
       if (tab === 'nova') applyQuickEntryDefaults();
       if (tab !== 'nova') flushBatchWhatsAppQueue();
       ['fila', 'nova', 'pin', 'moradores'].forEach(t => {
-        document.getElementById(`psection-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`ptab-${t}`).className = t === tab
-          ? "py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 neon-btn-primary"
-          : "py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-700 hover:bg-cyan-500/10";
+        const sec = document.getElementById(`psection-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tab);
+        const ptab = document.getElementById(`ptab-${t}`);
+        if (ptab) {
+          ptab.className = t === tab
+            ? "py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 neon-btn-primary"
+            : "py-3.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-700 hover:bg-cyan-500/10";
+        }
         const dockBtn = document.getElementById(`dtab-${t}`);
         if (dockBtn) {
           dockBtn.classList.toggle('is-active', t === tab);
@@ -2827,67 +2849,88 @@
       });
     }
     function filterPorteiroCards(f) {
-      porteiroFilter = f; setPorteiroTab('fila');
-
+      porteiroFilter = f;
+      setPorteiroTab('fila');
       renderPorteiroPackages();
+      if (f === 'entregue') {
+        document.getElementById('port-delivered-grid')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+    function renderPackageCardHtml(pkg) {
+      const u = getUnitInfoForPackage(pkg);
+      const atrasada = isOverdue(pkg);
+      return `
+        <div class="rounded-3xl neon-card porteiro-card p-5 flex flex-col justify-between gap-4 border ${atrasada ? 'border-rose-500/60' : 'border-cyan-500/20'}">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-700">${u.quadra} • ${u.numero}</span>
+                <h4 class="font-display text-base font-bold text-slate-900 mt-0.5">${u.residents.map(r => r.nome).join(' • ') || 'Morador'}</h4>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${pkg.status === 'entregue' ? 'bg-emerald-500/15 text-emerald-700' : atrasada ? 'bg-rose-500/15 text-rose-700' : 'bg-amber-500/15 text-amber-800'}">
+                ${pkg.status === 'entregue' ? '✓ Entregue' : atrasada ? '⏰ +3 Dias' : 'Aguardando'}
+              </span>
+            </div>
+            ${pkg.foto_url ? `<img src="${pkg.foto_url}" alt="Pacote" class="w-full h-32 object-cover rounded-2xl border border-slate-200" />` : ''}
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+              <div class="flex justify-between"><span class="text-slate-500">Origem:</span><strong>${pkg.transportadora} (${pkg.categoria})</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Local:</span><strong class="text-cyan-700">${pkg.localizacao}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Código:</span><span class="font-mono">${pkg.codigo_rastreio}</span></div>
+              <div class="flex justify-between"><span class="text-slate-500">PIN:</span><span class="font-mono font-extrabold text-indigo-700">${pkg.pin}</span></div>
+              ${pkg.autorizado_terceiro ? `<div class="text-emerald-700 font-semibold">👤 Autorizado: ${pkg.autorizado_terceiro}</div>` : ''}
+              ${pkg.status === 'entregue' ? `<div class="text-emerald-700 font-semibold">✓ Retirado por: ${pkg.recebido_por || '-'}</div>` : ''}
+            </div>
+          </div>
+          ${pkg.status === 'pendente' ? (() => {
+            const waSent = isWhatsAppSent(pkg.id);
+            const waBtnClass = waSent
+              ? "py-3 px-3 rounded-xl bg-emerald-600 text-white border border-emerald-700 font-extrabold text-xs"
+              : "py-3 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 border border-emerald-500/35 font-bold text-xs";
+            const waBtnLabel = waSent ? "✓ Zap Enviado" : "📲 WhatsApp";
+            return `
+            <div class="space-y-2">
+              <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="sendWhatsAppNotice('${pkg.id}')" class="${waBtnClass}">${waBtnLabel}</button>
+                <button onclick="openCheckoutModal('${pkg.id}')" class="py-3 px-3 rounded-xl neon-btn-primary font-extrabold text-xs">🔑 Dar Baixa</button>
+              </div>
+              ${waSent ? `<button type="button" onclick="markWhatsAppSent('${pkg.id}', true)" class="w-full py-1.5 rounded-xl bg-emerald-500/10 text-emerald-800 border border-emerald-500/25 text-[11px] font-bold">✓ Confirmado no WhatsApp (toque p/ desfazer)</button>` : `<button type="button" onclick="markWhatsAppSent('${pkg.id}', false)" class="w-full py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold">Marcar aviso como enviado</button>`}
+            </div>`;
+          })() : ''}
+        </div>`;
     }
     function renderPorteiroPackages() {
-      const q = normalizeText(document.getElementById('port-search').value || "");
-      let list = state.encomendas.filter(e => e.condominio_id === currentSession.condoId);
-      if (porteiroFilter === 'pendente') list = list.filter(e => e.status === 'pendente');
-      if (porteiroFilter === 'urgente') list = list.filter(e => e.status === 'pendente' && (e.categoria === 'Perecível' || e.categoria === 'Frágil'));
-      if (porteiroFilter === 'atrasada') list = list.filter(isOverdue);
-      if (porteiroFilter === 'entregue') list = list.filter(e => e.status === 'entregue');
-      if (q) {
-        list = list.filter(e => {
-          const u = getUnitInfoForPackage(e);
-          return matchesSearchWithUnitShortcut(q, u.quadra, u.numero, `${e.codigo_rastreio} ${e.pin} ${e.transportadora} ${u.residents.map(r => r.nome).join(' ')}`);
-        });
-      }
+      const q = normalizeText(document.getElementById('port-search')?.value || "");
+      const allCondoPkgs = state.encomendas.filter(e => e.condominio_id === currentSession.condoId);
+      const matchQuery = (e) => {
+        if (!q) return true;
+        const u = getUnitInfoForPackage(e);
+        return matchesSearchWithUnitShortcut(q, u.quadra, u.numero, `${e.codigo_rastreio} ${e.pin} ${e.transportadora} ${u.residents.map(r => r.nome).join(' ')}`);
+      };
+
+      let filaList = allCondoPkgs.filter(e => e.status === 'pendente' && matchQuery(e));
+      if (porteiroFilter === 'atrasada') filaList = filaList.filter(isOverdue);
+
+      const entregueList = allCondoPkgs.filter(e => e.status === 'entregue' && matchQuery(e));
+
+      const filaBadge = document.getElementById('port-fila-count');
+      if (filaBadge) filaBadge.textContent = filaList.length;
+      const entBadge = document.getElementById('port-entregue-count');
+      if (entBadge) entBadge.textContent = entregueList.length;
+
       const grid = document.getElementById('port-packages-grid');
-      if (!list.length) { grid.innerHTML = `<div class="col-span-full p-10 rounded-3xl neon-card text-center text-slate-500 text-sm">Nenhuma encomenda encontrada.</div>`; return; }
-      grid.innerHTML = list.map(pkg => {
-        const u = getUnitInfoForPackage(pkg);
-        const atrasada = isOverdue(pkg);
-        return `
-          <div class="rounded-3xl neon-card porteiro-card p-5 flex flex-col justify-between gap-4 border ${atrasada ? 'border-rose-500/60' : 'border-cyan-500/20'}">
-            <div class="space-y-3">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-700">${u.quadra} • ${u.numero}</span>
-                  <h4 class="font-display text-base font-bold text-slate-900 mt-0.5">${u.residents.map(r => r.nome).join(' • ') || 'Morador'}</h4>
-                </div>
-                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${pkg.status === 'entregue' ? 'bg-emerald-500/15 text-emerald-700' : atrasada ? 'bg-rose-500/15 text-rose-700' : 'bg-amber-500/15 text-amber-800'}">
-                  ${pkg.status === 'entregue' ? '✓ Entregue' : atrasada ? '⏰ +3 Dias' : 'Aguardando'}
-                </span>
-              </div>
-              ${pkg.foto_url ? `<img src="${pkg.foto_url}" alt="Pacote" class="w-full h-32 object-cover rounded-2xl border border-slate-200" />` : ''}
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
-                <div class="flex justify-between"><span class="text-slate-500">Origem:</span><strong>${pkg.transportadora} (${pkg.categoria})</strong></div>
-                <div class="flex justify-between"><span class="text-slate-500">Local:</span><strong class="text-cyan-700">${pkg.localizacao}</strong></div>
-                <div class="flex justify-between"><span class="text-slate-500">Código:</span><span class="font-mono">${pkg.codigo_rastreio}</span></div>
-                <div class="flex justify-between"><span class="text-slate-500">PIN:</span><span class="font-mono font-extrabold text-indigo-700">${pkg.pin}</span></div>
-                ${pkg.autorizado_terceiro ? `<div class="text-emerald-700 font-semibold">👤 Autorizado: ${pkg.autorizado_terceiro}</div>` : ''}
-                ${pkg.status === 'entregue' ? `<div class="text-emerald-700 font-semibold">✓ Retirado por: ${pkg.recebido_por || '-'}</div>` : ''}
-              </div>
-            </div>
-            ${pkg.status === 'pendente' ? (() => {
-              const waSent = isWhatsAppSent(pkg.id);
-              const waBtnClass = waSent
-                ? "py-3 px-3 rounded-xl bg-emerald-600 text-white border border-emerald-700 font-extrabold text-xs"
-                : "py-3 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 border border-emerald-500/35 font-bold text-xs";
-              const waBtnLabel = waSent ? "✓ Zap Enviado" : "📲 WhatsApp";
-              return `
-              <div class="space-y-2">
-                <div class="grid grid-cols-2 gap-2.5">
-                  <button onclick="sendWhatsAppNotice('${pkg.id}')" class="${waBtnClass}">${waBtnLabel}</button>
-                  <button onclick="openCheckoutModal('${pkg.id}')" class="py-3 px-3 rounded-xl neon-btn-primary font-extrabold text-xs">🔑 Dar Baixa</button>
-                </div>
-                ${waSent ? `<button type="button" onclick="markWhatsAppSent('${pkg.id}', true)" class="w-full py-1.5 rounded-xl bg-emerald-500/10 text-emerald-800 border border-emerald-500/25 text-[11px] font-bold">✓ Confirmado no WhatsApp (toque p/ desfazer)</button>` : `<button type="button" onclick="markWhatsAppSent('${pkg.id}', false)" class="w-full py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold">Marcar aviso como enviado</button>`}
-              </div>`;
-            })() : ''}
-          </div>`;
-      }).join('');
+      if (grid) {
+        grid.innerHTML = filaList.length
+          ? filaList.map(renderPackageCardHtml).join('')
+          : `<div class="col-span-full p-8 rounded-3xl neon-card text-center text-slate-500 text-sm">Nenhuma encomenda na fila aguardando retirada.</div>`;
+      }
+
+      const delGrid = document.getElementById('port-delivered-grid');
+      if (delGrid) {
+        delGrid.innerHTML = entregueList.length
+          ? entregueList.map(renderPackageCardHtml).join('')
+          : `<div class="col-span-full p-8 rounded-3xl neon-card text-center text-slate-500 text-sm">Nenhuma encomenda entregue encontrada.</div>`;
+      }
+      return;
     }
     function selectQuadraFilter(qVal) {
       selectedQuadraFilter = qVal || "__ALL__";
