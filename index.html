@@ -1973,6 +1973,7 @@
     let currentSession = null;
     let porteiroFilter = "pendente";
     let selectedQuadraFilter = "__ALL__";
+    let unitPickerRevealed = false;
     let currentPhotoDataUrl = "";
     let pinPadBuffer = "";
     let activeCheckoutPkgId = null;
@@ -2878,6 +2879,7 @@
     }
     function selectQuadraFilter(qVal) {
       selectedQuadraFilter = qVal || "__ALL__";
+      unitPickerRevealed = true;
       renderUnitChips();
     }
     function renderQuadraFilterRail(allUnits) {
@@ -2893,7 +2895,7 @@
         selectedQuadraFilter = "__ALL__";
       }
       const pills = [
-        `<button type="button" onclick="selectQuadraFilter('__ALL__')" class="chip-pill ${selectedQuadraFilter === '__ALL__' ? 'active' : ''}">Todas (${allUnits.length})</button>`,
+        `<button type="button" onclick="selectQuadraFilter('__ALL__')" class="chip-pill ${(unitPickerRevealed && selectedQuadraFilter === '__ALL__') ? 'active' : ''}">Todas (${allUnits.length})</button>`,
         ...quadras.map(qName => {
           const count = allUnits.filter(u => u.quadra === qName).length;
           const escaped = qName.replace(/'/g, "\'");
@@ -2906,15 +2908,27 @@
       renderRecentUnitsRail();
       const allUnits = getGroupedUnits(currentSession.condoId);
       renderQuadraFilterRail(allUnits);
-      const q = normalizeText(document.getElementById('unit-quick-filter').value || "");
+      const qInput = document.getElementById('unit-quick-filter');
+      const q = normalizeText(qInput?.value || "");
       const selId = document.getElementById('selected-morador-id').value;
-      let units = allUnits;
-      if (!q && selectedQuadraFilter !== "__ALL__") {
-        units = units.filter(u => u.quadra === selectedQuadraFilter);
-      } else if (q) {
-        units = units.filter(u => matchesSearchWithUnitShortcut(q, u.quadra, u.numero, u.residents.map(r => r.nome).join(' ')));
-      }
       const box = document.getElementById('unit-chips-container');
+      if (!box) return;
+
+      const shouldShowList = Boolean(q) || unitPickerRevealed || Boolean(selId);
+      if (!shouldShowList) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+
+      let units = allUnits;
+      if (q) {
+        units = units.filter(u => matchesSearchWithUnitShortcut(q, u.quadra, u.numero, u.residents.map(r => r.nome).join(' ')));
+      } else if (selectedQuadraFilter !== "__ALL__") {
+        units = units.filter(u => u.quadra === selectedQuadraFilter);
+      }
+
       box.innerHTML = units.length ? units.map(u => {
         const active = u.residents.some(r => r.id === selId);
         return `<button type="button" onclick="selectUnitChip('${u.primaryMoradorId}')" class="p-2.5 rounded-2xl border text-left transition ${active ? 'neon-btn-primary border-cyan-400' : 'bg-white hover:bg-cyan-50 border-slate-200 text-slate-800'}">
@@ -2961,6 +2975,10 @@
       document.getElementById('unit-quick-filter')?.focus();
     }
     function clearUnitSelection() {
+      unitPickerRevealed = false;
+      selectedQuadraFilter = "__ALL__";
+      const uf = document.getElementById('unit-quick-filter');
+      if (uf) uf.value = "";
       document.getElementById('selected-morador-id').value = "";
       document.getElementById('selected-unit-banner')?.classList.add('hidden');
       document.getElementById('btn-unlock-unit')?.classList.add('hidden');
@@ -3103,6 +3121,8 @@
       }
     }
     function resetNovaEncomendaFormAfterSave() {
+      unitPickerRevealed = false;
+      selectedQuadraFilter = "__ALL__";
       document.getElementById('selected-morador-id').value = "";
       document.getElementById('selected-unit-banner')?.classList.add('hidden');
       document.getElementById('btn-unlock-unit')?.classList.add('hidden');
