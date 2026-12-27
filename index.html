@@ -2048,13 +2048,55 @@
       try {
         const rows = await fetchPaginatedRows(() => supabaseClient.from('equipe_condominios').select('*').order('created_at', { ascending: true }));
         if (Array.isArray(rows)) {
-          condoTeamMembers = rows;
+          const pendingDeletes = new Set(
+            loadSyncQueue().filter(op => op.type === 'delete_equipe' && op.id).map(op => op.id)
+          );
+          const byId = new Map(condoTeamMembers.map(m => [m.id, m]));
+          for (const r of rows) {
+            if (pendingDeletes.has(r.id)) continue;
+            const existing = byId.get(r.id);
+            byId.set(r.id, existing ? { ...existing, ...r } : r);
+          }
+          condoTeamMembers = Array.from(byId.values());
           saveTeamMembersLocal();
         }
       } catch (e) {
         // Fallback silencioso para localStorage caso a tabela ainda não exista no Supabase
       }
     }
+    async function persistTeamMemberUpsert(member) {
+      if (!member || member.condominio_id === DEMO_CONDO_ID) return { ok: false, offline: true };
+      if (!supabaseClient) {
+        enqueueOfflineOp({ type: 'upsert_equipe', payload: member });
+        return { ok: false, message: 'Cliente Supabase indisponível.' };
+      }
+      try {
+        const { error } = await supabaseClient.from('equipe_condominios').upsert([member], { onConflict: 'id' });
+        if (error) throw error;
+        isCloudActive = true;
+        updateCloudBadges(true);
+        return { ok: true };
+      } catch (err) {
+        enqueueOfflineOp({ type: 'upsert_equipe', payload: member });
+        return { ok: false, message: err?.message || String(err || 'Erro ao salvar na nuvem') };
+      }
+    }
+    async function persistTeamMemberDelete(memberId, condoId) {
+      if (!memberId || condoId === DEMO_CONDO_ID) return { ok: false };
+      if (!supabaseClient) {
+        enqueueOfflineOp({ type: 'delete_equipe', id: memberId, condominio_id: condoId });
+        return { ok: false };
+      }
+      try {
+        const { error } = await supabaseClient.from('equipe_condominios').delete().eq('id', memberId);
+        if (error) throw error;
+        return { ok: true };
+      } catch (err) {
+        enqueueOfflineOp({ type: 'delete_equipe', id: memberId, condominio_id: condoId });
+        return { ok: false };
+      }
+    }
+
     function getActiveActorLabel() {
       if (!currentSession) return "Sistema";
       if (currentSession.actorName && currentSession.actorRoleLabel) return `${currentSession.actorName} (${currentSession.actorRoleLabel})`;
@@ -2345,6 +2387,8 @@
           : op.type === 'insert_moradores' ? `Moradores (${Array.isArray(op.payload) ? op.payload.length : 1})`
           : op.type === 'insert_encomenda' ? `Encomenda: ${op.payload?.codigo_rastreio || ''}`
           : op.type === 'checkout_encomenda' ? `Baixa de encomenda`
+          : op.type === 'upsert_equipe' ? `Equipe: ${op.payload?.nome || ''}`
+          : op.type === 'delete_equipe' ? `Remover equipe: ${op.id || ''}`
           : op.type;
         const dt = op.queued_at ? new Date(op.queued_at).toLocaleString('pt-BR') : '';
         return `<div class="p-3 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-2">
@@ -2378,6 +2422,14 @@
             await upsertEncomendasSchemaSafe([normalizeEncomendaPayload(op.payload)]);
           } else if (op.type === 'checkout_encomenda') {
             await updateEncomendaSchemaSafe(op.id, op.payload);
+          } else if (op.type === 'upsert_equipe') {
+            if (op.payload?.condominio_id === DEMO_CONDO_ID) continue;
+            const { error } = await supabaseClient.from('equipe_condominios').upsert([op.payload], { onConflict: 'id' });
+            if (error) throw error;
+          } else if (op.type === 'delete_equipe') {
+            if (!op.id) continue;
+            const { error } = await supabaseClient.from('equipe_condominios').delete().eq('id', op.id);
+            if (error) throw error;
           }
         } catch (e) {
           lastErr = e?.message || String(e || "");
@@ -2496,11 +2548,15 @@
           }
         } catch (err) {}
       }
-      const u = uRaw.trim().toLowerCase(), p = pRaw.trim();
+      const u = uRaw.trim().toLowerCase(), uNorm = normalizeText(uRaw), p = pRaw.trim();
       for (const tm of condoTeamMembers) {
-        if ((tm.login || "").toLowerCase() === u && tm.senha === p) {
+        const loginMatch = (tm.login || "").toLowerCase() === u;
+        const nomeMatch = uNorm && normalizeText(tm.nome) === uNorm;
+        const senhaMatch = String(tm.senha || "").trim() === p;
+        if ((loginMatch || nomeMatch) && senhaMatch) {
           const c = state.condominios.find(x => x.id === tm.condominio_id);
-          if (!c || c.id === DEMO_CONDO_ID || c.status === 'bloqueado') continue;
+          if (!c || c.id === DEMO_CONDO_ID) continue;
+          if (c.status === 'bloqueado') { errBox.textContent = "Licença suspensa."; errBox.classList.remove('hidden'); return; }
           const isSind = ['sindico', 'subsindico', 'administradora'].includes(tm.cargo);
           await startSession({ role: isSind ? 'sindico' : 'porteiro', condoId: c.id, actorName: tm.nome, actorRoleLabel: tm.cargo, isMirror: false });
           return;
@@ -4064,9 +4120,11 @@
         if (idx === -1) return;
         condoTeamMembers[idx] = { ...condoTeamMembers[idx], nome, login, senha, cargo };
         saveTeamMembersLocal();
-        if (supabaseClient && isCloudActive) {
-          try { await supabaseClient.from('equipe_condominios').upsert([condoTeamMembers[idx]], { onConflict: 'id' }); } catch (e) {}
-        }
+        const cloudRes = await persistTeamMemberUpsert(condoTeamMembers[idx]);
+        renderCondoTeamMembers(condoId);
+        renderMasterView();
+        showToast(cloudRes.ok ? "☁️ Integrante atualizado na nuvem!" : `⚠️ Atualizado local; na fila para sincronizar (${cloudRes.message || 'offline'}).`);
+        return;
       }
       renderCondoTeamMembers(condoId);
       renderMasterView();
@@ -4085,23 +4143,16 @@
       };
       condoTeamMembers.push(member);
       saveTeamMembersLocal();
-      if (supabaseClient && isCloudActive) {
-        try {
-          const { error } = await supabaseClient.from('equipe_condominios').upsert([member], { onConflict: 'id' });
-          if (error) console.warn('Equipe offline fallback:', error.message);
-        } catch (err) {}
-      }
+      const cloudRes = await persistTeamMemberUpsert(member);
       e.target.reset();
       document.getElementById('ctm-condo-id').value = id;
       renderCondoTeamMembers(id);
-      showToast("👥 Membro da equipe salvo!");
+      showToast(cloudRes.ok ? "☁️ Membro da equipe salvo na nuvem!" : `⚠️ Salvo local; na fila para sincronizar (${cloudRes.message || 'offline'}).`);
     }
     async function removeCondoTeamMember(mId, cId) {
       condoTeamMembers = condoTeamMembers.filter(m => m.id !== mId);
       saveTeamMembersLocal();
-      if (supabaseClient && isCloudActive) {
-        try { await supabaseClient.from('equipe_condominios').delete().eq('id', mId); } catch (err) {}
-      }
+      await persistTeamMemberDelete(mId, cId);
       renderCondoTeamMembers(cId);
       showToast("🗑️ Membro removido.");
     }
