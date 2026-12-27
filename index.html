@@ -742,9 +742,6 @@
             <span id="app-cloud-dot" class="w-2 h-2 rounded-full bg-emerald-500 neon-pulse"></span>
             <span id="app-cloud-label">Sistema Ativo</span>
           </div>
-          <button id="btn-sync-queue" type="button" onclick="openSyncQueueModal()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 border border-amber-500/40 transition" title="Ver, tentar sincronizar ou limpar pendências locais">
-            <span>⏳</span><span id="sync-queue-count">0 pendentes</span>
-          </button>
 
           <button id="pwa-install-header-btn" type="button" onclick="triggerPwaInstall()" class="hidden sm:inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-800 transition" title="Instalar aplicativo no dispositivo">
             <span>📲</span><span>App</span>
@@ -1756,25 +1753,6 @@
     </div>
   </div>
 
-  <!-- Modal de Pendências Offline (Diagnóstico, Reenvio e Limpeza) -->
-  <div id="sync-queue-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-    <div class="w-full max-w-lg rounded-3xl glass-card p-6 space-y-4 max-h-[88vh] flex flex-col">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-700">Fila Local de Sincronização</span>
-          <h3 class="font-display text-lg font-bold text-slate-900 mt-0.5">⏳ Pendências com o Supabase</h3>
-          <p class="text-xs text-slate-600 mt-1">Itens que não conseguiram gravar na nuvem (ex.: RLS, rede ou modo espelho).</p>
-        </div>
-        <button type="button" onclick="closeSyncQueueModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700">✕</button>
-      </div>
-      <div id="sync-queue-list" class="flex-1 overflow-y-auto space-y-2 text-xs"></div>
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
-        <button type="button" onclick="clearSyncQueueModal()" class="px-3.5 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-700 border border-red-500/30 font-bold text-xs">🗑️ Descartar Fila</button>
-        <button type="button" onclick="flushOfflineSyncQueue(true).then(() => renderSyncQueueModal())" class="px-4 py-2.5 rounded-xl neon-btn-primary font-extrabold text-xs">☁️ Tentar Sincronizar Agora</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast -->
   <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3.5 rounded-2xl bg-slate-900 border border-cyan-400/50 text-white text-xs sm:text-sm font-semibold shadow-2xl"></div>
 
@@ -2048,28 +2026,15 @@
       try {
         const rows = await fetchPaginatedRows(() => supabaseClient.from('equipe_condominios').select('*').order('created_at', { ascending: true }));
         if (Array.isArray(rows)) {
-          const pendingDeletes = new Set(
-            loadSyncQueue().filter(op => op.type === 'delete_equipe' && op.id).map(op => op.id)
-          );
-          const byId = new Map(condoTeamMembers.map(m => [m.id, m]));
-          for (const r of rows) {
-            if (pendingDeletes.has(r.id)) continue;
-            const existing = byId.get(r.id);
-            byId.set(r.id, existing ? { ...existing, ...r } : r);
-          }
-          condoTeamMembers = Array.from(byId.values());
+          const demoLocal = condoTeamMembers.filter(m => m.condominio_id === DEMO_CONDO_ID);
+          condoTeamMembers = [...demoLocal, ...rows.filter(r => r.condominio_id !== DEMO_CONDO_ID)];
           saveTeamMembersLocal();
         }
-      } catch (e) {
-        // Fallback silencioso para localStorage caso a tabela ainda não exista no Supabase
-      }
+      } catch (e) {}
     }
     async function persistTeamMemberUpsert(member) {
-      if (!member || member.condominio_id === DEMO_CONDO_ID) return { ok: false, offline: true };
-      if (!supabaseClient) {
-        enqueueOfflineOp({ type: 'upsert_equipe', payload: member });
-        return { ok: false, message: 'Cliente Supabase indisponível.' };
-      }
+      if (!member || member.condominio_id === DEMO_CONDO_ID) return { ok: true, demo: true };
+      if (!supabaseClient) return { ok: false, message: 'Cliente Supabase não inicializado.' };
       try {
         const { error } = await supabaseClient.from('equipe_condominios').upsert([member], { onConflict: 'id' });
         if (error) throw error;
@@ -2077,23 +2042,20 @@
         updateCloudBadges(true);
         return { ok: true };
       } catch (err) {
-        enqueueOfflineOp({ type: 'upsert_equipe', payload: member });
         return { ok: false, message: err?.message || String(err || 'Erro ao salvar na nuvem') };
       }
     }
     async function persistTeamMemberDelete(memberId, condoId) {
-      if (!memberId || condoId === DEMO_CONDO_ID) return { ok: false };
-      if (!supabaseClient) {
-        enqueueOfflineOp({ type: 'delete_equipe', id: memberId, condominio_id: condoId });
-        return { ok: false };
-      }
+      if (!memberId || condoId === DEMO_CONDO_ID) return { ok: true, demo: true };
+      if (!supabaseClient) return { ok: false, message: 'Cliente Supabase não inicializado.' };
       try {
         const { error } = await supabaseClient.from('equipe_condominios').delete().eq('id', memberId);
         if (error) throw error;
+        isCloudActive = true;
+        updateCloudBadges(true);
         return { ok: true };
       } catch (err) {
-        enqueueOfflineOp({ type: 'delete_equipe', id: memberId, condominio_id: condoId });
-        return { ok: false };
+        return { ok: false, message: err?.message || String(err || 'Erro ao excluir na nuvem') };
       }
     }
 
@@ -2218,6 +2180,14 @@
             await loadCondoDataFromSupabase(condoId, { onlyEncomendas: true });
           }
           refreshActiveView();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'equipe_condominios', filter: `condominio_id=eq.${condoId}` }, async () => {
+          if (!currentSession || currentSession.condoId !== condoId) return;
+          await syncCondoTeamFromSupabase();
+          const teamModal = document.getElementById('condo-team-modal');
+          if (teamModal && !teamModal.classList.contains('hidden')) {
+            renderCondoTeamMembers(condoId);
+          }
         }).subscribe();
     }
     function updateCloudBadges(connected) {
@@ -2239,8 +2209,7 @@
         await flushOfflineSyncQueue(false);
         await loadMasterMetricsFromSupabase();
         renderMasterView();
-        const pendingCount = loadSyncQueue().length;
-        showToast(pendingCount ? `⚠️ Sincronizado com ${pendingCount} pendência(s) na fila.` : "☁️ Carteira e fila offline sincronizadas com o Supabase!");
+        showToast("☁️ Carteira sincronizada com o Supabase em tempo real!");
       } catch (e) {
         showToast(`⚠️ Erro ao sincronizar: ${e?.message || e}`);
       }
@@ -2324,21 +2293,17 @@
       }
     }
 
-    // Fila offline
-    function loadSyncQueue() { try { return JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || "[]"); } catch (e) { return []; } }
-    function saveSyncQueue(q) { try { localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(q)); } catch (e) {} updateSyncQueueBadge(); }
-    function enqueueOfflineOp(op) { const q = loadSyncQueue(); q.push({ ...op, queued_at: new Date().toISOString() }); saveSyncQueue(q); }
-    function updateSyncQueueBadge() {
-      const q = loadSyncQueue();
-      const btn = document.getElementById('btn-sync-queue');
-      const lbl = document.getElementById('sync-queue-count');
-      if (!btn || !lbl) return;
-      btn.classList.toggle('hidden', q.length === 0);
-      btn.classList.toggle('inline-flex', q.length > 0);
-      lbl.textContent = `${q.length} pendente${q.length > 1 ? 's' : ''}`;
-    }
+    // Modo 100% Nuvem (sem fila de espera local)
+    function loadSyncQueue() { return []; }
+    function saveSyncQueue() {}
+    function enqueueOfflineOp() {}
+    function updateSyncQueueBadge() {}
+
     async function persistCondoInsertWithError(condo) {
-      if (!supabaseClient || condo.id === DEMO_CONDO_ID) {
+      if (!condo || condo.id === DEMO_CONDO_ID) {
+        return { ok: false, message: "Condomínio inválido." };
+      }
+      if (!supabaseClient) {
         return { ok: false, message: "Cliente Supabase não inicializado." };
       }
       try {
@@ -2348,14 +2313,16 @@
           delete fallbackPayload.cnpj;
           const retry = await supabaseClient.from('condominios').upsert([fallbackPayload], { onConflict: 'id' });
           if (retry.error) throw retry.error;
+          isCloudActive = true;
+          updateCloudBadges(true);
           return { ok: true, message: "" };
         }
         if (error) throw error;
+        isCloudActive = true;
+        updateCloudBadges(true);
         return { ok: true, message: "" };
       } catch (e) {
-        const msg = e?.message || String(e || "Erro desconhecido");
-        enqueueOfflineOp({ type: 'insert_condominio', payload: condo });
-        return { ok: false, message: msg };
+        return { ok: false, message: e?.message || String(e || "Erro desconhecido") };
       }
     }
     async function persistCondoInsert(condo) {
@@ -2363,102 +2330,39 @@
       return res.ok;
     }
     function openSyncQueueModal() {
-      renderSyncQueueModal();
-      document.getElementById('sync-queue-modal')?.classList.remove('hidden');
+      showToast("☁️ Modo 100% nuvem ativo: sem fila de espera.");
     }
-    function closeSyncQueueModal() {
-      document.getElementById('sync-queue-modal')?.classList.add('hidden');
-    }
-    function clearSyncQueueModal() {
-      saveSyncQueue([]);
-      renderSyncQueueModal();
-      showToast("🧹 Fila local de pendências limpa.");
-    }
-    function renderSyncQueueModal() {
-      const box = document.getElementById('sync-queue-list');
-      if (!box) return;
-      const q = loadSyncQueue();
-      if (!q.length) {
-        box.innerHTML = `<div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center text-slate-500">Nenhuma pendência na fila.</div>`;
-        return;
-      }
-      box.innerHTML = q.map((op, i) => {
-        const label = op.type === 'insert_condominio' ? `Condomínio: ${op.payload?.nome || ''}`
-          : op.type === 'insert_moradores' ? `Moradores (${Array.isArray(op.payload) ? op.payload.length : 1})`
-          : op.type === 'insert_encomenda' ? `Encomenda: ${op.payload?.codigo_rastreio || ''}`
-          : op.type === 'checkout_encomenda' ? `Baixa de encomenda`
-          : op.type === 'upsert_equipe' ? `Equipe: ${op.payload?.nome || ''}`
-          : op.type === 'delete_equipe' ? `Remover equipe: ${op.id || ''}`
-          : op.type;
-        const dt = op.queued_at ? new Date(op.queued_at).toLocaleString('pt-BR') : '';
-        return `<div class="p-3 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="font-bold text-slate-900 truncate">${i + 1}. ${label}</div>
-            <div class="text-[11px] text-slate-500">${dt}</div>
-          </div>
-          <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 font-bold text-[10px] shrink-0">Pendente</span>
-        </div>`;
-      }).join('');
-    }
+    function closeSyncQueueModal() {}
+    function clearSyncQueueModal() {}
+    function renderSyncQueueModal() {}
     async function flushOfflineSyncQueue(showFeedback = false) {
-      const q = loadSyncQueue();
-      if (!q.length) return showFeedback && showToast("✅ Nenhuma pendência offline.");
-      if (!supabaseClient) return showFeedback && showToast("⚠️ Cliente Supabase indisponível.");
-      const rem = [];
-      let lastErr = "";
-      for (const op of q) {
-        try {
-          if (op.type === 'insert_condominio') {
-            if (op.payload?.id === DEMO_CONDO_ID) continue;
-            const { error } = await supabaseClient.from('condominios').upsert([op.payload], { onConflict: 'id' });
-            if (error) throw error;
-          } else if (op.type === 'insert_moradores') {
-            const rows = (Array.isArray(op.payload) ? op.payload : []).filter(r => r.condominio_id !== DEMO_CONDO_ID);
-            if (!rows.length) continue;
-            const { error } = await supabaseClient.from('moradores').upsert(rows, { onConflict: 'id' });
-            if (error) throw error;
-          } else if (op.type === 'insert_encomenda') {
-            if (op.payload?.condominio_id === DEMO_CONDO_ID) continue;
-            await upsertEncomendasSchemaSafe([normalizeEncomendaPayload(op.payload)]);
-          } else if (op.type === 'checkout_encomenda') {
-            await updateEncomendaSchemaSafe(op.id, op.payload);
-          } else if (op.type === 'upsert_equipe') {
-            if (op.payload?.condominio_id === DEMO_CONDO_ID) continue;
-            const { error } = await supabaseClient.from('equipe_condominios').upsert([op.payload], { onConflict: 'id' });
-            if (error) throw error;
-          } else if (op.type === 'delete_equipe') {
-            if (!op.id) continue;
-            const { error } = await supabaseClient.from('equipe_condominios').delete().eq('id', op.id);
-            if (error) throw error;
-          }
-        } catch (e) {
-          lastErr = e?.message || String(e || "");
-          rem.push(op);
-        }
-      }
-      saveSyncQueue(rem);
-      if (showFeedback) {
-        showToast(rem.length ? `⚠️ ${rem.length} pendência(s) ainda falharam${lastErr ? `: ${lastErr}` : ''}.` : "☁️ Pendências sincronizadas!");
-      }
+      if (showFeedback) showToast("☁️ Gravação direta na nuvem ativa (sem fila).");
     }
     async function persistPackageInsert(pkg) {
       const normalized = normalizeEncomendaPayload(pkg);
-      if (!supabaseClient || normalized.condominio_id === DEMO_CONDO_ID) return { ok: false, offline: true };
+      if (normalized.condominio_id === DEMO_CONDO_ID) return { ok: true, demo: true };
+      if (!supabaseClient) return { ok: false, message: "Cliente Supabase não inicializado." };
       try {
         await insertEncomendaSchemaSafe(normalized);
         isCloudActive = true;
         updateCloudBadges(true);
         return { ok: true };
       } catch (e) {
-        enqueueOfflineOp({ type: 'insert_encomenda', payload: { ...normalized, foto_url: "" } });
-        return { ok: false, error: e };
+        return { ok: false, message: e?.message || String(e || "Erro ao salvar encomenda"), error: e };
       }
     }
     async function persistPackageCheckout(pkg) {
       const patch = { status: pkg.status, recebido_por: pkg.recebido_por, entregue_em: pkg.entregue_em, foto_url: pkg.foto_url || "" };
-      if (!supabaseClient || !isCloudActive || pkg.condominio_id === DEMO_CONDO_ID) return;
-      try { await updateEncomendaSchemaSafe(pkg.id, patch); }
-      catch (e) { if (pkg.condominio_id !== DEMO_CONDO_ID) enqueueOfflineOp({ type: 'checkout_encomenda', id: pkg.id, payload: patch }); }
+      if (pkg.condominio_id === DEMO_CONDO_ID) return { ok: true, demo: true };
+      if (!supabaseClient) return { ok: false, message: "Cliente Supabase não inicializado." };
+      try {
+        await updateEncomendaSchemaSafe(pkg.id, patch);
+        isCloudActive = true;
+        updateCloudBadges(true);
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, message: e?.message || String(e || "Erro ao dar baixa"), error: e };
+      }
     }
 
     // Demo & Auth
@@ -2807,10 +2711,7 @@
       }
       const syncResult = await persistCondoInsertWithError(novo);
       if (!syncResult.ok) {
-        if (!state.condominios.some(c => c.id === novo.id)) state.condominios.push(novo);
-        saveLocalState();
-        closeNewCondoModal(); renderMasterView(); populateMoradorCondos();
-        showToast(`⚠️ Erro Supabase: ${syncResult.message}. ${novo.nome} salvo na fila offline.`);
+        showToast(`❌ Falha ao salvar na nuvem: ${syncResult.message}`);
         return;
       }
       isCloudActive = true;
@@ -3157,10 +3058,15 @@
       };
       pushRecentUnitId(currentSession.condoId, moradorId); state.encomendas.unshift(novoPkg); saveLocalState();
       const cloudRes = await persistPackageInsert(novoPkg);
+      if (!cloudRes?.ok) {
+        state.encomendas = state.encomendas.filter(x => x.id !== novoPkg.id);
+        saveLocalState();
+        return showToast(`❌ Falha ao salvar encomenda na nuvem: ${cloudRes?.message || 'erro'}`);
+      }
       playBeepSound(); document.getElementById('pkg-tracking').value = ""; clearPhotoPreview();
       renderPorteiroAll();
       const isBatch = document.getElementById('batch-mode-toggle').checked;
-      showToast(cloudRes?.ok ? `✅ Encomenda enviada direto ao Supabase! PIN: ${novoPkg.pin}` : `⚠️ Salva local e na fila (PIN: ${novoPkg.pin})`);
+      showToast(`✅ Encomenda salva em tempo real no Supabase! PIN: ${novoPkg.pin}`);
       if (isBatch) {
         batchWhatsAppQueue.push(novoPkg.id);
         document.getElementById('pkg-tracking')?.focus();
@@ -3895,9 +3801,7 @@
           const { error } = await supabaseClient.from('moradores').insert(chunk);
           if (error) {
             console.error('Erro ao importar moradores:', error);
-            enqueueOfflineOp({ type: 'insert_moradores', payload: recs.slice(i) });
-            closeImportResidentsModal(); renderSindicoView();
-            showToast(`⚠️ Erro no Supabase (${error.message}). Restante na fila offline.`);
+            showToast(`❌ Erro ao importar na nuvem: ${error.message}`);
             return;
           }
         }
@@ -4123,7 +4027,7 @@
         const cloudRes = await persistTeamMemberUpsert(condoTeamMembers[idx]);
         renderCondoTeamMembers(condoId);
         renderMasterView();
-        showToast(cloudRes.ok ? "☁️ Integrante atualizado na nuvem!" : `⚠️ Atualizado local; na fila para sincronizar (${cloudRes.message || 'offline'}).`);
+        showToast(cloudRes.ok ? "☁️ Integrante atualizado em tempo real!" : `❌ Erro ao atualizar equipe: ${cloudRes.message || 'falha na nuvem'}`);
         return;
       }
       renderCondoTeamMembers(condoId);
@@ -4147,7 +4051,7 @@
       e.target.reset();
       document.getElementById('ctm-condo-id').value = id;
       renderCondoTeamMembers(id);
-      showToast(cloudRes.ok ? "☁️ Membro da equipe salvo na nuvem!" : `⚠️ Salvo local; na fila para sincronizar (${cloudRes.message || 'offline'}).`);
+      showToast(cloudRes.ok ? "☁️ Equipe salva em tempo real na nuvem!" : `❌ Erro ao salvar equipe: ${cloudRes.message || 'falha na nuvem'}`);
     }
     async function removeCondoTeamMember(mId, cId) {
       condoTeamMembers = condoTeamMembers.filter(m => m.id !== mId);
@@ -4437,9 +4341,9 @@
       updateSyncQueueBadge();
       populateMoradorCondos();
       initMkBackgroundCanvas();
-      initSupabaseConnection().then(() => flushOfflineSyncQueue(false));
+      initSupabaseConnection();
     });
-    window.addEventListener('online', () => { updateCloudBadges(true); flushOfflineSyncQueue(true); });
+    window.addEventListener('online', () => { updateCloudBadges(true); if (currentSession?.condoId && currentSession.condoId !== DEMO_CONDO_ID) { loadCondoDataFromSupabase(currentSession.condoId); syncCondoTeamFromSupabase(); } });
     window.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && currentSession?.role === 'porteiro') {
         const novaSec = document.getElementById('psection-nova');
