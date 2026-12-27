@@ -424,8 +424,8 @@
       #app-shell footer { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important; }
       #porteiro-kpi-grid {
         display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        gap: 0.35rem !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 0.45rem !important;
         overflow-x: visible !important;
         padding-bottom: 0 !important;
       }
@@ -956,37 +956,28 @@
       <!-- 2. VISÃO DO PORTEIRO                                              -->
       <!-- ================================================================= -->
       <section id="view-porteiro" class="hidden space-y-4 sm:space-y-6">
-        <div id="porteiro-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-          <button onclick="filterPorteiroCards('pendente')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
+        <div id="porteiro-kpi-grid" class="grid grid-cols-3 gap-2.5 sm:gap-3">
+          <button type="button" onclick="filterPorteiroCards('urgente')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Na Portaria</span>
-              <span class="text-lg sm:text-xl">📦</span>
-            </div>
-            <div id="port-kpi-pending" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-cyan-600 mt-2">0</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Aguardando</div>
-          </button>
-
-          <button onclick="filterPorteiroCards('urgente')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Urgente</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Portaria urgente</span>
               <span class="text-lg sm:text-xl">⚡</span>
             </div>
             <div id="port-kpi-urgent" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-amber-600 mt-2">0</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Perecível/Frágil</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Perecível / Frágil</div>
           </button>
 
-          <button onclick="filterPorteiroCards('atrasada')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
+          <button type="button" onclick="filterPorteiroCards('atrasada')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">+3 Dias</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Três dias</span>
               <span class="text-lg sm:text-xl">⏰</span>
             </div>
             <div id="port-kpi-overdue" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-rose-600 mt-2">0</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Cobrar baixa</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">+3 dias na portaria</div>
           </button>
 
-          <button onclick="filterPorteiroCards('entregue')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
+          <button type="button" onclick="filterPorteiroCards('entregue')" class="text-left p-4 sm:p-5 rounded-2xl neon-card porteiro-card">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Entregues</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Entregue</span>
               <span class="text-lg sm:text-xl">✅</span>
             </div>
             <div id="port-kpi-delivered" class="port-kpi-val font-display text-3xl sm:text-4xl font-extrabold text-emerald-600 mt-2">0</div>
@@ -1011,17 +1002,10 @@
 
         <!-- ABA PORTEIRO 1: FILA -->
         <div id="psection-fila" class="space-y-4">
-          <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between glass-card p-4 rounded-2xl porteiro-card">
-            <div class="relative flex-1">
+          <div class="glass-card p-3.5 sm:p-4 rounded-2xl porteiro-card">
+            <div class="relative w-full">
               <input id="port-search" type="text" oninput="renderPorteiroPackages()" placeholder="🔍 Buscar por Casa, Quadra, Nome do Morador, PIN ou Código..."
                 class="w-full pl-4 pr-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-cyan-500 outline-none text-sm text-slate-900 porteiro-input" />
-            </div>
-            <div class="hidden md:flex md:items-center gap-1.5 shrink-0">
-              <button onclick="filterPorteiroCards('pendente')" id="pfilter-pendente" class="h-8 px-2.5 rounded-lg text-[11px] font-bold neon-btn-primary whitespace-nowrap">Aguardando</button>
-              <button onclick="filterPorteiroCards('atrasada')" id="pfilter-atrasada" class="h-8 px-2.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">+3d</button>
-              <button onclick="filterPorteiroCards('entregue')" id="pfilter-entregue" class="h-8 px-2.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">Entregues</button>
-              <button type="button" onclick="openQrCheckoutScanner()" class="h-8 px-2.5 rounded-lg text-[11px] font-extrabold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 border border-emerald-500/35 whitespace-nowrap">📷 QR</button>
-              <button onclick="setPorteiroTab('nova')" class="h-8 px-3 rounded-lg text-[11px] font-extrabold neon-btn-primary whitespace-nowrap">+ Entrada</button>
             </div>
           </div>
           <div id="port-packages-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
@@ -1221,15 +1205,15 @@
 
 
         <!-- Barra Inferior Flutuante (Estilo Glass Pill • Polegar / Mobile) -->
-        <nav id="porteiro-bottom-dock" class="md:hidden nexus-floating-dock-wrap" aria-label="Navegação rápida da portaria">
+        <nav id="porteiro-bottom-dock" class="nexus-floating-dock-wrap" aria-label="Navegação rápida da portaria">
           <div class="nexus-floating-dock">
-            <button type="button" id="dtab-fila" onclick="setPorteiroTab('fila')" class="nexus-dock-btn is-active">
+            <button type="button" id="dtab-pin" onclick="setPorteiroTab('pin')" class="nexus-dock-btn is-qr">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
-                <path d="m3.3 7 8.7 5 8.7-5"></path>
-                <path d="M12 22V12"></path>
+                <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                <path d="M7 10h2v4"></path>
+                <path d="M13 10h2l-2 4h2"></path>
               </svg>
-              <span>Fila</span>
+              <span>PIN / QR Code</span>
             </button>
             <button type="button" id="dtab-nova" onclick="setPorteiroTab('nova')" class="nexus-dock-btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -1237,15 +1221,15 @@
                 <path d="M12 8v8"></path>
                 <path d="M8 12h8"></path>
               </svg>
-              <span>Chegou</span>
+              <span>Nova entrada</span>
             </button>
-            <button type="button" id="dtab-pin" onclick="setPorteiroTab('pin')" class="nexus-dock-btn">
+            <button type="button" id="dtab-fila" onclick="setPorteiroTab('fila')" class="nexus-dock-btn is-active">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="5" width="18" height="14" rx="2"></rect>
-                <path d="M7 10h2v4"></path>
-                <path d="M13 10h2l-2 4h2"></path>
+                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                <path d="m3.3 7 8.7 5 8.7-5"></path>
+                <path d="M12 22V12"></path>
               </svg>
-              <span>PIN / QR</span>
+              <span>Fila</span>
             </button>
           </div>
         </nav>
@@ -2823,7 +2807,6 @@
       purgeExpiredDeliveryPhotos(currentSession.condoId);
       const pkgs = state.encomendas.filter(e => e.condominio_id === currentSession.condoId);
       const pending = pkgs.filter(e => e.status === 'pendente');
-      document.getElementById('port-kpi-pending').textContent = pending.length;
       document.getElementById('port-kpi-urgent').textContent = pending.filter(e => e.categoria === 'Perecível' || e.categoria === 'Frágil').length;
       document.getElementById('port-kpi-overdue').textContent = pending.filter(isOverdue).length;
       document.getElementById('port-kpi-delivered').textContent = pkgs.filter(e => e.status === 'entregue').length;
@@ -2845,10 +2828,7 @@
     }
     function filterPorteiroCards(f) {
       porteiroFilter = f; setPorteiroTab('fila');
-      ['pendente', 'atrasada', 'entregue'].forEach(k => {
-        const b = document.getElementById(`pfilter-${k}`);
-        if (b) b.className = k === f ? "px-3.5 py-2.5 rounded-xl text-xs font-bold neon-btn-primary" : "px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700";
-      });
+
       renderPorteiroPackages();
     }
     function renderPorteiroPackages() {
