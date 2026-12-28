@@ -2871,6 +2871,10 @@ function renderMasterView() {
       const listEl = document.getElementById('master-condos-list');
       listEl.innerHTML = realCondos.length ? realCondos.map(c => {
         const isBlocked = c.status === 'bloqueado';
+
+        const teamForCondo = condoTeamMembers.filter(m => m.condominio_id === c.id);
+        const sindMember = teamForCondo.find(m => m.cargo === 'sindico');
+        const sindName = sindMember ? sindMember.nome : (c.login_sindico ? `Síndico ${c.nome}` : 'Não informado');
         return `
           <div class="p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
             <div class="space-y-1">
@@ -2879,7 +2883,7 @@ function renderMasterView() {
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${isBlocked ? 'bg-red-500/15 text-red-700' : 'bg-emerald-500/15 text-emerald-700'}">${isBlocked ? 'Bloqueado' : 'Ativo'}</span>
                 <span class="text-xs font-mono text-cyan-700 font-bold">R$ ${Number(c.mensalidade || 0)}/mês</span>
               </div>
-              <p class="text-xs text-slate-600">📍 ${c.cidade} • Logins: <code>${c.login_porteiro}</code> / <code>${c.login_sindico}</code></p>
+              <p class="text-xs text-slate-600">📍 ${c.cidade} • <strong>Síndico:</strong> ${sindName}</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button onclick="enterMirrorMode('${c.id}', 'porteiro')" class="h-9 px-3 rounded-xl text-xs font-bold bg-cyan-500/15 text-cyan-800 border border-cyan-500/30">👁️ Portaria</button>
