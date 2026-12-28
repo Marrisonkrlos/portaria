@@ -637,6 +637,12 @@
       #view-sindico .sind-mobile-hidden { display: none !important; }
     }
 
+  
+    @media (max-width: 767px) {
+      #view-sindico .sind-mobile-hidden { display: none !important; }
+      #view-sindico #sindico-mobile-tabs { margin-bottom: 0.25rem; }
+    }
+
   </style>
 </head>
 <body class="nexus-arch-bg antialiased selection:bg-cyan-500/20 selection:text-cyan-900">
@@ -1338,9 +1344,8 @@
 
         <!-- Barra compacta de seções no celular (mantém "Tudo" e todas as abas acessíveis) -->
         <div id="sindico-mobile-tabs" class="chip-rail" aria-label="Seções do Síndico">
-          <button type="button" data-stab="all" onclick="setSindicoMobileTab('all')" class="chip-pill active">Tudo</button>
-          <button type="button" data-stab="units" onclick="setSindicoMobileTab('units')" class="chip-pill">Casas &amp; Cadastro</button>
-          <button type="button" data-stab="kpis" onclick="setSindicoMobileTab('kpis')" class="chip-pill">KPIs</button>
+          <button type="button" data-stab="kpis" onclick="setSindicoMobileTab('kpis')" class="chip-pill active">Casas &amp; Cadastro</button>
+          <button type="button" data-stab="units" onclick="setSindicoMobileTab('units')" class="chip-pill">KPIs</button>
           <button type="button" data-stab="charts" onclick="setSindicoMobileTab('charts')" class="chip-pill">Gráficos</button>
           <button type="button" data-stab="audit" onclick="setSindicoMobileTab('audit')" class="chip-pill">Auditoria</button>
         </div>
@@ -3663,9 +3668,10 @@ function renderMasterView() {
     }
 
     
-    let activeSindicoMobileTab = 'all';
+    let activeSindicoMobileTab = 'kpis';
     function setSindicoMobileTab(tab) {
-      activeSindicoMobileTab = tab || 'all';
+      const validTabs = ['units', 'kpis', 'charts', 'audit'];
+      activeSindicoMobileTab = validTabs.includes(tab) ? tab : 'kpis';
       const isMobile = window.innerWidth < 768;
       const sections = {
         units: document.getElementById('sindico-sec-units'),
@@ -3675,13 +3681,13 @@ function renderMasterView() {
       };
       Object.entries(sections).forEach(([key, el]) => {
         if (!el) return;
-        const shouldHide = isMobile && activeSindicoMobileTab !== 'all' && activeSindicoMobileTab !== key;
+        const shouldHide = isMobile && activeSindicoMobileTab !== key;
         el.classList.toggle('sind-mobile-hidden', shouldHide);
       });
       document.querySelectorAll('#sindico-mobile-tabs [data-stab]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.stab === activeSindicoMobileTab);
       });
-      if (activeSindicoMobileTab === 'charts' || activeSindicoMobileTab === 'all') {
+      if (activeSindicoMobileTab === 'charts') {
         const condoId = currentSession?.condoId;
         if (condoId) setTimeout(() => renderSindicoCharts(state.encomendas.filter(e => e.condominio_id === condoId)), 30);
       }
