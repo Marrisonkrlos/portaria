@@ -662,7 +662,7 @@
         overflow-y: visible !important;
       }
       #view-sindico .sind-charts-grid .h-64 { height: 13rem !important; }
-      /* Auditoria em cards verticais no celular (sem rolagem horizontal) */
+      /* Auditoria em cards limpos no celular (sem rolagem horizontal) */
       #sindico-sec-audit .overflow-x-auto { overflow-x: visible !important; }
       #sindico-sec-audit table,
       #sindico-sec-audit thead,
@@ -670,16 +670,60 @@
       #sindico-sec-audit tr,
       #sindico-sec-audit th,
       #sindico-sec-audit td {
-        display: block;
-        width: 100%;
+        display: block !important;
+        width: 100% !important;
       }
       #sindico-sec-audit thead { display: none !important; }
-      #sindico-sec-audit tr {
-        padding: 0.85rem 1rem;
+      #sindico-sec-audit tbody {
+        padding: 0.75rem !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 0.75rem !important;
+      }
+      #sindico-sec-audit tr.audit-card-row {
+        background: var(--surface-elevated) !important;
+        border: 1px solid var(--border-subtle) !important;
+        border-radius: 1.15rem !important;
+        padding: 0.85rem 0.95rem !important;
+        box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.16) !important;
+      }
+      #sindico-sec-audit tr.audit-card-row > td {
+        display: none !important;
+      }
+      #sindico-sec-audit tr.audit-card-row > td.audit-mobile-card-cell {
+        display: block !important;
+        padding: 0 !important;
+      }
+      #sindico-sec-audit .audit-mobile-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding-bottom: 0.5rem;
+        margin-bottom: 0.45rem;
         border-bottom: 1px solid var(--border-subtle);
       }
-      #sindico-sec-audit td {
-        padding: 0.22rem 0 !important;
+      #sindico-sec-audit .audit-mobile-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.45rem;
+      }
+      #sindico-sec-audit .audit-mobile-ops {
+        font-size: 0.74rem;
+        line-height: 1.35;
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+      }
+      #sindico-sec-audit .audit-mobile-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-top: 0.6rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--border-subtle);
       }
       #view-sindico .sind-mobile-hidden { display: none !important; }
     }
@@ -1386,7 +1430,7 @@
         <!-- Barra compacta de seções no celular (mantém "Tudo" e todas as abas acessíveis) -->
         <div id="sindico-mobile-tabs" class="sind-mobile-tabs" aria-label="Seções do Síndico">
           <button type="button" data-stab="kpis" onclick="setSindicoMobileTab('kpis')" class="sind-mtab active">KPIs</button>
-          <button type="button" data-stab="units" onclick="setSindicoMobileTab('units')" class="sind-mtab">Casas &amp; Cadastro</button>
+          <button type="button" data-stab="units" onclick="setSindicoMobileTab('units')" class="sind-mtab">Casas</button>
           <button type="button" data-stab="charts" onclick="setSindicoMobileTab('charts')" class="sind-mtab">Gráficos</button>
           <button type="button" data-stab="audit" onclick="setSindicoMobileTab('audit')" class="sind-mtab">Auditoria</button>
         </div>
@@ -3928,12 +3972,50 @@ function renderMasterView() {
 
       document.getElementById('sindico-audit-tbody').innerHTML = pkgs.map(pkg => {
         const u = getUnitInfoForPackage(pkg);
-        return `<tr class="hover:bg-cyan-500/5">
-          <td class="py-3 px-4"><div class="font-bold text-slate-900">${u.quadra} • ${u.numero}</div><div class="text-xs text-slate-500">${u.residents.map(r => r.nome).join(' • ')}</div></td>
-          <td class="py-3 px-4"><div class="font-medium">${pkg.transportadora}</div><div class="text-xs font-mono text-slate-500">${pkg.codigo_rastreio}</div></td>
-          <td class="py-3 px-4 font-mono font-bold text-indigo-700">${pkg.pin}</td>
-          <td class="py-3 px-4 text-xs"><div>📥 ${pkg.porteiro_entrada || 'Portaria'}</div>${pkg.status === 'entregue' ? `<div class="flex flex-wrap items-center gap-1.5 text-emerald-700 mt-0.5"><span>📤 ${pkg.recebido_por || '-'}</span><button type="button" onclick="openSignatureViewer('${pkg.id}')" class="px-2 py-0.5 rounded bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-800 text-[10px] font-extrabold">✍️ Assinatura</button></div>` : ''}${pkg.foto_url ? `<button type="button" onclick="openPackagePhotoViewer('${pkg.id}')" class="mt-1 px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 text-[10px] font-extrabold">📸 Ver foto</button>` : ''}</td>
-          <td class="py-3 px-4">${pkg.status === 'entregue' ? `<span class="text-emerald-700 font-bold">Entregue</span>` : `<span class="text-amber-700 font-bold">Na Portaria</span>`}</td>
+        const residentsText = u.residents.map(r => r.nome).join(' • ') || 'Morador';
+        const statusBadge = pkg.status === 'entregue'
+          ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 font-bold text-[11px] shrink-0">✓ Entregue</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 font-bold text-[11px] shrink-0">Na Portaria</span>`;
+        const sigBtn = pkg.status === 'entregue'
+          ? `<button type="button" onclick="openSignatureViewer('${pkg.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-800 border border-indigo-500/30 text-[11px] font-extrabold">✍️ Ver assinatura</button>`
+          : '';
+        const photoBtn = pkg.foto_url
+          ? `<button type="button" onclick="openPackagePhotoViewer('${pkg.id}')" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 border border-cyan-500/30 text-[11px] font-extrabold">📸 Ver foto</button>`
+          : '';
+        const receiverRaw = String(pkg.recebido_por || '').trim();
+        const receiverClean = receiverRaw.replace(/\s*\(por [^)]+\)\s*$/i, '').trim();
+        const showReceiver = pkg.status === 'entregue' && receiverClean && receiverClean !== '-';
+        return `<tr class="audit-card-row hover:bg-cyan-500/5">
+          <td class="audit-mobile-card-cell md:hidden">
+            <div class="audit-mobile-top">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-900 text-sm truncate">${u.quadra} • ${u.numero}</div>
+                <div class="text-xs text-slate-500 truncate">${residentsText}</div>
+              </div>
+              ${statusBadge}
+            </div>
+            <div class="audit-mobile-meta">
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-900 text-xs truncate">${pkg.transportadora}</div>
+                <div class="text-[11px] font-mono text-slate-500 truncate">${pkg.codigo_rastreio}</div>
+              </div>
+              <span class="font-mono font-bold text-indigo-700 bg-indigo-500/10 px-2.5 py-1 rounded-lg text-xs shrink-0">PIN ${pkg.pin}</span>
+            </div>
+            <div class="audit-mobile-ops">
+              <div class="text-slate-700">📥 Entrada: <strong>${pkg.porteiro_entrada || 'Portaria'}</strong></div>
+              ${showReceiver ? `<div class="text-emerald-700">📤 Retirado por: <strong>${receiverClean}</strong></div>` : ''}
+            </div>
+            ${(sigBtn || photoBtn) ? `<div class="audit-mobile-actions">${sigBtn}${photoBtn}</div>` : ''}
+          </td>
+          <td class="hidden md:table-cell py-3 px-4"><div class="font-bold text-slate-900">${u.quadra} • ${u.numero}</div><div class="text-xs text-slate-500">${residentsText}</div></td>
+          <td class="hidden md:table-cell py-3 px-4"><div class="font-medium">${pkg.transportadora}</div><div class="text-xs font-mono text-slate-500">${pkg.codigo_rastreio}</div></td>
+          <td class="hidden md:table-cell py-3 px-4 font-mono font-bold text-indigo-700">${pkg.pin}</td>
+          <td class="hidden md:table-cell py-3 px-4 text-xs">
+            <div>📥 ${pkg.porteiro_entrada || 'Portaria'}</div>
+            ${showReceiver ? `<div class="flex flex-wrap items-center gap-1.5 text-emerald-700 mt-0.5"><span>📤 ${receiverClean}</span><button type="button" onclick="openSignatureViewer('${pkg.id}')" class="px-2 py-0.5 rounded bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-800 text-[10px] font-extrabold">✍️ Assinatura</button></div>` : ''}
+            ${pkg.foto_url ? `<button type="button" onclick="openPackagePhotoViewer('${pkg.id}')" class="mt-1 px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 text-[10px] font-extrabold">📸 Ver foto</button>` : ''}
+          </td>
+          <td class="hidden md:table-cell py-3 px-4">${statusBadge}</td>
         </tr>`;
       }).join('');
     }
