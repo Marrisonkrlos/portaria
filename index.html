@@ -2561,11 +2561,7 @@
       const pRaw = document.getElementById('login-pass').value;
       const errBox = document.getElementById('auth-error-box');
       errBox.classList.add('hidden');
-      if (!isMasterCredential(uRaw, pRaw) && supabaseClient) await syncMasterCredentialFromSupabase();
-      if (isMasterCredential(uRaw, pRaw)) {
-        await startSession({ role: 'master', condoId: null, moradorId: null, isMirror: false });
-        return;
-      }
+      // Login Master é permitido apenas pelo modal "Área Restrita" (openMasterModal / handleMasterLogin)
       if (supabaseClient) {
         try {
           const condos = await fetchPaginatedRows(() =>
