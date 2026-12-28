@@ -596,6 +596,10 @@
       }
     }
 
+
+    /* Ajustes de responsividade Master & Desktop */
+    #view-master .glass-card, #view-master .neon-card { min-width: 0; }
+    #view-sindico .glass-card, #view-sindico .neon-card { min-width: 0; }
   </style>
 </head>
 <body class="nexus-arch-bg antialiased selection:bg-cyan-500/20 selection:text-cyan-900">
@@ -838,118 +842,117 @@
       <!-- ================================================================= -->
       <!-- 1. VISÃO MASTER DEVELOPER — CENTRAL CLOUD & APRESENTAÇÃO MK       -->
       <!-- ================================================================= -->
-      <section id="view-master" class="hidden space-y-6">
-        <div class="rounded-3xl p-6 sm:p-8 glass-card border border-cyan-500/30 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            <img src="logo-mk.webp" onerror="this.style.display='none'" alt="Mk System" class="h-16 w-auto object-contain" />
-            <div>
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-700 border border-indigo-500/30 mb-2">
-                👑 Conta Master Blindada • Mk System
+      <section id="view-master" class="hidden space-y-4">
+        <!-- Barra Compacta de Navegação Rápida (Mobile & Desktop) -->
+        <div class="rounded-2xl glass-card border border-cyan-500/30 p-3 sm:p-4 flex flex-col gap-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="logo-mk.webp" onerror="this.style.display='none'" alt="Mk System" class="h-10 w-auto object-contain shrink-0" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/10 text-indigo-700 border border-indigo-500/30">👑 Master</span>
+                  <h2 class="font-display text-lg sm:text-xl font-bold text-slate-900 truncate">Central SaaS Mk System</h2>
+                </div>
+                <p class="text-[11px] text-slate-600 truncate">Acesso direto sem rolar a tela inteira</p>
               </div>
-              <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">Central SaaS Multi-Condomínios</h2>
-              <p class="text-xs sm:text-sm text-slate-600 mt-1">
-                Gestão de licenças, ambiente exclusivo de demonstração comercial e sincronização Supabase Cloud.
-              </p>
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button type="button" id="master-nav-overview" onclick="setMasterSection('overview')" class="chip-pill active">⚡ Resumo</button>
+              <button type="button" id="master-nav-demo" onclick="setMasterSection('demo')" class="chip-pill">🎯 Demo</button>
+              <button type="button" id="master-nav-condos" onclick="setMasterSection('condos')" class="chip-pill">🏢 Condomínios</button>
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 w-full lg:w-auto">
-            <button onclick="openNewCondoModal()" class="h-11 px-4 rounded-xl neon-btn-primary font-extrabold text-xs sm:text-sm transition inline-flex items-center justify-center gap-2 whitespace-nowrap">
-              <span>+ Novo Condomínio</span>
+
+          <!-- Ações Principais em Grade Compacta (nunca estourando no desktop) -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-200/80">
+            <button type="button" onclick="openNewCondoModal()" class="h-10 px-3 rounded-xl neon-btn-primary font-extrabold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+              <span>+ Novo Cond.</span>
             </button>
-            <button onclick="openMasterCredModal()" class="h-11 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 border border-amber-500/40 font-bold text-xs sm:text-sm transition inline-flex items-center justify-center gap-2 whitespace-nowrap">
-              <span>🔐 Senha Master</span>
+            <button type="button" onclick="openMasterCredModal()" class="h-10 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 border border-amber-500/40 font-bold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+              <span>🔐 Senha</span>
             </button>
-            <button onclick="syncSeedToSupabase()" class="h-11 px-4 rounded-xl bg-white hover:bg-cyan-50 text-cyan-700 border border-cyan-500/35 font-bold text-xs sm:text-sm transition inline-flex items-center justify-center gap-2 whitespace-nowrap">
+            <button type="button" onclick="syncSeedToSupabase()" class="h-10 px-3 rounded-xl bg-white hover:bg-cyan-50 text-cyan-700 border border-cyan-500/35 font-bold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
               <span>☁️ Sincronizar</span>
             </button>
-            <button type="button" onclick="downloadSindicoTemplateForRole()" class="h-11 px-4 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 dark:text-cyan-200 border border-cyan-500/40 font-bold text-xs sm:text-sm transition inline-flex items-center justify-center gap-2 whitespace-nowrap" title="Baixar planilha modelo (.XLSX) para adiantar o cadastro de novos condomínios">
-              <span>📊 Planilha Modelo</span>
+            <button type="button" onclick="downloadSindicoTemplateForRole()" class="h-10 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 dark:text-cyan-200 border border-cyan-500/40 font-bold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap" title="Baixar planilha modelo (.XLSX) para adiantar o cadastro de novos condomínios">
+              <span>📊 Modelo .XLSX</span>
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="p-5 rounded-2xl neon-card flex flex-col justify-between">
+        <!-- Bloco 1: KPIs (Resumo) -->
+        <div id="master-sec-overview" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button type="button" onclick="setMasterSection('condos')" class="p-4 rounded-2xl neon-card text-left flex flex-col justify-between">
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Condomínios Licenciados</p>
-            <p id="master-kpi-condos" class="font-display text-3xl font-bold text-slate-900 mt-2">0</p>
-            <p class="text-xs text-cyan-700 font-semibold mt-1">Isolamento Multi-Tenant ativo</p>
-          </div>
-          <div class="p-5 rounded-2xl neon-card flex flex-col justify-between">
+            <p id="master-kpi-condos" class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+            <p class="text-[11px] text-cyan-700 font-semibold mt-1">Toque para ver carteira →</p>
+          </button>
+          <button type="button" onclick="setMasterSection('condos')" class="p-4 rounded-2xl neon-card text-left flex flex-col justify-between">
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Receita Recorrente (MRR)</p>
-            <p id="master-kpi-mrr" class="font-display text-3xl font-bold text-emerald-600 mt-2">R$ 0</p>
-            <p class="text-xs text-slate-500 mt-1">Assinaturas ativas Mk System</p>
-          </div>
-          <div class="p-5 rounded-2xl neon-card flex flex-col justify-between">
+            <p id="master-kpi-mrr" class="font-display text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">R$ 0</p>
+            <p class="text-[11px] text-slate-500 mt-1">Assinaturas ativas Mk System</p>
+          </button>
+          <button type="button" onclick="setMasterSection('demo')" class="p-4 rounded-2xl neon-card text-left flex flex-col justify-between">
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Volume de Encomendas</p>
-            <p id="master-kpi-pkgs" class="font-display text-3xl font-bold text-indigo-600 mt-2">0</p>
-            <p class="text-xs text-slate-500 mt-1">Rastreabilidade por PIN de 4 dígitos</p>
-          </div>
+            <p id="master-kpi-pkgs" class="font-display text-2xl sm:text-3xl font-bold text-indigo-600 mt-1">0</p>
+            <p class="text-[11px] text-slate-500 mt-1">Rastreabilidade por PIN</p>
+          </button>
         </div>
 
-        <!-- Modo Apresentação Comercial -->
-        <div class="rounded-3xl p-6 sm:p-7 glass-card border border-emerald-500/30 space-y-5">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="space-y-1.5">
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">
-                🎯 Modo Apresentação Comercial • Ambiente Isolado
-              </div>
-              <h3 class="font-display text-xl sm:text-2xl font-bold text-slate-900">
-                Condomínio Modelo — Showroom Executivo
-              </h3>
-              <p class="text-xs sm:text-sm text-slate-600 max-w-3xl">
-                Demonstre Portaria, Síndico e Morador em tempo real sem contaminar a carteira ativa. Restaure o estado original em um clique.
-              </p>
+        <!-- Bloco 2: Modo Apresentação Comercial -->
+        <div id="master-sec-demo" class="rounded-3xl p-5 glass-card border border-emerald-500/30 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">
+                🎯 Showroom Executivo
+              </span>
+              <h3 class="font-display text-lg sm:text-xl font-bold text-slate-900 mt-1">Condomínio Modelo</h3>
             </div>
             <button type="button" onclick="resetDemoEnvironment(false)"
-              class="px-4 py-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 border border-amber-500/40 font-extrabold text-xs sm:text-sm flex items-center gap-2 transition self-start lg:self-center">
-              <span>🔄</span>
-              <span>Resetar Dados da Demo</span>
+              class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 border border-amber-500/40 font-extrabold text-xs inline-flex items-center gap-1.5 self-start sm:self-center">
+              <span>🔄</span><span>Resetar Demo</span>
             </button>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
-            <button type="button" onclick="launchPresentation('porteiro')"
-              class="p-4 sm:p-5 rounded-2xl neon-card text-left transition group flex items-center justify-between gap-3">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <button type="button" onclick="launchPresentation('porteiro')" class="p-4 rounded-2xl neon-card text-left flex items-center justify-between gap-2">
               <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-600">Passo 1 da Reunião</span>
-                <h4 class="font-display text-base sm:text-lg font-bold text-slate-900 group-hover:text-cyan-700 mt-0.5">👮 Apresentar Portaria</h4>
-                <p class="text-xs text-slate-500 mt-1">Bipar pacote, foto, prateleira, WhatsApp e baixa por PIN</p>
+                <span class="text-[10px] font-bold uppercase text-cyan-600">Passo 1</span>
+                <h4 class="font-display text-sm sm:text-base font-bold text-slate-900">👮 Portaria</h4>
+                <p class="text-[11px] text-slate-500">Bipar, foto, Zap e PIN</p>
               </div>
-              <span class="text-cyan-600 text-xl font-bold group-hover:translate-x-1 transition">→</span>
+              <span class="text-cyan-600 font-bold">→</span>
             </button>
-
-            <button type="button" onclick="launchPresentation('morador')"
-              class="p-4 sm:p-5 rounded-2xl neon-card text-left transition group flex items-center justify-between gap-3">
+            <button type="button" onclick="launchPresentation('morador')" class="p-4 rounded-2xl neon-card text-left flex items-center justify-between gap-2">
               <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Passo 2 da Reunião</span>
-                <h4 class="font-display text-base sm:text-lg font-bold text-slate-900 group-hover:text-emerald-700 mt-0.5">📱 Apresentar Morador</h4>
-                <p class="text-xs text-slate-500 mt-1">Tela mobile com PIN gigante, QR Code e autorizar terceiros</p>
+                <span class="text-[10px] font-bold uppercase text-emerald-600">Passo 2</span>
+                <h4 class="font-display text-sm sm:text-base font-bold text-slate-900">📱 Morador</h4>
+                <p class="text-[11px] text-slate-500">PIN gigante e QR Code</p>
               </div>
-              <span class="text-emerald-600 text-xl font-bold group-hover:translate-x-1 transition">→</span>
+              <span class="text-emerald-600 font-bold">→</span>
             </button>
-
-            <button type="button" onclick="launchPresentation('sindico')"
-              class="p-4 sm:p-5 rounded-2xl neon-card text-left transition group flex items-center justify-between gap-3">
+            <button type="button" onclick="launchPresentation('sindico')" class="p-4 rounded-2xl neon-card text-left flex items-center justify-between gap-2">
               <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Passo 3 da Reunião</span>
-                <h4 class="font-display text-base sm:text-lg font-bold text-slate-900 group-hover:text-indigo-700 mt-0.5">📊 Apresentar Síndico</h4>
-                <p class="text-xs text-slate-500 mt-1">Gráficos diários, auditoria, cadastro e relatório CSV</p>
+                <span class="text-[10px] font-bold uppercase text-indigo-600">Passo 3</span>
+                <h4 class="font-display text-sm sm:text-base font-bold text-slate-900">📊 Síndico</h4>
+                <p class="text-[11px] text-slate-500">Gráficos e auditoria</p>
               </div>
-              <span class="text-indigo-600 text-xl font-bold group-hover:translate-x-1 transition">→</span>
+              <span class="text-indigo-600 font-bold">→</span>
             </button>
           </div>
 
           <div id="demo-status-bar" class="text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
             <span>Status do Condomínio Modelo: carregando...</span>
-            <span class="text-slate-500">Isolado da lista pública de moradores</span>
+            <span class="text-slate-500">Isolado da lista pública</span>
           </div>
         </div>
 
-        <div class="rounded-3xl neon-card overflow-hidden">
-          <div class="p-5 sm:p-6 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Bloco 3: Carteira de Condomínios -->
+        <div id="master-sec-condos" class="rounded-3xl neon-card overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-200/80 flex items-center justify-between gap-3">
             <div>
-              <h3 class="font-display text-lg font-bold text-slate-900">Carteira de Condomínios Licenciados</h3>
-              <p class="text-xs text-slate-500">Gestão de licenças, credenciais operacionais e espelhamento remoto.</p>
+              <h3 class="font-display text-base sm:text-lg font-bold text-slate-900">Carteira de Condomínios</h3>
+              <p class="text-xs text-slate-500">Licenças, equipe e espelhamento remoto.</p>
             </div>
           </div>
           <div id="master-condos-list" class="divide-y divide-slate-200/70"></div>
@@ -1265,7 +1268,7 @@
       <!-- ================================================================= -->
       <section id="view-sindico" class="hidden space-y-5">
         <!-- Cabeçalho Principal -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-card p-5 sm:p-6 rounded-3xl border border-cyan-500/25">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 glass-card p-5 sm:p-6 rounded-3xl border border-cyan-500/25">
           <div>
             <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-cyan-500/10 text-cyan-700 border border-cyan-500/25 mb-1.5">
               📊 Inteligência Condominial em Tempo Real
@@ -1273,7 +1276,7 @@
             <h2 class="font-display text-2xl font-bold text-slate-900" id="sindico-condo-title">Administração • Jardim Dos Lírios</h2>
             <p class="text-xs sm:text-sm text-slate-600">Fluxo diário de encomendas, auditoria da portaria, importação de planilha e até 2 números por casa.</p>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
             <button type="button" onclick="openSindicoTeamModal()" title="Gerenciar Equipe (Portaria / Admin)" aria-label="Equipe"
               class="h-10 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-200 border border-emerald-500/35 font-extrabold text-xs inline-flex items-center gap-1.5 whitespace-nowrap transition">
               <span>👥</span>
@@ -2645,7 +2648,22 @@
     }
 
     // Master View
-    function renderMasterView() {
+        let activeMasterSection = 'overview';
+    function setMasterSection(sec) {
+      activeMasterSection = sec || 'overview';
+      const showAllOnDesktop = window.innerWidth >= 1024 && sec === 'overview';
+      const ov = document.getElementById('master-sec-overview');
+      const dm = document.getElementById('master-sec-demo');
+      const cd = document.getElementById('master-sec-condos');
+      if (ov) ov.classList.toggle('hidden', !(showAllOnDesktop || sec === 'overview'));
+      if (dm) dm.classList.toggle('hidden', !(showAllOnDesktop || sec === 'demo'));
+      if (cd) cd.classList.toggle('hidden', !(showAllOnDesktop || sec === 'condos'));
+      ['overview', 'demo', 'condos'].forEach(k => {
+        const btn = document.getElementById(`master-nav-${k}`);
+        if (btn) btn.classList.toggle('active', k === sec);
+      });
+    }
+function renderMasterView() {
       const realCondos = state.condominios.filter(c => c.id !== DEMO_CONDO_ID);
       const mrr = realCondos.filter(c => c.status !== 'bloqueado').reduce((a, c) => a + Number(c.mensalidade || 0), 0);
       const totalPkgs = realCondos.reduce((s, c) => s + (isCloudActive && masterCloudStats[c.id] ? masterCloudStats[c.id].pkgs : state.encomendas.filter(e => e.condominio_id === c.id).length), 0);
@@ -2681,6 +2699,7 @@
             </div>
           </div>`;
       }).join('') : `<div class="p-8 text-center text-sm text-slate-500">Nenhum condomínio cliente cadastrado ainda.</div>`;
+      setMasterSection(activeMasterSection);
     }
 
     function openNewCondoModal() {
