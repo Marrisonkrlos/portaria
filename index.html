@@ -734,6 +734,40 @@
       #view-sindico .sind-mobile-hidden { display: none !important; }
     }
 
+  
+    /* === OVERRIDE FINAL DE RODAPÉ (SEM VAZAMENTO E SEM SOBREPOSIÇÃO) === */
+    #app-footer {
+      position: relative !important;
+      left: auto !important;
+      right: auto !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: auto 0 0 0 !important;
+      box-sizing: border-box !important;
+      display: block !important;
+      padding-left: 1rem !important;
+      padding-right: 1rem !important;
+      padding-top: 1rem !important;
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom)) !important;
+    }
+    @media (min-width: 640px) {
+      #app-footer {
+        padding-left: 1.5rem !important;
+        padding-right: 1.5rem !important;
+      }
+    }
+    body.role-porteiro #app-footer {
+      padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)) !important;
+    }
+    body.role-porteiro #app-shell main {
+      padding-bottom: 6.75rem !important;
+    }
+    #app-footer > div {
+      width: 100% !important;
+      max-width: 80rem !important;
+      margin: 0 auto !important;
+    }
+
   </style>
 </head>
 <body class="nexus-arch-bg antialiased selection:bg-cyan-500/20 selection:text-cyan-900">
@@ -1597,7 +1631,7 @@
           </div>
         </div>
             </section>
-    <footer id="app-footer" class="relative z-10 w-full mt-auto border-t border-slate-200/80 bg-white/85 backdrop-blur-md py-4 px-4 sm:px-6 text-center text-xs text-slate-500 safe-bottom">
+    <footer id="app-footer" class="relative z-10 w-full mt-auto shrink-0 border-t border-slate-200/80 bg-white/85 backdrop-blur-md py-4 px-4 sm:px-6 text-center text-xs text-slate-500 safe-bottom">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
         <div class="flex items-center gap-2 flex-wrap justify-center">
           <img src="icone-mk.webp" onerror="this.style.display='none'" alt="MK" class="h-4 w-auto" />
@@ -4704,7 +4738,7 @@ function renderMasterView() {
       if (!('serviceWorker' in navigator) || !isSecureContextLocal) return;
 
       const swCode = `
-        const CACHE_NAME = 'nexus-portaria-pwa-v5';
+        const CACHE_NAME = 'nexus-portaria-pwa-v9';
         self.addEventListener('install', (event) => {
           self.skipWaiting();
         });
