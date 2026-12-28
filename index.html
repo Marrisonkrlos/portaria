@@ -254,7 +254,7 @@
     }
     body.night-theme #app-header,
     body.night-theme #mirror-banner,
-    body.night-theme #app-shell footer {
+    body.night-theme #app-footer {
       background-color: rgba(9, 15, 29, 0.94) !important;
       border-color: rgba(34, 211, 238, 0.22) !important;
       color: #f1f5f9 !important;
@@ -476,6 +476,12 @@
       z-index: 45;
       padding: 0 0.75rem;
       pointer-events: none;
+    }
+    body.role-porteiro #app-shell main {
+      padding-bottom: 6.5rem !important;
+    }
+    body.role-porteiro #app-footer {
+      padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important;
     }
     .nexus-floating-dock {
       pointer-events: auto;
@@ -1591,13 +1597,13 @@
           </div>
         </div>
             </section>
-    <footer class="relative z-10 border-t border-slate-200/80 bg-white/70 backdrop-blur-md py-4 px-4 text-center text-xs text-slate-500 safe-bottom">
+    <footer id="app-footer" class="relative z-10 w-full mt-auto border-t border-slate-200/80 bg-white/85 backdrop-blur-md py-4 px-4 sm:px-6 text-center text-xs text-slate-500 safe-bottom">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap justify-center">
           <img src="icone-mk.webp" onerror="this.style.display='none'" alt="MK" class="h-4 w-auto" />
           <span>© 2026 <strong>Mk System</strong> — Tecnologia, Automação &amp; Cloud.</span>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 flex-wrap justify-center">
           <button type="button" onclick="updatePwaAppCache()" class="text-[11px] font-bold text-cyan-700 hover:underline">🔄 Atualizar App</button>
           <span class="font-mono text-[11px] text-cyan-700">NEXUS PORTARIA Luminous Neon</span>
         </div>
@@ -2787,6 +2793,7 @@
       unsubscribeSessionRealtime();
       currentSession = null;
       const dockEl = document.getElementById('porteiro-bottom-dock');
+      document.body.classList.remove('role-porteiro');
       if (dockEl) dockEl.classList.add('hidden');
       if (isNightTheme) toggleDayNightTheme();
       document.getElementById('app-shell').classList.add('hidden');
@@ -2812,7 +2819,9 @@
       const badge = document.getElementById('header-role-badge');
       const sub = document.getElementById('header-subtitle');
       const dockEl = document.getElementById('porteiro-bottom-dock');
-      if (dockEl) dockEl.classList.toggle('hidden', !currentSession || currentSession.role !== 'porteiro');
+      const isPorteiro = Boolean(currentSession && currentSession.role === 'porteiro');
+      document.body.classList.toggle('role-porteiro', isPorteiro);
+      if (dockEl) dockEl.classList.toggle('hidden', !isPorteiro);
       if (currentSession.role === 'master') {
         badge.textContent = "MK SYSTEM MASTER"; sub.textContent = "Central Cloud Multi-Condomínios";
         document.getElementById('view-master').classList.remove('hidden'); renderMasterView();
