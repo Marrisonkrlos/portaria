@@ -2560,7 +2560,7 @@
       }
     }
     async function persistPackageCheckout(pkg) {
-      const patch = { status: pkg.status, recebido_por: pkg.recebido_por, entregue_em: pkg.entregue_em, foto_url: pkg.foto_url || "", assinatura_url: pkg.assinatura_url || "" };
+      const patch = { status: pkg.status, recebido_por: pkg.recebido_por, porteiro_baixa: pkg.porteiro_baixa || "", entregue_em: pkg.entregue_em, foto_url: pkg.foto_url || "", assinatura_url: pkg.assinatura_url || "" };
       if (pkg.condominio_id === DEMO_CONDO_ID) return { ok: true, demo: true };
       if (!supabaseClient) return { ok: false, message: "Cliente Supabase não inicializado." };
       try {
@@ -3531,8 +3531,13 @@ function renderMasterView() {
       } catch (e) {
         try { sigDataUrl = sig.toDataURL('image/png'); } catch (e2) { sigDataUrl = ""; }
       }
+      const actorLabel = getActiveActorLabel();
       for (const t of targets) {
-        t.status = "entregue"; t.recebido_por = `${receiver} (por ${getActiveActorLabel()})`; t.entregue_em = nowIso; t.assinatura_url = sigDataUrl;
+        t.status = "entregue";
+        t.recebido_por = `${receiver} (por ${actorLabel})`;
+        t.porteiro_baixa = actorLabel;
+        t.entregue_em = nowIso;
+        t.assinatura_url = sigDataUrl;
         await persistPackageCheckout(t);
       }
       saveLocalState(); playBeepSound(); closeCheckoutModal(); renderPorteiroAll();
@@ -3613,7 +3618,18 @@ function renderMasterView() {
       if (title) title.textContent = `✍️ Assinatura • ${u.quadra} • ${u.numero}`;
       if (meta) {
         const dt = pkg.entregue_em ? new Date(pkg.entregue_em).toLocaleString('pt-BR') : '-';
-        meta.innerHTML = `<div><strong>Recebido por:</strong> ${pkg.recebido_por || '-'}</div><div><strong>Código:</strong> <span class="font-mono">${pkg.codigo_rastreio || '-'}</span> • <strong>PIN:</strong> <span class="font-mono">${pkg.pin || '-'}</span></div><div><strong>Data/Hora:</strong> ${dt}</div>`;
+        const rawRec = String(pkg.recebido_por || '').trim();
+        const matchActor = rawRec.match(/\(por ([^)]+)\)\s*$/i);
+        const receiverName = rawRec.replace(/\s*\(por [^)]+\)\s*$/i, '').trim()
+          || (u.residents && u.residents.length ? u.residents.map(r => r.nome).join(' / ') : '-');
+        const porterBaixa = String(pkg.porteiro_baixa || (matchActor ? matchActor[1] : '') || '').trim() || '-';
+        const porterEntrada = String(pkg.porteiro_entrada || '').trim() || 'Portaria';
+        meta.innerHTML = `
+          <div><strong>Recebido por:</strong> ${receiverName || '-'}</div>
+          <div><strong>Baixa por (Porteiro):</strong> ${porterBaixa}</div>
+          <div><strong>Entrada por:</strong> ${porterEntrada}</div>
+          <div><strong>Código:</strong> <span class="font-mono">${pkg.codigo_rastreio || '-'}</span> • <strong>PIN:</strong> <span class="font-mono">${pkg.pin || '-'}</span></div>
+          <div><strong>Data/Hora:</strong> ${dt}</div>`;
       }
       const rawSig = pkg.assinatura_url || pkg.assinatura || "";
       if (rawSig) {
