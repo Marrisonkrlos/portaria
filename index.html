@@ -600,6 +600,43 @@
     /* Ajustes de responsividade Master & Desktop */
     #view-master .glass-card, #view-master .neon-card { min-width: 0; }
     #view-sindico .glass-card, #view-sindico .neon-card { min-width: 0; }
+  
+    /* === SINDICO MOBILE COMPACT OPTIMIZATION === */
+    #sindico-mobile-tabs { display: none; }
+    @media (max-width: 767px) {
+      #view-sindico { gap: 0.65rem !important; }
+      #view-sindico > .glass-card { padding: 0.85rem !important; border-radius: 1.25rem !important; gap: 0.55rem !important; }
+      #view-sindico #sindico-condo-title { font-size: 1.15rem !important; line-height: 1.2 !important; }
+      #view-sindico #sindico-mobile-tabs {
+        display: flex !important;
+        position: sticky;
+        top: 4rem;
+        z-index: 30;
+        background: var(--surface-elevated);
+        backdrop-filter: blur(12px);
+        padding: 0.35rem;
+        border-radius: 1rem;
+        border: 1px solid var(--border-subtle);
+      }
+      #view-sindico .sind-kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 0.45rem !important;
+      }
+      #view-sindico .sind-kpi-grid > div {
+        padding: 0.55rem 0.6rem !important;
+        border-radius: 0.85rem !important;
+      }
+      #view-sindico .sind-kpi-grid p { font-size: 1.35rem !important; margin-top: 0.1rem !important; }
+      #view-sindico #sindico-units-list {
+        max-height: 310px !important;
+        padding: 0.5rem !important;
+        gap: 0.5rem !important;
+      }
+      #view-sindico .sind-charts-grid .h-64 { height: 11.5rem !important; }
+      #view-sindico .sind-audit-wrap { max-height: 340px; overflow-y: auto; }
+      #view-sindico .sind-mobile-hidden { display: none !important; }
+    }
+
   </style>
 </head>
 <body class="nexus-arch-bg antialiased selection:bg-cyan-500/20 selection:text-cyan-900">
@@ -1299,8 +1336,17 @@
           </div>
         </div>
 
+        <!-- Barra compacta de seções no celular (mantém "Tudo" e todas as abas acessíveis) -->
+        <div id="sindico-mobile-tabs" class="chip-rail" aria-label="Seções do Síndico">
+          <button type="button" data-stab="all" onclick="setSindicoMobileTab('all')" class="chip-pill active">Tudo</button>
+          <button type="button" data-stab="units" onclick="setSindicoMobileTab('units')" class="chip-pill">Casas &amp; Cadastro</button>
+          <button type="button" data-stab="kpis" onclick="setSindicoMobileTab('kpis')" class="chip-pill">KPIs</button>
+          <button type="button" data-stab="charts" onclick="setSindicoMobileTab('charts')" class="chip-pill">Gráficos</button>
+          <button type="button" data-stab="audit" onclick="setSindicoMobileTab('audit')" class="chip-pill">Auditoria</button>
+        </div>
+
         <!-- Linha 1: Cadastro Rápido (Esq) + Casas & Acessos Vinculados (Dir) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div id="sindico-sec-units" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
           <form id="form-add-resident" onsubmit="handleAddResident(event)" class="lg:col-span-4 rounded-3xl neon-card p-5 sm:p-6 space-y-4">
             <div>
               <h3 class="font-display text-lg font-bold text-slate-900">Cadastrar Morador na Casa</h3>
@@ -1349,7 +1395,7 @@
             </button>
           </form>
 
-          <div class="lg:col-span-8 rounded-3xl neon-card overflow-hidden flex flex-col">
+          <div class="lg:col-span-8 rounded-3xl neon-card overflow-hidden flex flex-col sind-audit-wrap">
             <div class="p-5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 class="font-display text-lg font-bold text-slate-900">Casas &amp; Acessos Vinculados</h3>
@@ -1363,7 +1409,7 @@
         </div>
 
         <!-- Linha 2: Faixa de KPIs (6 cards horizontais) -->
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <div id="sindico-sec-kpis" class="sind-kpi-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
           <div class="p-4 rounded-2xl neon-card border-l-4 border-l-cyan-500">
             <span class="text-[11px] text-slate-500 font-bold uppercase">Registradas Hoje</span>
             <p id="sind-kpi-today-reg" class="font-display text-3xl font-extrabold text-cyan-600 mt-1">0</p>
@@ -1397,7 +1443,7 @@
         </div>
 
         <!-- Linha 3: Bloco de Gráficos Analíticos (Chart.js) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div id="sindico-sec-charts" class="sind-charts-grid grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
           <div class="lg:col-span-6 rounded-3xl neon-card p-5 space-y-3">
             <div class="flex items-center justify-between">
               <div>
@@ -3616,6 +3662,34 @@ function renderMasterView() {
       });
     }
 
+    
+    let activeSindicoMobileTab = 'all';
+    function setSindicoMobileTab(tab) {
+      activeSindicoMobileTab = tab || 'all';
+      const isMobile = window.innerWidth < 768;
+      const sections = {
+        units: document.getElementById('sindico-sec-units'),
+        kpis: document.getElementById('sindico-sec-kpis'),
+        charts: document.getElementById('sindico-sec-charts'),
+        audit: document.getElementById('sindico-audit-tbody')?.closest('.rounded-3xl')
+      };
+      Object.entries(sections).forEach(([key, el]) => {
+        if (!el) return;
+        const shouldHide = isMobile && activeSindicoMobileTab !== 'all' && activeSindicoMobileTab !== key;
+        el.classList.toggle('sind-mobile-hidden', shouldHide);
+      });
+      document.querySelectorAll('#sindico-mobile-tabs [data-stab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.stab === activeSindicoMobileTab);
+      });
+      if (activeSindicoMobileTab === 'charts' || activeSindicoMobileTab === 'all') {
+        const condoId = currentSession?.condoId;
+        if (condoId) setTimeout(() => renderSindicoCharts(state.encomendas.filter(e => e.condominio_id === condoId)), 30);
+      }
+    }
+    window.addEventListener('resize', () => {
+      if (currentSession?.role === 'sindico') setSindicoMobileTab(activeSindicoMobileTab);
+    });
+
     function renderSindicoView() {
       const condoId = currentSession.condoId;
       purgeExpiredDeliveryPhotos(condoId);
@@ -3634,6 +3708,7 @@ function renderMasterView() {
       document.getElementById('sind-kpi-logins-sub').textContent = `${totalLogins} logins (máx. 2/casa)`;
 
       renderSindicoCharts(pkgs);
+      setSindicoMobileTab(activeSindicoMobileTab);
       renderSindicoUnitsList();
 
       document.getElementById('sindico-audit-tbody').innerHTML = pkgs.map(pkg => {
