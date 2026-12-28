@@ -1583,6 +1583,7 @@
                   <th class="py-3 px-4">PIN</th>
                   <th class="py-3 px-4">Operadores</th>
                   <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4 text-right">Ações</th>
                 </tr>
               </thead>
               <tbody id="sindico-audit-tbody" class="divide-y divide-slate-200/70"></tbody>
@@ -2874,7 +2875,8 @@ function renderMasterView() {
 
         const teamForCondo = condoTeamMembers.filter(m => m.condominio_id === c.id);
         const sindMember = teamForCondo.find(m => m.cargo === 'sindico');
-        const sindName = sindMember ? sindMember.nome : (c.login_sindico ? `Síndico ${c.nome}` : 'Não informado');
+        const sindName = (c.nome_sindico || c.sindico_nome || c.sindico || '').trim()
+          || (sindMember ? sindMember.nome : (c.login_sindico ? `Síndico ${c.nome}` : 'Não informado'));
         return `
           <div class="p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
             <div class="space-y-1">
@@ -4016,10 +4018,14 @@ function renderMasterView() {
           <td class="hidden md:table-cell py-3 px-4 font-mono font-bold text-indigo-700">${pkg.pin}</td>
           <td class="hidden md:table-cell py-3 px-4 text-xs">
             <div>📥 ${pkg.porteiro_entrada || 'Portaria'}</div>
-            ${showReceiver ? `<div class="flex flex-wrap items-center gap-1.5 text-emerald-700 mt-0.5"><span>📤 ${receiverClean}</span><button type="button" onclick="openSignatureViewer('${pkg.id}')" class="px-2 py-0.5 rounded bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-800 text-[10px] font-extrabold">✍️ Assinatura</button></div>` : ''}
-            ${pkg.foto_url ? `<button type="button" onclick="openPackagePhotoViewer('${pkg.id}')" class="mt-1 px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 text-[10px] font-extrabold">📸 Ver foto</button>` : ''}
+            ${showReceiver ? `<div class="text-emerald-700 mt-0.5">📤 ${receiverClean}</div>` : ''}
           </td>
           <td class="hidden md:table-cell py-3 px-4">${statusBadge}</td>
+          <td class="hidden md:table-cell py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+            ${pkg.status === 'entregue' ? `<button type="button" onclick="openSignatureViewer('${pkg.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-800 border border-indigo-500/30 text-[11px] font-extrabold">✍️ Assinatura</button>` : ''}
+            ${pkg.foto_url ? `<button type="button" onclick="openPackagePhotoViewer('${pkg.id}')" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 border border-cyan-500/30 text-[11px] font-extrabold">📸 Foto</button>` : ''}
+            ${(pkg.status !== 'entregue' && !pkg.foto_url) ? `<span class="text-slate-400 text-[11px]">-</span>` : ''}
+          </td>
         </tr>`;
       }).join('');
     }
