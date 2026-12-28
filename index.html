@@ -852,7 +852,7 @@
               </p>
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full lg:w-auto">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 w-full lg:w-auto">
             <button onclick="openNewCondoModal()" class="h-11 px-4 rounded-xl neon-btn-primary font-extrabold text-xs sm:text-sm transition inline-flex items-center justify-center gap-2 whitespace-nowrap">
               <span>+ Novo Condomínio</span>
             </button>
@@ -861,6 +861,9 @@
             </button>
             <button onclick="syncSeedToSupabase()" class="h-11 px-4 rounded-xl bg-white hover:bg-cyan-50 text-cyan-700 border border-cyan-500/35 font-bold text-xs sm:text-sm transition inline-flex items-center justify-center gap-2 whitespace-nowrap">
               <span>☁️ Sincronizar</span>
+            </button>
+            <button type="button" onclick="downloadSindicoTemplateForRole()" class="h-11 px-4 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 dark:text-cyan-200 border border-cyan-500/40 font-bold text-xs sm:text-sm transition inline-flex items-center justify-center gap-2 whitespace-nowrap" title="Baixar planilha modelo (.XLSX) para adiantar o cadastro de novos condomínios">
+              <span>📊 Planilha Modelo</span>
             </button>
           </div>
         </div>
@@ -1285,6 +1288,11 @@
               class="h-10 w-10 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-500/35 font-extrabold text-sm inline-flex items-center justify-center shadow-sm transition">
               📥
             </button>
+            <button type="button" onclick="downloadSindicoTemplateForRole()" title="Baixar Planilha Modelo (.XLSX) para adiantar o cadastro" aria-label="Planilha Modelo"
+              class="h-10 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 dark:text-cyan-200 border border-cyan-500/35 font-extrabold text-xs inline-flex items-center gap-1.5 whitespace-nowrap transition">
+              <span>📊</span>
+              <span class="hidden sm:inline">Modelo .XLSX</span>
+            </button>
           </div>
         </div>
 
@@ -1636,7 +1644,7 @@
         <p class="leading-relaxed">Duas linhas com a mesma Quadra e Casa vinculam ambos os números (casal) à unidade.</p>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onclick="downloadResidentsTemplateCSV()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-cyan-50 text-cyan-700 border border-cyan-500/30 font-bold text-xs transition">
+        <button type="button" id="btn-download-template-modal" onclick="downloadSindicoTemplateForRole()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-cyan-50 text-cyan-700 border border-cyan-500/30 font-bold text-xs transition">
           📥 Baixar Planilha Modelo (.XLSX)
         </button>
         <label class="px-4 py-2.5 rounded-xl neon-btn-primary font-extrabold text-xs cursor-pointer transition">
@@ -2602,6 +2610,8 @@
 
     function refreshActiveView() {
       if (!currentSession) return;
+      const tplModalBtn = document.getElementById('btn-download-template-modal');
+      if (tplModalBtn) tplModalBtn.classList.toggle('hidden', !canDownloadSindicoTemplate());
       ['view-master', 'view-porteiro', 'view-morador', 'view-sindico'].forEach(id => document.getElementById(id).classList.add('hidden'));
       const condo = state.condominios.find(c => c.id === currentSession.condoId);
       const badge = document.getElementById('header-role-badge');
@@ -3765,6 +3775,17 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+    function canDownloadSindicoTemplate() {
+      const role = currentSession?.role;
+      return role === 'master' || role === 'sindico';
+    }
+    function downloadSindicoTemplateForRole() {
+      if (!canDownloadSindicoTemplate()) {
+        return showToast("🔒 Planilha modelo disponível apenas para Master e Síndico.");
+      }
+      downloadResidentsTemplateCSV();
+      showToast("📊 Planilha modelo (.XLSX) baixada para adiantar o cadastro!");
     }
     function parseCsvFallback(text) {
       const lines = String(text || "").replace(/^\uFEFF/, "").trim().split(/\r?\n/).filter(Boolean);
