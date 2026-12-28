@@ -2223,7 +2223,13 @@
         const tasks = [fetchPaginatedRows(() => supabaseClient.from('encomendas').select('*').eq('condominio_id', condoId).order('criado_em', { ascending: false }))];
         if (!onlyEncomendas) tasks.push(fetchPaginatedRows(() => supabaseClient.from('moradores').select('*').eq('condominio_id', condoId).order('quadra', { ascending: true })));
         const [pkgs, res] = await Promise.all(tasks);
-        state.encomendas = [...state.encomendas.filter(e => e.condominio_id === DEMO_CONDO_ID), ...pkgs.map(e => e.status === 'entregue' ? { ...e, foto_url: "" } : e)];
+        const localById = new Map(state.encomendas.filter(e => e.condominio_id === condoId).map(e => [e.id, e]));
+        state.encomendas = [...state.encomendas.filter(e => e.condominio_id === DEMO_CONDO_ID), ...pkgs.map(e => {
+          const prev = localById.get(e.id);
+          const mergedSig = e.assinatura_url || e.assinatura || (prev && prev.assinatura_url) || "";
+          const mergedFoto = e.status === 'entregue' ? "" : (e.foto_url || (prev && prev.foto_url) || "");
+          return { ...e, foto_url: mergedFoto, assinatura_url: mergedSig };
+        })];
         if (!onlyEncomendas && res) state.moradores = [...state.moradores.filter(m => m.condominio_id === DEMO_CONDO_ID), ...res];
         ensureDemoCondoExists();
         saveLocalState();
@@ -2244,7 +2250,13 @@
         }
         const ids = unitResidents.slice(0, MAX_NUMBERS_PER_UNIT).map(r => r.id);
         const pkgs = ids.length ? await fetchPaginatedRows(() => supabaseClient.from('encomendas').select('*').eq('condominio_id', condoId).in('morador_id', ids).order('criado_em', { ascending: false })) : [];
-        state.encomendas = [...state.encomendas.filter(e => e.condominio_id === DEMO_CONDO_ID), ...pkgs.map(e => e.status === 'entregue' ? { ...e, foto_url: "" } : e)];
+        const localByIdM = new Map(state.encomendas.filter(e => e.condominio_id === condoId).map(e => [e.id, e]));
+        state.encomendas = [...state.encomendas.filter(e => e.condominio_id === DEMO_CONDO_ID), ...pkgs.map(e => {
+          const prev = localByIdM.get(e.id);
+          const mergedSig = e.assinatura_url || e.assinatura || (prev && prev.assinatura_url) || "";
+          const mergedFoto = e.status === 'entregue' ? "" : (e.foto_url || (prev && prev.foto_url) || "");
+          return { ...e, foto_url: mergedFoto, assinatura_url: mergedSig };
+        })];
         ensureDemoCondoExists();
         saveLocalState();
       } catch (e) {}
@@ -2471,7 +2483,13 @@
         updateCloudBadges(true);
         return { ok: true };
       } catch (e) {
-        return { ok: false, message: e?.message || String(e || "Erro ao dar baixa"), error: e };
+        try {
+          const fallbackPatch = { status: pkg.status, recebido_por: pkg.recebido_por, entregue_em: pkg.entregue_em, foto_url: pkg.foto_url || "" };
+          await updateEncomendaSchemaSafe(pkg.id, fallbackPatch);
+          return { ok: true, partial: true };
+        } catch (e2) {
+          return { ok: false, message: e?.message || String(e || "Erro ao dar baixa"), error: e };
+        }
       }
     }
 
@@ -3414,7 +3432,18 @@ function renderMasterView() {
       const targets = allLot ? lotCandidates : [pkg];
       const nowIso = new Date().toISOString();
       let sigDataUrl = "";
-      try { sigDataUrl = sig.toDataURL('image/png'); } catch (e) { sigDataUrl = ""; }
+      try {
+        const expCanvas = document.createElement('canvas');
+        expCanvas.width = sig.width;
+        expCanvas.height = sig.height;
+        const expCtx = expCanvas.getContext('2d');
+        expCtx.fillStyle = '#ffffff';
+        expCtx.fillRect(0, 0, expCanvas.width, expCanvas.height);
+        expCtx.drawImage(sig, 0, 0);
+        sigDataUrl = expCanvas.toDataURL('image/jpeg', 0.85);
+      } catch (e) {
+        try { sigDataUrl = sig.toDataURL('image/png'); } catch (e2) { sigDataUrl = ""; }
+      }
       for (const t of targets) {
         t.status = "entregue"; t.recebido_por = `${receiver} (por ${getActiveActorLabel()})`; t.entregue_em = nowIso; t.assinatura_url = sigDataUrl;
         await persistPackageCheckout(t);
@@ -3499,8 +3528,18 @@ function renderMasterView() {
         const dt = pkg.entregue_em ? new Date(pkg.entregue_em).toLocaleString('pt-BR') : '-';
         meta.innerHTML = `<div><strong>Recebido por:</strong> ${pkg.recebido_por || '-'}</div><div><strong>Código:</strong> <span class="font-mono">${pkg.codigo_rastreio || '-'}</span> • <strong>PIN:</strong> <span class="font-mono">${pkg.pin || '-'}</span></div><div><strong>Data/Hora:</strong> ${dt}</div>`;
       }
-      if (pkg.assinatura_url) {
-        if (img) { img.src = pkg.assinatura_url; img.classList.remove('hidden'); }
+      const rawSig = pkg.assinatura_url || pkg.assinatura || "";
+      if (rawSig) {
+        const srcUrl = rawSig.startsWith('data:') ? dataUrlToBlobUrl(rawSig) : rawSig;
+        if (img) {
+          img.onerror = () => {
+            img.onerror = null;
+            img.src = rawSig;
+          };
+          img.src = srcUrl;
+          img.style.background = '#ffffff';
+          img.classList.remove('hidden');
+        }
         if (empty) empty.classList.add('hidden');
       } else {
         if (img) { img.src = ''; img.classList.add('hidden'); }
