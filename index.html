@@ -601,14 +601,17 @@
     #view-master .glass-card, #view-master .neon-card { min-width: 0; }
     #view-sindico .glass-card, #view-sindico .neon-card { min-width: 0; }
   
-    /* === SINDICO MOBILE COMPACT OPTIMIZATION === */
-    #sindico-mobile-tabs { display: none; }
+    /* === SINDICO MOBILE COMPACT & ALIGNED OPTIMIZATION === */
+    .sind-mobile-tabs { display: none; }
     @media (max-width: 767px) {
-      #view-sindico { gap: 0.65rem !important; }
-      #view-sindico > .glass-card { padding: 0.85rem !important; border-radius: 1.25rem !important; gap: 0.55rem !important; }
-      #view-sindico #sindico-condo-title { font-size: 1.15rem !important; line-height: 1.2 !important; }
-      #view-sindico #sindico-mobile-tabs {
-        display: flex !important;
+      #view-sindico { gap: 0.75rem !important; padding-bottom: 2rem; }
+      #view-sindico > .glass-card { padding: 0.95rem !important; border-radius: 1.35rem !important; gap: 0.6rem !important; }
+      #view-sindico #sindico-condo-title { font-size: 1.2rem !important; line-height: 1.25 !important; }
+      .sind-mobile-tabs {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.3rem;
+        width: 100%;
         position: sticky;
         top: 4rem;
         z-index: 30;
@@ -617,30 +620,68 @@
         padding: 0.35rem;
         border-radius: 1rem;
         border: 1px solid var(--border-subtle);
+        box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.25);
+        margin-bottom: 0.25rem;
+      }
+      .sind-mtab {
+        padding: 0.52rem 0.25rem;
+        border-radius: 0.75rem;
+        font-size: 0.68rem;
+        font-weight: 800;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--text-secondary);
+        background: transparent;
+        border: 1px solid transparent;
+        transition: all 0.15s ease;
+      }
+      .sind-mtab.active {
+        background: linear-gradient(135deg, #06b6d4 0%, #10b981 100%);
+        color: #ffffff !important;
+        box-shadow: 0 6px 14px -6px rgba(6, 182, 212, 0.65);
       }
       #view-sindico .sind-kpi-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        gap: 0.45rem !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.6rem !important;
       }
       #view-sindico .sind-kpi-grid > div {
-        padding: 0.55rem 0.6rem !important;
-        border-radius: 0.85rem !important;
+        padding: 0.8rem 0.85rem !important;
+        border-radius: 1rem !important;
       }
-      #view-sindico .sind-kpi-grid p { font-size: 1.35rem !important; margin-top: 0.1rem !important; }
+      #view-sindico .sind-kpi-grid p { font-size: 1.55rem !important; margin-top: 0.15rem !important; }
       #view-sindico #sindico-units-list {
-        max-height: 310px !important;
-        padding: 0.5rem !important;
-        gap: 0.5rem !important;
+        max-height: none !important;
+        overflow-y: visible !important;
+        padding: 0.65rem !important;
+        gap: 0.65rem !important;
       }
-      #view-sindico .sind-charts-grid .h-64 { height: 11.5rem !important; }
-      #view-sindico .sind-audit-wrap { max-height: 340px; overflow-y: auto; }
+      #view-sindico .sind-audit-wrap {
+        max-height: none !important;
+        overflow-y: visible !important;
+      }
+      #view-sindico .sind-charts-grid .h-64 { height: 13rem !important; }
+      /* Auditoria em cards verticais no celular (sem rolagem horizontal) */
+      #sindico-sec-audit .overflow-x-auto { overflow-x: visible !important; }
+      #sindico-sec-audit table,
+      #sindico-sec-audit thead,
+      #sindico-sec-audit tbody,
+      #sindico-sec-audit tr,
+      #sindico-sec-audit th,
+      #sindico-sec-audit td {
+        display: block;
+        width: 100%;
+      }
+      #sindico-sec-audit thead { display: none !important; }
+      #sindico-sec-audit tr {
+        padding: 0.85rem 1rem;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      #sindico-sec-audit td {
+        padding: 0.22rem 0 !important;
+      }
       #view-sindico .sind-mobile-hidden { display: none !important; }
-    }
-
-  
-    @media (max-width: 767px) {
-      #view-sindico .sind-mobile-hidden { display: none !important; }
-      #view-sindico #sindico-mobile-tabs { margin-bottom: 0.25rem; }
     }
 
   </style>
@@ -1343,11 +1384,11 @@
         </div>
 
         <!-- Barra compacta de seções no celular (mantém "Tudo" e todas as abas acessíveis) -->
-        <div id="sindico-mobile-tabs" class="chip-rail" aria-label="Seções do Síndico">
-          <button type="button" data-stab="kpis" onclick="setSindicoMobileTab('kpis')" class="chip-pill active">Casas &amp; Cadastro</button>
-          <button type="button" data-stab="units" onclick="setSindicoMobileTab('units')" class="chip-pill">KPIs</button>
-          <button type="button" data-stab="charts" onclick="setSindicoMobileTab('charts')" class="chip-pill">Gráficos</button>
-          <button type="button" data-stab="audit" onclick="setSindicoMobileTab('audit')" class="chip-pill">Auditoria</button>
+        <div id="sindico-mobile-tabs" class="sind-mobile-tabs" aria-label="Seções do Síndico">
+          <button type="button" data-stab="kpis" onclick="setSindicoMobileTab('kpis')" class="sind-mtab active">KPIs</button>
+          <button type="button" data-stab="units" onclick="setSindicoMobileTab('units')" class="sind-mtab">Casas &amp; Cadastro</button>
+          <button type="button" data-stab="charts" onclick="setSindicoMobileTab('charts')" class="sind-mtab">Gráficos</button>
+          <button type="button" data-stab="audit" onclick="setSindicoMobileTab('audit')" class="sind-mtab">Auditoria</button>
         </div>
 
         <!-- Linha 1: Cadastro Rápido (Esq) + Casas & Acessos Vinculados (Dir) -->
@@ -1484,7 +1525,7 @@
         </div>
 
         <!-- Linha 4: Livro Digital de Auditoria -->
-        <div class="rounded-3xl neon-card overflow-hidden">
+        <div id="sindico-sec-audit" class="rounded-3xl neon-card overflow-hidden">
           <div class="p-5 border-b border-slate-200/80">
             <h3 class="font-display text-lg font-bold text-slate-900">Livro Digital de Auditoria</h3>
             <p class="text-xs text-slate-500">Registro completo de entradas, saídas, PINs e operadores.</p>
@@ -3838,14 +3879,14 @@ function renderMasterView() {
     
     let activeSindicoMobileTab = 'kpis';
     function setSindicoMobileTab(tab) {
-      const validTabs = ['units', 'kpis', 'charts', 'audit'];
+      const validTabs = ['kpis', 'units', 'charts', 'audit'];
       activeSindicoMobileTab = validTabs.includes(tab) ? tab : 'kpis';
       const isMobile = window.innerWidth < 768;
       const sections = {
-        units: document.getElementById('sindico-sec-units'),
         kpis: document.getElementById('sindico-sec-kpis'),
+        units: document.getElementById('sindico-sec-units'),
         charts: document.getElementById('sindico-sec-charts'),
-        audit: document.getElementById('sindico-audit-tbody')?.closest('.rounded-3xl')
+        audit: document.getElementById('sindico-sec-audit') || document.getElementById('sindico-audit-tbody')?.closest('.rounded-3xl')
       };
       Object.entries(sections).forEach(([key, el]) => {
         if (!el) return;
