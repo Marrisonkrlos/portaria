@@ -1821,6 +1821,47 @@
     </div>
   </div>
 
+
+  <!-- Modal: Visualizador de Assinatura Digital -->
+  <div id="signature-view-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm" onclick="if(event.target===this)closeSignatureModal()">
+    <div class="w-full max-w-md rounded-3xl glass-card border border-cyan-500/40 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-700">Comprovante de Retirada</span>
+          <h3 id="sig-modal-title" class="font-display text-lg font-bold text-slate-900">✍️ Assinatura Digital</h3>
+        </div>
+        <button type="button" onclick="closeSignatureModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700">✕</button>
+      </div>
+      <div id="sig-modal-meta" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1"></div>
+      <div class="rounded-2xl bg-slate-950 border border-cyan-500/30 p-3 flex items-center justify-center min-h-[160px]">
+        <img id="sig-modal-img" src="" alt="Assinatura Digital" class="max-h-56 w-auto rounded-xl object-contain" />
+      </div>
+      <div id="sig-modal-empty" class="hidden p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 text-center">
+        Nenhuma imagem de assinatura foi gravada para esta entrega.
+      </div>
+      <button type="button" onclick="closeSignatureModal()" class="w-full py-3 rounded-xl neon-btn-primary font-extrabold text-xs">Fechar</button>
+    </div>
+  </div>
+
+  <!-- Modal: Visualizador de Foto do Pacote (Lightbox / Nova Aba) -->
+  <div id="photo-lightbox-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm" onclick="if(event.target===this)closePhotoLightbox()">
+    <div class="w-full max-w-2xl rounded-3xl glass-card border border-cyan-500/40 p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-700">Registro Fotográfico</span>
+          <h3 id="photo-lightbox-title" class="font-display text-lg font-bold text-slate-900">📸 Foto da Encomenda</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="photo-lightbox-open-tab" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 border border-cyan-500/35 text-xs font-bold">Abrir em nova aba</button>
+          <button type="button" onclick="closePhotoLightbox()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700">✕</button>
+        </div>
+      </div>
+      <div class="rounded-2xl bg-slate-950 border border-cyan-500/30 p-3 flex items-center justify-center max-h-[70vh] overflow-auto">
+        <img id="photo-lightbox-img" src="" alt="Foto da Encomenda" class="max-h-[64vh] w-auto rounded-xl object-contain" />
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3.5 rounded-2xl bg-slate-900 border border-cyan-400/50 text-white text-xs sm:text-sm font-semibold shadow-2xl"></div>
 
@@ -2421,7 +2462,7 @@
       }
     }
     async function persistPackageCheckout(pkg) {
-      const patch = { status: pkg.status, recebido_por: pkg.recebido_por, entregue_em: pkg.entregue_em, foto_url: pkg.foto_url || "" };
+      const patch = { status: pkg.status, recebido_por: pkg.recebido_por, entregue_em: pkg.entregue_em, foto_url: pkg.foto_url || "", assinatura_url: pkg.assinatura_url || "" };
       if (pkg.condominio_id === DEMO_CONDO_ID) return { ok: true, demo: true };
       if (!supabaseClient) return { ok: false, message: "Cliente Supabase não inicializado." };
       try {
@@ -2895,14 +2936,14 @@ function renderMasterView() {
                 ${pkg.status === 'entregue' ? '✓ Entregue' : atrasada ? '⏰ +3 Dias' : 'Aguardando'}
               </span>
             </div>
-            ${pkg.foto_url ? `<img src="${pkg.foto_url}" alt="Pacote" class="w-full h-32 object-cover rounded-2xl border border-slate-200" />` : ''}
+            ${pkg.foto_url ? `<button type="button" onclick="openPackagePhotoViewer('${pkg.id}')" class="block w-full text-left group relative" title="Clique para ampliar a foto"><img src="${pkg.foto_url}" alt="Pacote" class="w-full h-32 object-cover rounded-2xl border border-slate-200 group-hover:opacity-90 transition" /><span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-slate-900/80 text-white text-[10px] font-bold">🔍 Ver foto</span></button>` : ''}
             <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
               <div class="flex justify-between"><span class="text-slate-500">Origem:</span><strong>${pkg.transportadora} (${pkg.categoria})</strong></div>
               <div class="flex justify-between"><span class="text-slate-500">Local:</span><strong class="text-cyan-700">${pkg.localizacao}</strong></div>
               <div class="flex justify-between"><span class="text-slate-500">Código:</span><span class="font-mono">${pkg.codigo_rastreio}</span></div>
               <div class="flex justify-between"><span class="text-slate-500">PIN:</span><span class="font-mono font-extrabold text-indigo-700">${pkg.pin}</span></div>
               ${pkg.autorizado_terceiro ? `<div class="text-emerald-700 font-semibold">👤 Autorizado: ${pkg.autorizado_terceiro}</div>` : ''}
-              ${pkg.status === 'entregue' ? `<div class="text-emerald-700 font-semibold">✓ Retirado por: ${pkg.recebido_por || '-'}</div>` : ''}
+              ${pkg.status === 'entregue' ? `<div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/80"><span class="text-emerald-700 font-semibold truncate">✓ Retirado por: ${pkg.recebido_por || '-'}</span><button type="button" onclick="openSignatureViewer('${pkg.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-800 border border-indigo-500/30 text-[11px] font-extrabold shrink-0">✍️ Ver assinatura</button></div>` : ''}
             </div>
           </div>
           ${pkg.status === 'pendente' ? (() => {
@@ -3372,8 +3413,10 @@ function renderMasterView() {
       const allLot = lotCandidates.length > 1 && Boolean(document.getElementById('checkout-lot-all-checkbox')?.checked);
       const targets = allLot ? lotCandidates : [pkg];
       const nowIso = new Date().toISOString();
+      let sigDataUrl = "";
+      try { sigDataUrl = sig.toDataURL('image/png'); } catch (e) { sigDataUrl = ""; }
       for (const t of targets) {
-        t.status = "entregue"; t.recebido_por = `${receiver} (por ${getActiveActorLabel()})`; t.entregue_em = nowIso;
+        t.status = "entregue"; t.recebido_por = `${receiver} (por ${getActiveActorLabel()})`; t.entregue_em = nowIso; t.assinatura_url = sigDataUrl;
         await persistPackageCheckout(t);
       }
       saveLocalState(); playBeepSound(); closeCheckoutModal(); renderPorteiroAll();
@@ -3386,6 +3429,88 @@ function renderMasterView() {
           <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-cyan-700">${u.quadra} • ${u.numero}</span><span class="text-[10px] font-mono text-slate-500">${u.residents.length}/2</span></div>
           ${u.residents.map(r => `<div class="flex items-center justify-between text-xs"><span class="font-semibold text-slate-900">${r.nome}</span><a href="https://wa.me/${normalizePhoneDigits(r.telefone)}" target="_blank" class="text-emerald-700 font-bold">📲 Zap</a></div>`).join('')}
         </div>`).join('');
+    }
+
+
+    let activeBlobViewerUrl = null;
+    function dataUrlToBlobUrl(dataUrl) {
+      try {
+        if (!dataUrl) return "";
+        if (dataUrl.startsWith('http://') || dataUrl.startsWith('https://') || dataUrl.startsWith('blob:')) return dataUrl;
+        const parts = dataUrl.split(',');
+        if (parts.length < 2) return dataUrl;
+        const mimeMatch = parts[0].match(/data:([^;]+);base64/i);
+        const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+        const bin = atob(parts[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        const blob = new Blob([arr], { type: mime });
+        return URL.createObjectURL(blob);
+      } catch (e) {
+        return dataUrl;
+      }
+    }
+    function openImageInNewTabSafe(dataUrl, titleText = "Imagem") {
+      if (!dataUrl) return showToast("⚠️ Imagem indisponível.");
+      const blobUrl = dataUrlToBlobUrl(dataUrl);
+      if (activeBlobViewerUrl && activeBlobViewerUrl.startsWith('blob:')) {
+        try { URL.revokeObjectURL(activeBlobViewerUrl); } catch (e) {}
+      }
+      activeBlobViewerUrl = blobUrl;
+      const win = window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      if (!win) {
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 400);
+      }
+    }
+    function openPackagePhotoViewer(pkgId) {
+      const pkg = state.encomendas.find(e => e.id === pkgId);
+      if (!pkg || !pkg.foto_url) return showToast("⚠️ Nenhuma foto anexada a esta encomenda.");
+      const u = getUnitInfoForPackage(pkg);
+      const modal = document.getElementById('photo-lightbox-modal');
+      const img = document.getElementById('photo-lightbox-img');
+      const title = document.getElementById('photo-lightbox-title');
+      const openBtn = document.getElementById('photo-lightbox-open-tab');
+      if (title) title.textContent = `📸 ${u.quadra} • ${u.numero} (${pkg.codigo_rastreio || 'Sem código'})`;
+      if (img) img.src = pkg.foto_url;
+      if (openBtn) openBtn.onclick = () => openImageInNewTabSafe(pkg.foto_url, title?.textContent || 'Foto');
+      if (modal) modal.classList.remove('hidden');
+    }
+    function closePhotoLightbox() {
+      const modal = document.getElementById('photo-lightbox-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+    function openSignatureViewer(pkgId) {
+      const pkg = state.encomendas.find(e => e.id === pkgId);
+      if (!pkg) return;
+      const u = getUnitInfoForPackage(pkg);
+      const modal = document.getElementById('signature-view-modal');
+      const title = document.getElementById('sig-modal-title');
+      const meta = document.getElementById('sig-modal-meta');
+      const img = document.getElementById('sig-modal-img');
+      const empty = document.getElementById('sig-modal-empty');
+      if (title) title.textContent = `✍️ Assinatura • ${u.quadra} • ${u.numero}`;
+      if (meta) {
+        const dt = pkg.entregue_em ? new Date(pkg.entregue_em).toLocaleString('pt-BR') : '-';
+        meta.innerHTML = `<div><strong>Recebido por:</strong> ${pkg.recebido_por || '-'}</div><div><strong>Código:</strong> <span class="font-mono">${pkg.codigo_rastreio || '-'}</span> • <strong>PIN:</strong> <span class="font-mono">${pkg.pin || '-'}</span></div><div><strong>Data/Hora:</strong> ${dt}</div>`;
+      }
+      if (pkg.assinatura_url) {
+        if (img) { img.src = pkg.assinatura_url; img.classList.remove('hidden'); }
+        if (empty) empty.classList.add('hidden');
+      } else {
+        if (img) { img.src = ''; img.classList.add('hidden'); }
+        if (empty) empty.classList.remove('hidden');
+      }
+      if (modal) modal.classList.remove('hidden');
+    }
+    function closeSignatureModal() {
+      const modal = document.getElementById('signature-view-modal');
+      if (modal) modal.classList.add('hidden');
     }
 
     // Scanners
@@ -3425,7 +3550,15 @@ function renderMasterView() {
         html5QrCheckoutScanner = new Html5Qrcode("qr-checkout-reader");
         await html5QrCheckoutScanner.start(
           { facingMode: "environment" },
-          { fps: 15, qrbox: { width: 240, height: 240 }, aspectRatio: 1.0 },
+          {
+            fps: 24,
+            qrbox: (viewfinderWidth, viewfinderHeight) => {
+              const edge = Math.max(220, Math.min(340, Math.round(Math.min(viewfinderWidth, viewfinderHeight) * 0.78)));
+              return { width: edge, height: edge };
+            },
+            experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+            videoConstraints: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } }
+          },
           handleDecodedCheckoutQr,
           () => {}
         );
@@ -3496,7 +3629,7 @@ function renderMasterView() {
       if (!cleanText) return;
       try {
         if (window.QRCode) {
-          const level = window.QRCode.CorrectLevel ? window.QRCode.CorrectLevel.M : undefined;
+          const level = window.QRCode.CorrectLevel ? window.QRCode.CorrectLevel.L : undefined;
           new window.QRCode(container, {
             text: cleanText,
             width: size,
@@ -3723,7 +3856,7 @@ function renderMasterView() {
           <td class="py-3 px-4"><div class="font-bold text-slate-900">${u.quadra} • ${u.numero}</div><div class="text-xs text-slate-500">${u.residents.map(r => r.nome).join(' • ')}</div></td>
           <td class="py-3 px-4"><div class="font-medium">${pkg.transportadora}</div><div class="text-xs font-mono text-slate-500">${pkg.codigo_rastreio}</div></td>
           <td class="py-3 px-4 font-mono font-bold text-indigo-700">${pkg.pin}</td>
-          <td class="py-3 px-4 text-xs"><div>📥 ${pkg.porteiro_entrada || 'Portaria'}</div>${pkg.status === 'entregue' ? `<div class="text-emerald-700">📤 ${pkg.recebido_por || '-'}</div>` : ''}</td>
+          <td class="py-3 px-4 text-xs"><div>📥 ${pkg.porteiro_entrada || 'Portaria'}</div>${pkg.status === 'entregue' ? `<div class="flex flex-wrap items-center gap-1.5 text-emerald-700 mt-0.5"><span>📤 ${pkg.recebido_por || '-'}</span><button type="button" onclick="openSignatureViewer('${pkg.id}')" class="px-2 py-0.5 rounded bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-800 text-[10px] font-extrabold">✍️ Assinatura</button></div>` : ''}${pkg.foto_url ? `<button type="button" onclick="openPackagePhotoViewer('${pkg.id}')" class="mt-1 px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 text-[10px] font-extrabold">📸 Ver foto</button>` : ''}</td>
           <td class="py-3 px-4">${pkg.status === 'entregue' ? `<span class="text-emerald-700 font-bold">Entregue</span>` : `<span class="text-amber-700 font-bold">Na Portaria</span>`}</td>
         </tr>`;
       }).join('');
