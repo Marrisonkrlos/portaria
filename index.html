@@ -254,12 +254,8 @@
     }
     body.night-theme #app-header,
     body.night-theme #mirror-banner,
-    body.night-theme #app-footer {
-      background-color: rgba(9, 15, 29, 0.94) !important;
-      border-color: rgba(34, 211, 238, 0.22) !important;
-      color: #f1f5f9 !important;
-    }
-    body.night-theme #app-cloud-pill,
+    body.night-theme
+body.night-theme #app-cloud-pill,
     body.night-theme #btn-theme-toggle,
     body.night-theme .chip-pill:not(.active) {
       background-color: rgba(15, 23, 42, 0.92) !important;
@@ -421,8 +417,7 @@
     }
     @media (max-width: 767px) {
       #view-porteiro { padding-bottom: 7.5rem; }
-      #app-shell main { padding-bottom: 6.5rem; }
-      #app-shell footer { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important; }
+#app-shell footer { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important; }
 }
 .nexus-floating-dock {
       pointer-events: auto;
@@ -690,18 +685,30 @@
       width: 1rem;
       height: 1rem;
     }
+body.night-theme
+@media (max-width: 639px) {
+#app-footer img { height: 0.85rem; width: auto; }
+      #app-footer span.font-mono { display: none; }
+      .nexus-top-dock .nexus-dock-btn {
+        flex-direction: column;
+        gap: 0.14rem;
+        padding: 0.45rem 0.2rem;
+        font-size: 0.62rem;
+      }
+    }
 
+    /* === RODAPÉ COMPACTO COLADO AO CONTEÚDO (SEM VÃO BRANCO EMBAIXO) === */
     #app-footer {
       position: relative;
       width: 100%;
-      margin-top: auto;
+      margin-top: 0.75rem;
       border-top: 1px solid var(--border-subtle);
       background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      padding: 0.55rem 0.85rem calc(0.55rem + env(safe-area-inset-bottom));
-      font-size: 11px;
-      line-height: 1.25;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 0.45rem 0.75rem calc(0.45rem + env(safe-area-inset-bottom));
+      font-size: 10.5px;
+      line-height: 1.2;
     }
     body.night-theme #app-footer {
       background: rgba(9, 15, 29, 0.97);
@@ -716,26 +723,25 @@
       align-items: center;
       justify-content: space-between;
     }
+    #app-shell {
+      min-height: auto !important;
+    }
     #app-shell main {
-      padding-bottom: 1.25rem;
+      flex: 0 0 auto !important;
+      padding-top: 0.75rem !important;
+      padding-bottom: 0.5rem !important;
     }
     body.role-porteiro #app-shell main,
     body.role-porteiro #view-porteiro {
-      padding-bottom: 1.25rem;
+      padding-bottom: 0.5rem !important;
     }
     @media (max-width: 639px) {
       #app-footer {
-        padding: 0.42rem 0.65rem calc(0.42rem + env(safe-area-inset-bottom));
-        font-size: 10px;
+        padding: 0.35rem 0.6rem calc(0.35rem + env(safe-area-inset-bottom));
+        font-size: 9.5px;
       }
       #app-footer img { height: 0.85rem; width: auto; }
       #app-footer span.font-mono { display: none; }
-      .nexus-top-dock .nexus-dock-btn {
-        flex-direction: column;
-        gap: 0.14rem;
-        padding: 0.45rem 0.2rem;
-        font-size: 0.62rem;
-      }
     }
 </style>
 </head>
@@ -1598,7 +1604,7 @@
         </div>
             </section>
     <footer id="app-footer" class="z-30 w-full border-t border-slate-200/80 bg-white/95 backdrop-blur-md text-center text-xs text-slate-500">
-      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="max-w-7xl mx-auto flex flex-row flex-nowrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 flex-wrap justify-center">
           <img src="icone-mk.webp" onerror="this.style.display='none'" alt="MK" class="h-4 w-auto" />
           <span>© 2026 <strong>Mk System</strong><span class="hidden md:inline"> — Tecnologia, Automação &amp; Cloud.</span></span>
