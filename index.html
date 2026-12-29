@@ -654,18 +654,29 @@ body.night-theme #app-cloud-pill,
       #view-sindico .sind-mobile-hidden { display: none !important; }
     }
 
-    /* === RODAPÉ COLADO + DOCK FIXO INFERIOR EM TODAS AS ABAS NO CELULAR === */
+    /* === RODAPÉ SEMPRE NO FUNDO (DESKTOP E MOBILE, TODAS AS ABAS) === */
+    #app-shell {
+      min-height: 100vh !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    #app-shell main {
+      flex: 1 0 auto !important;
+      padding-top: 0.75rem !important;
+      padding-bottom: 1rem !important;
+    }
     #app-footer {
       position: relative;
       width: 100%;
-      margin-top: 0.65rem;
+      margin-top: auto !important;
       border-top: 1px solid var(--border-subtle);
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      padding: 0.45rem 0.75rem;
-      font-size: 10.5px;
-      line-height: 1.2;
+      padding: 0.5rem 0.85rem calc(0.5rem + env(safe-area-inset-bottom));
+      font-size: 11px;
+      line-height: 1.25;
+      z-index: 30;
     }
     body.night-theme #app-footer {
       background: rgba(9, 15, 29, 0.97);
@@ -679,14 +690,6 @@ body.night-theme #app-cloud-pill,
       gap: 0.4rem;
       align-items: center;
       justify-content: space-between;
-    }
-    #app-shell {
-      min-height: auto !important;
-    }
-    #app-shell main {
-      flex: 0 0 auto !important;
-      padding-top: 0.75rem !important;
-      padding-bottom: 0.5rem !important;
     }
     .nexus-floating-dock-wrap {
       display: none;
