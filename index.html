@@ -419,27 +419,8 @@ body.night-theme #app-cloud-pill,
       #view-porteiro { padding-bottom: 7.5rem; }
 #app-shell footer { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important; }
 }
-.nexus-floating-dock {
-      pointer-events: auto;
-      max-width: 22rem;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.25rem;
-      padding: 0.35rem;
-      border-radius: 9999px;
-      background: rgba(15, 23, 42, 0.84);
-      backdrop-filter: blur(20px) saturate(160%);
-      -webkit-backdrop-filter: blur(20px) saturate(160%);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 18px 40px -12px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-    }
-    body:not(.night-theme) .nexus-floating-dock {
-      background: rgba(255, 255, 255, 0.82);
-      border: 1px solid rgba(6, 182, 212, 0.28);
-      box-shadow: 0 18px 38px -14px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-    }
-    .nexus-dock-btn {
+body:not(.night-theme)
+.nexus-dock-btn {
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -654,7 +635,7 @@ body.night-theme #app-cloud-pill,
       #view-sindico .sind-mobile-hidden { display: none !important; }
     }
 
-    /* === RODAPÉ SEMPRE NO FUNDO (DESKTOP E MOBILE, TODAS AS ABAS) === */
+    /* === RODAPÉ SIMPLES NA BASE (SEM BARRA EXTRA INJETADA) === */
     #app-shell {
       min-height: 100vh !important;
       display: flex !important;
@@ -691,51 +672,9 @@ body.night-theme #app-cloud-pill,
       align-items: center;
       justify-content: space-between;
     }
-    .nexus-floating-dock-wrap {
-      display: none;
-    }
-    @media (max-width: 767px) {
-      .nexus-floating-dock-wrap {
-        display: block;
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 45;
-        padding: 0.35rem 0.55rem calc(0.35rem + env(safe-area-inset-bottom));
-        background: rgba(255, 255, 255, 0.96);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border-top: 1px solid rgba(6, 182, 212, 0.25);
-        pointer-events: auto;
-      }
-      body.night-theme .nexus-floating-dock-wrap {
-        background: rgba(9, 15, 29, 0.97);
-        border-top-color: rgba(34, 211, 238, 0.25);
-      }
-      .nexus-floating-dock {
-        max-width: 100%;
-        width: 100%;
-        border-radius: 1rem;
-        padding: 0.22rem;
-        gap: 0.2rem;
-      }
-      .nexus-dock-btn {
-        flex-direction: row;
-        gap: 0.28rem;
-        padding: 0.45rem 0.25rem;
-        border-radius: 0.8rem;
-        font-size: 0.65rem;
-      }
-      .nexus-dock-btn svg {
-        width: 1rem;
-        height: 1rem;
-      }
-      #app-shell {
-        padding-bottom: calc(4.15rem + env(safe-area-inset-bottom)) !important;
-      }
+    @media (max-width: 639px) {
       #app-footer {
-        padding: 0.35rem 0.6rem;
+        padding: 0.35rem 0.6rem calc(0.35rem + env(safe-area-inset-bottom));
         font-size: 9.5px;
       }
       #app-footer img { height: 0.85rem; width: auto; }
@@ -1572,36 +1511,7 @@ body.night-theme #app-cloud-pill,
           </div>
         </div>
             </section>
-    <!-- Barra Inferior Flutuante (Estilo Glass Pill • Polegar / Mobile) -->
-        <nav id="porteiro-bottom-dock" class="hidden nexus-floating-dock-wrap" aria-label="Navegação rápida da portaria">
-          <div class="nexus-floating-dock" id="global-mobile-dock-inner">
-            <button type="button" id="dtab-pin" onclick="setPorteiroTab('pin')" class="nexus-dock-btn is-qr">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="5" width="18" height="14" rx="2"></rect>
-                <path d="M7 10h2v4"></path>
-                <path d="M13 10h2l-2 4h2"></path>
-              </svg>
-              <span>PIN / QR Code</span>
-            </button>
-            <button type="button" id="dtab-nova" onclick="setPorteiroTab('nova')" class="nexus-dock-btn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="9"></circle>
-                <path d="M12 8v8"></path>
-                <path d="M8 12h8"></path>
-              </svg>
-              <span>Nova entrada</span>
-            </button>
-            <button type="button" id="dtab-fila" onclick="setPorteiroTab('fila')" class="nexus-dock-btn is-active">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
-                <path d="m3.3 7 8.7 5 8.7-5"></path>
-                <path d="M12 22V12"></path>
-              </svg>
-              <span>Fila</span>
-            </button>
-          </div>
-        </nav>
-    <footer id="app-footer" class="z-30 w-full border-t border-slate-200/80 bg-white/95 backdrop-blur-md text-center text-xs text-slate-500">
+<footer id="app-footer" class="z-30 w-full border-t border-slate-200/80 bg-white/95 backdrop-blur-md text-center text-xs text-slate-500">
       <div class="max-w-7xl mx-auto flex flex-row flex-nowrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 flex-wrap justify-center">
           <img src="icone-mk.webp" onerror="this.style.display='none'" alt="MK" class="h-4 w-auto" />
@@ -2784,9 +2694,7 @@ async function flushOfflineSyncQueue(showFeedback = false) {
     function logoutSystem() {
       unsubscribeSessionRealtime();
       currentSession = null;
-      const dockEl = document.getElementById('porteiro-bottom-dock');
       document.body.classList.remove('role-porteiro');
-      if (dockEl) dockEl.classList.add('hidden');
       if (isNightTheme) toggleDayNightTheme();
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('mirror-banner').classList.add('hidden');
@@ -2813,42 +2721,7 @@ async function flushOfflineSyncQueue(showFeedback = false) {
       const dockEl = document.getElementById('porteiro-bottom-dock');
       const isPorteiro = Boolean(currentSession && currentSession.role === 'porteiro');
       document.body.classList.toggle('role-porteiro', isPorteiro);
-      if (dockEl) {
-        dockEl.classList.remove('hidden');
-        const inner = dockEl.querySelector('.nexus-floating-dock');
-        if (inner) {
-          if (isPorteiro) {
-            inner.innerHTML = `
-              <button type="button" id="dtab-pin" onclick="setPorteiroTab('pin')" class="nexus-dock-btn is-qr">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M7 10h2v4"></path><path d="M13 10h2l-2 4h2"></path></svg>
-                <span>PIN / QR Code</span>
-              </button>
-              <button type="button" id="dtab-nova" onclick="setPorteiroTab('nova')" class="nexus-dock-btn">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8"></path><path d="M8 12h8"></path></svg>
-                <span>Nova entrada</span>
-              </button>
-              <button type="button" id="dtab-fila" onclick="setPorteiroTab('fila')" class="nexus-dock-btn is-active">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>
-                <span>Fila</span>
-              </button>`;
-          } else if (currentSession.role === 'sindico') {
-            inner.innerHTML = `
-              <button type="button" onclick="setSindicoMobileTab('kpis')" class="nexus-dock-btn is-active"><span>KPIs</span></button>
-              <button type="button" onclick="setSindicoMobileTab('units')" class="nexus-dock-btn"><span>Casas</span></button>
-              <button type="button" onclick="setSindicoMobileTab('audit')" class="nexus-dock-btn"><span>Auditoria</span></button>`;
-          } else if (currentSession.role === 'master') {
-            inner.innerHTML = `
-              <button type="button" onclick="setMasterSection('overview')" class="nexus-dock-btn is-active"><span>Resumo</span></button>
-              <button type="button" onclick="setMasterSection('demo')" class="nexus-dock-btn"><span>Demo</span></button>
-              <button type="button" onclick="setMasterSection('condos')" class="nexus-dock-btn"><span>Condomínios</span></button>`;
-          } else {
-            inner.innerHTML = `
-              <button type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})" class="nexus-dock-btn is-active"><span>Início</span></button>
-              <button type="button" onclick="document.getElementById('morador-pending-list')?.scrollIntoView({behavior:'smooth'})" class="nexus-dock-btn"><span>Pendentes</span></button>
-              <button type="button" onclick="document.getElementById('morador-history-list')?.scrollIntoView({behavior:'smooth'})" class="nexus-dock-btn"><span>Histórico</span></button>`;
-          }
-        }
-      }
+      if (dockEl) dockEl.classList.add('hidden');
       if (currentSession.role === 'master') {
         badge.textContent = "MK SYSTEM MASTER"; sub.textContent = "Central Cloud Multi-Condomínios";
         document.getElementById('view-master').classList.remove('hidden'); renderMasterView();
