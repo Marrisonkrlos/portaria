@@ -795,17 +795,17 @@
 
     /* Espaço base para o conteúdo não ficar atrás do rodapé */
     #app-shell main {
-      padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)) !important;
+      padding-bottom: calc(3.6rem + env(safe-area-inset-bottom)) !important;
     }
 
-    /* Porteiro: dock flutuante claramente ACIMA do rodapé fixo */
+    /* Porteiro: dock flutuante claramente ACIMA do rodapé fixo (sem encostar no #app-footer) */
     body.role-porteiro .nexus-floating-dock-wrap {
-      bottom: calc(2.75rem + env(safe-area-inset-bottom)) !important;
+      bottom: calc(3.45rem + env(safe-area-inset-bottom)) !important;
       z-index: 45 !important;
-      padding: 0 0.5rem !important;
+      padding: 0 0.6rem !important;
     }
     body.role-porteiro .nexus-floating-dock {
-      max-width: 23rem !important;
+      max-width: 22.5rem !important;
       padding: 0.25rem !important;
     }
     body.role-porteiro .nexus-dock-btn {
@@ -814,12 +814,12 @@
     }
     body.role-porteiro #app-shell main,
     body.role-porteiro #view-porteiro {
-      padding-bottom: calc(7.8rem + env(safe-area-inset-bottom)) !important;
+      padding-bottom: calc(8.4rem + env(safe-area-inset-bottom)) !important;
     }
 
     @media (max-width: 639px) {
       #app-footer {
-        padding: 0.32rem 0.6rem calc(0.32rem + env(safe-area-inset-bottom)) 0.6rem !important;
+        padding: 0.34rem 0.65rem calc(0.34rem + env(safe-area-inset-bottom)) 0.65rem !important;
         font-size: 9.5px !important;
       }
       #app-footer img {
@@ -834,12 +834,29 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      /* Dock mais compacto no celular e com folga limpa acima do rodapé */
       body.role-porteiro .nexus-floating-dock-wrap {
-        bottom: calc(2.45rem + env(safe-area-inset-bottom)) !important;
+        bottom: calc(3.15rem + env(safe-area-inset-bottom)) !important;
+        padding: 0 0.5rem !important;
+      }
+      body.role-porteiro .nexus-floating-dock {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0.22rem !important;
+        gap: 0.15rem !important;
+      }
+      body.role-porteiro .nexus-dock-btn {
+        padding: 0.34rem 0.15rem !important;
+        font-size: 0.58rem !important;
+        gap: 0.12rem !important;
+      }
+      body.role-porteiro .nexus-dock-btn svg {
+        width: 1rem !important;
+        height: 1rem !important;
       }
       body.role-porteiro #app-shell main,
       body.role-porteiro #view-porteiro {
-        padding-bottom: calc(7.4rem + env(safe-area-inset-bottom)) !important;
+        padding-bottom: calc(8.2rem + env(safe-area-inset-bottom)) !important;
       }
       #mirror-banner > div {
         gap: 0.3rem !important;
@@ -864,12 +881,12 @@
       #toast-box {
         left: 0.75rem;
         right: 0.75rem;
-        bottom: calc(3.2rem + env(safe-area-inset-bottom));
+        bottom: calc(6.8rem + env(safe-area-inset-bottom));
         max-width: none;
       }
     }
     body.role-porteiro #toast-box {
-      bottom: calc(7.2rem + env(safe-area-inset-bottom)) !important;
+      bottom: calc(7.6rem + env(safe-area-inset-bottom)) !important;
     }
   </style>
 </head>
