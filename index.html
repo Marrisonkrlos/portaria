@@ -423,67 +423,8 @@
       #view-porteiro { padding-bottom: 7.5rem; }
       #app-shell main { padding-bottom: 6.5rem; }
       #app-shell footer { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important; }
-      #porteiro-kpi-grid {
-        display: grid !important;
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        gap: 0.45rem !important;
-        overflow-x: visible !important;
-        padding-bottom: 0 !important;
-      }
-      #porteiro-kpi-grid > button {
-        min-width: 0;
-        padding: 0.5rem 0.35rem !important;
-        border-radius: 0.85rem !important;
-        text-align: center !important;
-      }
-      #porteiro-kpi-grid > button > div:first-child {
-        flex-direction: column;
-        gap: 0.1rem;
-        align-items: center;
-      }
-      #porteiro-kpi-grid > button span:first-child {
-        font-size: 0.58rem !important;
-        letter-spacing: 0 !important;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 100%;
-      }
-      #porteiro-kpi-grid > button span:last-child {
-        font-size: 0.78rem !important;
-      }
-      #porteiro-kpi-grid .port-kpi-val {
-        font-size: 1.15rem !important;
-        margin-top: 0.1rem !important;
-        line-height: 1.1 !important;
-      }
-      #porteiro-kpi-grid > button > div:last-child {
-        font-size: 0.55rem !important;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      #porteiro-tabs-bar { display: none !important; }
-    }
-
-
-    /* Barra Inferior Flutuante Estilo Glass Pill (inspirada na 2a foto + identidade Nexus) */
-    .nexus-floating-dock-wrap {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: calc(0.65rem + env(safe-area-inset-bottom));
-      z-index: 45;
-      padding: 0 0.75rem;
-      pointer-events: none;
-    }
-    body.role-porteiro #app-shell main {
-      padding-bottom: 6.5rem !important;
-    }
-    body.role-porteiro #app-footer {
-      padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important;
-    }
-    .nexus-floating-dock {
+}
+.nexus-floating-dock {
       pointer-events: auto;
       max-width: 22rem;
       margin: 0 auto;
@@ -560,23 +501,7 @@
       #view-porteiro {
         font-size: 0.92rem;
       }
-      #porteiro-kpi-grid > button {
-        padding: 0.75rem 0.9rem !important;
-        border-radius: 1rem !important;
-      }
-      #porteiro-kpi-grid .port-kpi-val {
-        font-size: 1.65rem !important;
-        margin-top: 0.25rem !important;
-      }
-      #porteiro-tabs-bar {
-        padding: 0.35rem !important;
-        gap: 0.4rem !important;
-      }
-      #porteiro-tabs-bar > button {
-        padding: 0.6rem 0.75rem !important;
-        font-size: 0.78rem !important;
-      }
-      #psection-fila > div:first-child {
+#psection-fila > div:first-child {
         padding: 0.7rem 0.85rem !important;
       }
       #port-search {
@@ -734,161 +659,72 @@
       #view-sindico .sind-mobile-hidden { display: none !important; }
     }
 
-  
-        /* === RODAPÉ FIXO NA BASE + DOCK DO PORTEIRO SEM SOBREPOSIÇÃO === */
+    /* === RODAPÉ FIXO E DOCK DO PORTEIRO (CONSOLIDADO) === */
     #app-footer {
-      position: fixed !important;
-      left: 0 !important;
-      right: 0 !important;
-      bottom: 0 !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      z-index: 30 !important;
-      margin: 0 !important;
-      box-sizing: border-box !important;
-      border-radius: 0 !important;
-      border-left: 0 !important;
-      border-right: 0 !important;
-      border-bottom: 0 !important;
-      background: rgba(255, 255, 255, 0.97) !important;
-      backdrop-filter: blur(16px) !important;
-      -webkit-backdrop-filter: blur(16px) !important;
-      padding: 0.42rem 0.85rem calc(0.42rem + env(safe-area-inset-bottom)) 0.85rem !important;
-      box-shadow: 0 -8px 24px -16px rgba(15, 23, 42, 0.18) !important;
-      font-size: 11px !important;
-      line-height: 1.2 !important;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      z-index: 30;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 0.42rem 0.85rem calc(0.42rem + env(safe-area-inset-bottom));
+      font-size: 11px;
+      line-height: 1.2;
     }
     body.night-theme #app-footer {
-      background: rgba(9, 15, 29, 0.97) !important;
-      border-top-color: rgba(34, 211, 238, 0.22) !important;
-      box-shadow: 0 -10px 28px -16px rgba(0, 0, 0, 0.65) !important;
+      background: rgba(9, 15, 29, 0.97);
+      border-top-color: rgba(34, 211, 238, 0.22);
     }
     #app-footer > div {
-      width: 100% !important;
-      max-width: 80rem !important;
-      margin: 0 auto !important;
-      display: flex !important;
-      flex-direction: row !important;
-      flex-wrap: nowrap !important;
-      gap: 0.4rem !important;
-      align-items: center !important;
-      justify-content: space-between !important;
+      max-width: 80rem;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 0.4rem;
+      align-items: center;
+      justify-content: space-between;
     }
-    #app-footer > div > div:first-child {
-      display: flex !important;
-      flex-wrap: nowrap !important;
-      align-items: center !important;
-      gap: 0.3rem !important;
-      min-width: 0 !important;
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
-      white-space: nowrap !important;
+    .nexus-floating-dock-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(3.15rem + env(safe-area-inset-bottom));
+      z-index: 45;
+      padding: 0 0.6rem;
+      pointer-events: none;
     }
-    #app-footer > div > div:last-child {
-      display: flex !important;
-      flex-wrap: nowrap !important;
-      align-items: center !important;
-      gap: 0.45rem !important;
-      flex-shrink: 0 !important;
-      white-space: nowrap !important;
-    }
-
-    /* Espaço base para o conteúdo não ficar atrás do rodapé */
     #app-shell main {
-      padding-bottom: calc(3.6rem + env(safe-area-inset-bottom)) !important;
-    }
-
-    /* Porteiro: dock flutuante claramente ACIMA do rodapé fixo (sem encostar no #app-footer) */
-    body.role-porteiro .nexus-floating-dock-wrap {
-      bottom: calc(3.45rem + env(safe-area-inset-bottom)) !important;
-      z-index: 45 !important;
-      padding: 0 0.6rem !important;
-    }
-    body.role-porteiro .nexus-floating-dock {
-      max-width: 22.5rem !important;
-      padding: 0.25rem !important;
-    }
-    body.role-porteiro .nexus-dock-btn {
-      padding: 0.38rem 0.2rem !important;
-      font-size: 0.62rem !important;
+      padding-bottom: calc(3.6rem + env(safe-area-inset-bottom));
     }
     body.role-porteiro #app-shell main,
     body.role-porteiro #view-porteiro {
-      padding-bottom: calc(8.4rem + env(safe-area-inset-bottom)) !important;
+      padding-bottom: calc(8.2rem + env(safe-area-inset-bottom));
     }
-
     @media (max-width: 639px) {
       #app-footer {
-        padding: 0.34rem 0.65rem calc(0.34rem + env(safe-area-inset-bottom)) 0.65rem !important;
-        font-size: 9.5px !important;
+        padding: 0.34rem 0.65rem calc(0.34rem + env(safe-area-inset-bottom));
+        font-size: 9.5px;
       }
-      #app-footer img {
-        height: 0.85rem !important;
-        width: auto !important;
-      }
-      #app-footer span.font-mono {
-        display: none !important;
-      }
-      #app-footer > div > div:first-child > span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      /* Dock mais compacto no celular e com folga limpa acima do rodapé */
-      body.role-porteiro .nexus-floating-dock-wrap {
-        bottom: calc(3.15rem + env(safe-area-inset-bottom)) !important;
-        padding: 0 0.5rem !important;
-      }
+      #app-footer img { height: 0.85rem; width: auto; }
+      #app-footer span.font-mono { display: none; }
       body.role-porteiro .nexus-floating-dock {
-        max-width: 100% !important;
-        width: 100% !important;
-        padding: 0.22rem !important;
-        gap: 0.15rem !important;
+        max-width: 100%;
+        width: 100%;
+        padding: 0.22rem;
+        gap: 0.15rem;
       }
       body.role-porteiro .nexus-dock-btn {
-        padding: 0.34rem 0.15rem !important;
-        font-size: 0.58rem !important;
-        gap: 0.12rem !important;
+        padding: 0.34rem 0.15rem;
+        font-size: 0.58rem;
+        gap: 0.12rem;
       }
-      body.role-porteiro .nexus-dock-btn svg {
-        width: 1rem !important;
-        height: 1rem !important;
-      }
-      body.role-porteiro #app-shell main,
-      body.role-porteiro #view-porteiro {
-        padding-bottom: calc(8.2rem + env(safe-area-inset-bottom)) !important;
-      }
-      #mirror-banner > div {
-        gap: 0.3rem !important;
-        padding-right: 0.4rem;
-      }
-      #mirror-info {
-        max-width: 7.5rem;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      #header-role-badge {
-        max-width: 5.5rem;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      #sind-kpi-logins-sub {
-        white-space: normal !important;
-        overflow: visible !important;
-        text-overflow: clip !important;
-        line-height: 1.2 !important;
-      }
-      #toast-box {
-        left: 0.75rem;
-        right: 0.75rem;
-        bottom: calc(6.8rem + env(safe-area-inset-bottom));
-        max-width: none;
-      }
+      body.role-porteiro .nexus-dock-btn svg { width: 1rem; height: 1rem; }
     }
-    body.role-porteiro #toast-box {
-      bottom: calc(7.6rem + env(safe-area-inset-bottom)) !important;
-    }
-  </style>
+</style>
 </head>
 <body class="nexus-arch-bg antialiased selection:bg-cyan-500/20 selection:text-cyan-900">
 
@@ -2126,8 +1962,7 @@
     const DEMO_CONDO_ID = "00000000-0000-4000-8000-000000000000";
     const MAX_NUMBERS_PER_UNIT = 2;
     const STORAGE_KEY = "mk_system_nexus_portaria_v7";
-    const SYNC_QUEUE_KEY = "mk_system_offline_sync_queue_v1";
-    const SUPABASE_PAGE_SIZE = 1000;
+const SUPABASE_PAGE_SIZE = 1000;
 
     function normalizeText(str) {
       return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -2662,12 +2497,7 @@
     }
 
     // Modo 100% Nuvem (sem fila de espera local)
-    function loadSyncQueue() { return []; }
-    function saveSyncQueue() {}
-    function enqueueOfflineOp() {}
-    function updateSyncQueueBadge() {}
-
-    async function persistCondoInsertWithError(condo) {
+async function persistCondoInsertWithError(condo) {
       if (!condo || condo.id === DEMO_CONDO_ID) {
         return { ok: false, message: "Condomínio inválido." };
       }
@@ -2697,13 +2527,7 @@
       const res = await persistCondoInsertWithError(condo);
       return res.ok;
     }
-    function openSyncQueueModal() {
-      showToast("☁️ Modo 100% nuvem ativo: sem fila de espera.");
-    }
-    function closeSyncQueueModal() {}
-    function clearSyncQueueModal() {}
-    function renderSyncQueueModal() {}
-    async function flushOfflineSyncQueue(showFeedback = false) {
+async function flushOfflineSyncQueue(showFeedback = false) {
       if (showFeedback) showToast("☁️ Gravação direta na nuvem ativa (sem fila).");
     }
     async function persistPackageInsert(pkg) {
@@ -4482,99 +4306,7 @@ function renderMasterView() {
       }
       saveDispatchQueue(Array.from(map.values()));
     }
-    function openDispatchQueueModal() {
-      renderDispatchQueueModal();
-      document.getElementById('dispatch-queue-modal').classList.remove('hidden');
-    }
-    function closeDispatchQueueModal() {
-      document.getElementById('dispatch-queue-modal').classList.add('hidden');
-    }
-    function renderDispatchQueueModal() {
-      const condoId = currentSession?.condoId;
-      const list = loadDispatchQueue().filter(x => !condoId || x.condominio_id === condoId);
-      const sent = list.filter(x => x.status === 'enviado').length;
-      const pending = list.length - sent;
-      const statsEl = document.getElementById('dispatch-queue-stats');
-      if (statsEl) statsEl.textContent = `${pending} pendente(s) • ${sent} enviado(s)`;
-      const tbody = document.getElementById('dispatch-queue-tbody');
-      if (!tbody) return;
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 px-4 text-center text-slate-500">Nenhum morador na fila de disparo. Importe uma planilha para gerar a fila.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = list.map(item => `
-        <tr class="hover:bg-cyan-500/5">
-          <td class="py-2.5 px-3 font-semibold">${item.quadra} • ${item.numero}</td>
-          <td class="py-2.5 px-3"><div class="font-bold text-slate-900">${item.nome}</div><div class="text-[11px] font-mono text-slate-500">${item.telefone}</div></td>
-          <td class="py-2.5 px-3 font-mono font-bold text-emerald-700">${item.senha}</td>
-          <td class="py-2.5 px-3">${item.status === 'enviado' ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 font-bold">✓ Enviado</span>` : `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 font-bold">Pendente</span>`}</td>
-          <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1.5">
-            <button type="button" onclick="copyDispatchMessage('${item.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]">Copiar</button>
-            <button type="button" onclick="openDispatchWhatsApp('${item.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 font-bold text-[11px]">WhatsApp</button>
-            <button type="button" onclick="toggleDispatchSent('${item.id}')" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 font-bold text-[11px]">${item.status === 'enviado' ? 'Reabrir' : 'Marcar Enviado'}</button>
-          </td>
-        </tr>`).join('');
-    }
-    function copyDispatchMessage(id) {
-      const q = loadDispatchQueue();
-      const item = q.find(x => x.id === id);
-      if (!item) return;
-      const msg = buildResidentCredentialMessage(item, item.condo_nome);
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(msg).catch(() => {});
-      showToast(`📋 Mensagem de ${item.nome} copiada!`);
-    }
-    function openDispatchWhatsApp(id) {
-      const q = loadDispatchQueue();
-      const item = q.find(x => x.id === id);
-      if (!item) return;
-      const msg = buildResidentCredentialMessage(item, item.condo_nome);
-      window.open(`https://wa.me/${item.telefone}?text=${encodeURIComponent(msg)}`, '_blank');
-      item.status = 'enviado';
-      item.enviado_em = new Date().toISOString();
-      saveDispatchQueue(q);
-      renderDispatchQueueModal();
-    }
-    function toggleDispatchSent(id) {
-      const q = loadDispatchQueue();
-      const item = q.find(x => x.id === id);
-      if (!item) return;
-      item.status = item.status === 'enviado' ? 'pendente' : 'enviado';
-      item.enviado_em = item.status === 'enviado' ? new Date().toISOString() : null;
-      saveDispatchQueue(q);
-      renderDispatchQueueModal();
-    }
-    function openNextDispatchItem() {
-      const condoId = currentSession?.condoId;
-      const next = loadDispatchQueue().find(x => (!condoId || x.condominio_id === condoId) && x.status !== 'enviado');
-      if (!next) return showToast("✅ Todos os moradores desta fila já foram marcados como enviados!");
-      openDispatchWhatsApp(next.id);
-    }
-    function clearSentDispatchItems() {
-      const condoId = currentSession?.condoId;
-      const rem = loadDispatchQueue().filter(x => (condoId && x.condominio_id !== condoId) || x.status !== 'enviado');
-      saveDispatchQueue(rem);
-      renderDispatchQueueModal();
-      showToast("🧹 Enviados removidos da fila.");
-    }
-    function exportDispatchQueueCSV() {
-      const condoId = currentSession?.condoId;
-      const list = loadDispatchQueue().filter(x => !condoId || x.condominio_id === condoId);
-      const rows = [["Unidade", "Nome_Login", "Senha", "WhatsApp", "Status", "Mensagem_Pronta"], ...list.map(item => [
-        `${item.quadra} ${item.numero}`,
-        item.nome,
-        item.senha,
-        item.telefone,
-        item.status,
-        buildResidentCredentialMessage(item, item.condo_nome).replace(/\n/g, " ")
-      ])];
-      const csvBody = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csvBody], { type: "text/csv;charset=utf-8;" }));
-      a.download = "fila_credenciais_moradores.csv";
-      a.click();
-    }
-
-    function exportPackagesCSV() {
+function exportPackagesCSV() {
       const pkgs = state.encomendas.filter(e => e.condominio_id === currentSession.condoId);
       const rows = [["Unidade", "Codigo", "Transportadora", "PIN", "Status", "Recebido_Por"], ...pkgs.map(p => { const u = getUnitInfoForPackage(p); return [`${u.quadra} ${u.numero}`, p.codigo_rastreio, p.transportadora, p.pin, p.status, p.recebido_por || ""]; })];
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + rows.map(r => r.map(v => `"${v}"`).join(",")).join("\n")], { type: "text/csv;charset=utf-8;" })); a.download = "relatorio_encomendas_mk_system.csv"; a.click();
