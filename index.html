@@ -750,10 +750,10 @@
       border-left: 0 !important;
       border-right: 0 !important;
       border-bottom: 0 !important;
-      background: rgba(255, 255, 255, 0.96) !important;
+      background: rgba(255, 255, 255, 0.97) !important;
       backdrop-filter: blur(16px) !important;
       -webkit-backdrop-filter: blur(16px) !important;
-      padding: 0.45rem 0.85rem calc(0.45rem + env(safe-area-inset-bottom)) 0.85rem !important;
+      padding: 0.42rem 0.85rem calc(0.42rem + env(safe-area-inset-bottom)) 0.85rem !important;
       box-shadow: 0 -8px 24px -16px rgba(15, 23, 42, 0.18) !important;
       font-size: 11px !important;
       line-height: 1.2 !important;
@@ -770,7 +770,7 @@
       display: flex !important;
       flex-direction: row !important;
       flex-wrap: nowrap !important;
-      gap: 0.5rem !important;
+      gap: 0.4rem !important;
       align-items: center !important;
       justify-content: space-between !important;
     }
@@ -778,7 +778,7 @@
       display: flex !important;
       flex-wrap: nowrap !important;
       align-items: center !important;
-      gap: 0.35rem !important;
+      gap: 0.3rem !important;
       min-width: 0 !important;
       overflow: hidden !important;
       text-overflow: ellipsis !important;
@@ -788,19 +788,19 @@
       display: flex !important;
       flex-wrap: nowrap !important;
       align-items: center !important;
-      gap: 0.5rem !important;
+      gap: 0.45rem !important;
       flex-shrink: 0 !important;
       white-space: nowrap !important;
     }
 
     /* Espaço base para o conteúdo não ficar atrás do rodapé */
     #app-shell main {
-      padding-bottom: calc(3.6rem + env(safe-area-inset-bottom)) !important;
+      padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)) !important;
     }
 
-    /* Porteiro: dock flutuante logo acima do rodapé fixo, sem invadir */
+    /* Porteiro: dock flutuante claramente ACIMA do rodapé fixo */
     body.role-porteiro .nexus-floating-dock-wrap {
-      bottom: calc(2.85rem + env(safe-area-inset-bottom)) !important;
+      bottom: calc(2.75rem + env(safe-area-inset-bottom)) !important;
       z-index: 45 !important;
       padding: 0 0.5rem !important;
     }
@@ -814,20 +814,32 @@
     }
     body.role-porteiro #app-shell main,
     body.role-porteiro #view-porteiro {
-      padding-bottom: calc(7.6rem + env(safe-area-inset-bottom)) !important;
+      padding-bottom: calc(7.8rem + env(safe-area-inset-bottom)) !important;
     }
 
     @media (max-width: 639px) {
       #app-footer {
-        padding: 0.35rem 0.65rem calc(0.35rem + env(safe-area-inset-bottom)) 0.65rem !important;
-        font-size: 10px !important;
+        padding: 0.32rem 0.6rem calc(0.32rem + env(safe-area-inset-bottom)) 0.6rem !important;
+        font-size: 9.5px !important;
       }
-      #app-footer span.font-mono,
-      #app-footer strong + span,
+      #app-footer img {
+        height: 0.85rem !important;
+        width: auto !important;
+      }
+      #app-footer span.font-mono {
+        display: none !important;
+      }
       #app-footer > div > div:first-child > span {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      body.role-porteiro .nexus-floating-dock-wrap {
+        bottom: calc(2.45rem + env(safe-area-inset-bottom)) !important;
+      }
+      body.role-porteiro #app-shell main,
+      body.role-porteiro #view-porteiro {
+        padding-bottom: calc(7.4rem + env(safe-area-inset-bottom)) !important;
       }
       #mirror-banner > div {
         gap: 0.3rem !important;
@@ -1726,10 +1738,10 @@
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
         <div class="flex items-center gap-2 flex-wrap justify-center">
           <img src="icone-mk.webp" onerror="this.style.display='none'" alt="MK" class="h-4 w-auto" />
-          <span>© 2026 <strong>Mk System</strong><span class="hidden sm:inline"> — Tecnologia, Automação &amp; Cloud.</span></span>
+          <span>© 2026 <strong>Mk System</strong><span class="hidden md:inline"> — Tecnologia, Automação &amp; Cloud.</span></span>
         </div>
         <div class="flex items-center gap-3 flex-wrap justify-center">
-          <button type="button" onclick="updatePwaAppCache()" class="text-[11px] font-bold text-cyan-700 hover:underline">🔄 Atualizar App</button>
+          <button type="button" onclick="updatePwaAppCache()" class="text-[10px] sm:text-[11px] font-bold text-cyan-700 hover:underline whitespace-nowrap shrink-0">🔄 Atualizar App</button>
           <span class="font-mono text-[11px] text-cyan-700">NEXUS PORTARIA Luminous Neon</span>
         </div>
       </div>
